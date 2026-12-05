@@ -30,6 +30,7 @@ Les ruches apprennent au fil de la campagne : celles qui arrivent après des Jan
 ./play.sh                         # crée l'environnement au premier lancement, puis ouvre le jeu
 ./play.sh --seed 7 --port 9000    # même campagne à chaque fois, autre port
 ./play.sh --no-open               # sans ouvrir le navigateur
+./play.sh --stop                  # tue un serveur resté actif (Ctrl+C l'arrête aussi)
 ```
 
 Sans le script : `pip install -e .` puis `python -m vesti serve --open`.
