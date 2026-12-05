@@ -3,9 +3,12 @@
 Petite interface locale pour produire les images du jeu : elle liste ce qu'il faut remplacer (le manifeste + intro, événements, médailles, fin), génère plusieurs candidats avec un modèle local, et range celui que tu choisis au bon endroit, à la bonne taille.
 
 ```sh
-python tools/assetlab/app.py                       # http://127.0.0.1:8800
-ASSETLAB_PRESET=mock python tools/assetlab/app.py  # test sans GPU (images factices)
+./assetlab.sh --install-gpu   # une seule fois : PyTorch ROCm + diffusers (plusieurs Go)
+./assetlab.sh                 # http://127.0.0.1:8800
+./assetlab.sh --mock          # test sans GPU (images factices)
+./assetlab.sh --stop          # arrête l'atelier
 ```
+Si la roue PyTorch par défaut (`rocm6.4`) ne convient pas : `ROCM_INDEX=rocm7.0 ./assetlab.sh --install-gpu`.
 
 ## Utilisation
 1. À gauche : la liste. Pastille rouge = manquant, grise = présent (à vérifier), verte = fait ici, bleue = validé. Le filtre « À faire » masque ceux que tu as faits ou validés.

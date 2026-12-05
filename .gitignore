@@ -9,3 +9,4 @@ __pycache__/
 tools/assetlab/out/
 tools/assetlab/state.json
 tools/assetlab/config.json
+.venv-lab/
