@@ -220,3 +220,11 @@ def test_saga_full_run_finishes(saga_url):
         if s["finished"]:
             break
     assert s["finished"] and s["outcome"]["label"] and s["turn"] == 200
+
+
+def test_assets_are_served_and_confined(url):
+    with urllib.request.urlopen(url + "/assets/planets/mini_ocean.png") as r:
+        assert r.status == 200 and r.headers["Content-Type"] == "image/png"
+    for bad in ("/assets/../README.md", "/assets/manifest.json", "/assets/nope.png"):
+        with pytest.raises(urllib.error.HTTPError):
+            urllib.request.urlopen(url + bad)

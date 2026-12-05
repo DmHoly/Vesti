@@ -13,6 +13,10 @@ from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parent.parent / "assets"
 
+PLANET_KINDS = {"capitale": "Monde capital", "archives": "Monde d'archives", "forteresse": "Monde forteresse",
+                "binaire": "Monde binaire", "jardin": "Monde jardin", "agricole": "Monde agricole", "glace": "Monde glacé",
+                "minier": "Monde minier", "ocean": "Monde océan", "littoral": "Monde littoral",
+                "observatoire": "Monde observatoire", "mycelium": "Monde mycélien"}
 SYSTEMS = ["anselm", "archive", "aevalis", "rivage", "silex", "eridani",
            "twin_heart", "mycelium", "glacial", "ocean", "fertile", "vegetal"]
 
@@ -31,6 +35,23 @@ SPEC: dict[str, list[tuple[str, tuple[int, int], bool, str]]] = {
         ("map/defense_ship.png", (24, 24), True, "Un vaisseau de défense, vu de dessus, blanc/gris. Affiché en dizaines autour des systèmes."),
         ("map/janus_marker.png", (64, 64), True, "Un Janus (vaisseau à saut PRL, précieux). Plus grand et distinctif que les vaisseaux, teinte dorée/cyan."),
         ("map/background_starfield.png", (1920, 1080), False, "Fond de la carte : espace profond bleu nuit, étoiles discrètes, aucun élément qui gêne la lecture."),
+    ],
+    "Mondes : miniatures de la carte (une par type de monde)": [
+        (f"planets/mini_{k}.png", (128, 128), True,
+         f"{n} vu de l'espace, disque net sur fond transparent, éclairé par la gauche. Se lit à 36 px de large : peu de détails fins, une silhouette et une couleur dominante reconnaissables.")
+        for k, n in PLANET_KINDS.items()
+    ],
+    "Mondes : portraits de la fiche (un par type de monde)": [
+        (f"planets/portrait_{k}.png", (512, 512), False,
+         f"{n} vu depuis l'orbite, cadrage carré. Affiché dans l'onglet « Monde » à côté de la notice.")
+        for k, n in PLANET_KINDS.items()
+    ],
+    "Flottes et carte en bulle": [
+        ("map/ship_relat_fleet.png", (32, 32), True, "Flotte conventionnelle (Relats) stationnée. Plus grande que le vaisseau orbital, teinte turquoise, lisible à 14 px."),
+        ("map/ship_relat_transit.png", (32, 32), True, "Flotte conventionnelle en voyage, vue de dessus, pointe vers le haut (le jeu la fait pivoter). Turquoise."),
+        ("map/bubble_background.png", (1100, 1100), False, "Fond de la bulle de 100 années-lumière : cœur lumineux au centre, trois zones concentriques (cœur, couronne, confins) qui s'assombrissent vers l'extérieur."),
+        ("ui/badge_attack.png", (96, 24), True, "Pastille d'alerte au-dessus d'un monde : « attaque dans N ans ». Rouge sombre, texte laissé libre."),
+        ("ui/badge_reinforce.png", (96, 24), True, "Pastille de renforts en route : « arrivée dans N ans ». Turquoise sombre, texte laissé libre."),
     ],
     "Portraits des systèmes (fiche d'un système)": [
         (f"portraits/system_{n}.png", (512, 512), False,
@@ -85,7 +106,7 @@ SPEC: dict[str, list[tuple[str, tuple[int, int], bool, str]]] = {
 
 COLORS = {
     "map": (40, 120, 90), "portraits": (60, 80, 140), "factions": (140, 110, 40),
-    "ui": (90, 90, 120), "events": (130, 50, 70), "screens": (50, 50, 90),
+    "ui": (90, 90, 120), "planets": (60, 110, 160), "events": (130, 50, 70), "screens": (50, 50, 90),
 }
 
 
@@ -131,7 +152,7 @@ def main() -> None:
         "- Garder **exactement le même nom de fichier** et le même chemin. Le jeu cherchera ces noms.",
         "- Garder **les mêmes dimensions** (ou un multiple exact : x2 pour l'écran Retina, le même ratio).",
         "- Format PNG. **Fond transparent** pour tout ce qui est marqué « transparent », fond opaque pour les autres.",
-        "- Le code dessine encore la carte en vectoriel (`vesti/render.py`) : ces assets seront branchés plus tard.",
+        "- Le jeu dessine tout en vectoriel par défaut. Le bouton « 🖼 Assets » de l'interface affiche ces fichiers à la place (miniatures de mondes, flottes, fond de la bulle) ; ceux qui manquent restent dessinés en vectoriel.",
         "",
         "## Direction artistique (à ajuster)",
         "",

@@ -96,6 +96,238 @@
     "description": "Fond de la carte : espace profond bleu nuit, étoiles discrètes, aucun élément qui gêne la lecture."
   },
   {
+    "file": "planets/mini_capitale.png",
+    "width": 128,
+    "height": 128,
+    "transparent": true,
+    "section": "Mondes : miniatures de la carte (une par type de monde)",
+    "description": "Monde capital vu de l'espace, disque net sur fond transparent, éclairé par la gauche. Se lit à 36 px de large : peu de détails fins, une silhouette et une couleur dominante reconnaissables."
+  },
+  {
+    "file": "planets/mini_archives.png",
+    "width": 128,
+    "height": 128,
+    "transparent": true,
+    "section": "Mondes : miniatures de la carte (une par type de monde)",
+    "description": "Monde d'archives vu de l'espace, disque net sur fond transparent, éclairé par la gauche. Se lit à 36 px de large : peu de détails fins, une silhouette et une couleur dominante reconnaissables."
+  },
+  {
+    "file": "planets/mini_forteresse.png",
+    "width": 128,
+    "height": 128,
+    "transparent": true,
+    "section": "Mondes : miniatures de la carte (une par type de monde)",
+    "description": "Monde forteresse vu de l'espace, disque net sur fond transparent, éclairé par la gauche. Se lit à 36 px de large : peu de détails fins, une silhouette et une couleur dominante reconnaissables."
+  },
+  {
+    "file": "planets/mini_binaire.png",
+    "width": 128,
+    "height": 128,
+    "transparent": true,
+    "section": "Mondes : miniatures de la carte (une par type de monde)",
+    "description": "Monde binaire vu de l'espace, disque net sur fond transparent, éclairé par la gauche. Se lit à 36 px de large : peu de détails fins, une silhouette et une couleur dominante reconnaissables."
+  },
+  {
+    "file": "planets/mini_jardin.png",
+    "width": 128,
+    "height": 128,
+    "transparent": true,
+    "section": "Mondes : miniatures de la carte (une par type de monde)",
+    "description": "Monde jardin vu de l'espace, disque net sur fond transparent, éclairé par la gauche. Se lit à 36 px de large : peu de détails fins, une silhouette et une couleur dominante reconnaissables."
+  },
+  {
+    "file": "planets/mini_agricole.png",
+    "width": 128,
+    "height": 128,
+    "transparent": true,
+    "section": "Mondes : miniatures de la carte (une par type de monde)",
+    "description": "Monde agricole vu de l'espace, disque net sur fond transparent, éclairé par la gauche. Se lit à 36 px de large : peu de détails fins, une silhouette et une couleur dominante reconnaissables."
+  },
+  {
+    "file": "planets/mini_glace.png",
+    "width": 128,
+    "height": 128,
+    "transparent": true,
+    "section": "Mondes : miniatures de la carte (une par type de monde)",
+    "description": "Monde glacé vu de l'espace, disque net sur fond transparent, éclairé par la gauche. Se lit à 36 px de large : peu de détails fins, une silhouette et une couleur dominante reconnaissables."
+  },
+  {
+    "file": "planets/mini_minier.png",
+    "width": 128,
+    "height": 128,
+    "transparent": true,
+    "section": "Mondes : miniatures de la carte (une par type de monde)",
+    "description": "Monde minier vu de l'espace, disque net sur fond transparent, éclairé par la gauche. Se lit à 36 px de large : peu de détails fins, une silhouette et une couleur dominante reconnaissables."
+  },
+  {
+    "file": "planets/mini_ocean.png",
+    "width": 128,
+    "height": 128,
+    "transparent": true,
+    "section": "Mondes : miniatures de la carte (une par type de monde)",
+    "description": "Monde océan vu de l'espace, disque net sur fond transparent, éclairé par la gauche. Se lit à 36 px de large : peu de détails fins, une silhouette et une couleur dominante reconnaissables."
+  },
+  {
+    "file": "planets/mini_littoral.png",
+    "width": 128,
+    "height": 128,
+    "transparent": true,
+    "section": "Mondes : miniatures de la carte (une par type de monde)",
+    "description": "Monde littoral vu de l'espace, disque net sur fond transparent, éclairé par la gauche. Se lit à 36 px de large : peu de détails fins, une silhouette et une couleur dominante reconnaissables."
+  },
+  {
+    "file": "planets/mini_observatoire.png",
+    "width": 128,
+    "height": 128,
+    "transparent": true,
+    "section": "Mondes : miniatures de la carte (une par type de monde)",
+    "description": "Monde observatoire vu de l'espace, disque net sur fond transparent, éclairé par la gauche. Se lit à 36 px de large : peu de détails fins, une silhouette et une couleur dominante reconnaissables."
+  },
+  {
+    "file": "planets/mini_mycelium.png",
+    "width": 128,
+    "height": 128,
+    "transparent": true,
+    "section": "Mondes : miniatures de la carte (une par type de monde)",
+    "description": "Monde mycélien vu de l'espace, disque net sur fond transparent, éclairé par la gauche. Se lit à 36 px de large : peu de détails fins, une silhouette et une couleur dominante reconnaissables."
+  },
+  {
+    "file": "planets/portrait_capitale.png",
+    "width": 512,
+    "height": 512,
+    "transparent": false,
+    "section": "Mondes : portraits de la fiche (un par type de monde)",
+    "description": "Monde capital vu depuis l'orbite, cadrage carré. Affiché dans l'onglet « Monde » à côté de la notice."
+  },
+  {
+    "file": "planets/portrait_archives.png",
+    "width": 512,
+    "height": 512,
+    "transparent": false,
+    "section": "Mondes : portraits de la fiche (un par type de monde)",
+    "description": "Monde d'archives vu depuis l'orbite, cadrage carré. Affiché dans l'onglet « Monde » à côté de la notice."
+  },
+  {
+    "file": "planets/portrait_forteresse.png",
+    "width": 512,
+    "height": 512,
+    "transparent": false,
+    "section": "Mondes : portraits de la fiche (un par type de monde)",
+    "description": "Monde forteresse vu depuis l'orbite, cadrage carré. Affiché dans l'onglet « Monde » à côté de la notice."
+  },
+  {
+    "file": "planets/portrait_binaire.png",
+    "width": 512,
+    "height": 512,
+    "transparent": false,
+    "section": "Mondes : portraits de la fiche (un par type de monde)",
+    "description": "Monde binaire vu depuis l'orbite, cadrage carré. Affiché dans l'onglet « Monde » à côté de la notice."
+  },
+  {
+    "file": "planets/portrait_jardin.png",
+    "width": 512,
+    "height": 512,
+    "transparent": false,
+    "section": "Mondes : portraits de la fiche (un par type de monde)",
+    "description": "Monde jardin vu depuis l'orbite, cadrage carré. Affiché dans l'onglet « Monde » à côté de la notice."
+  },
+  {
+    "file": "planets/portrait_agricole.png",
+    "width": 512,
+    "height": 512,
+    "transparent": false,
+    "section": "Mondes : portraits de la fiche (un par type de monde)",
+    "description": "Monde agricole vu depuis l'orbite, cadrage carré. Affiché dans l'onglet « Monde » à côté de la notice."
+  },
+  {
+    "file": "planets/portrait_glace.png",
+    "width": 512,
+    "height": 512,
+    "transparent": false,
+    "section": "Mondes : portraits de la fiche (un par type de monde)",
+    "description": "Monde glacé vu depuis l'orbite, cadrage carré. Affiché dans l'onglet « Monde » à côté de la notice."
+  },
+  {
+    "file": "planets/portrait_minier.png",
+    "width": 512,
+    "height": 512,
+    "transparent": false,
+    "section": "Mondes : portraits de la fiche (un par type de monde)",
+    "description": "Monde minier vu depuis l'orbite, cadrage carré. Affiché dans l'onglet « Monde » à côté de la notice."
+  },
+  {
+    "file": "planets/portrait_ocean.png",
+    "width": 512,
+    "height": 512,
+    "transparent": false,
+    "section": "Mondes : portraits de la fiche (un par type de monde)",
+    "description": "Monde océan vu depuis l'orbite, cadrage carré. Affiché dans l'onglet « Monde » à côté de la notice."
+  },
+  {
+    "file": "planets/portrait_littoral.png",
+    "width": 512,
+    "height": 512,
+    "transparent": false,
+    "section": "Mondes : portraits de la fiche (un par type de monde)",
+    "description": "Monde littoral vu depuis l'orbite, cadrage carré. Affiché dans l'onglet « Monde » à côté de la notice."
+  },
+  {
+    "file": "planets/portrait_observatoire.png",
+    "width": 512,
+    "height": 512,
+    "transparent": false,
+    "section": "Mondes : portraits de la fiche (un par type de monde)",
+    "description": "Monde observatoire vu depuis l'orbite, cadrage carré. Affiché dans l'onglet « Monde » à côté de la notice."
+  },
+  {
+    "file": "planets/portrait_mycelium.png",
+    "width": 512,
+    "height": 512,
+    "transparent": false,
+    "section": "Mondes : portraits de la fiche (un par type de monde)",
+    "description": "Monde mycélien vu depuis l'orbite, cadrage carré. Affiché dans l'onglet « Monde » à côté de la notice."
+  },
+  {
+    "file": "map/ship_relat_fleet.png",
+    "width": 32,
+    "height": 32,
+    "transparent": true,
+    "section": "Flottes et carte en bulle",
+    "description": "Flotte conventionnelle (Relats) stationnée. Plus grande que le vaisseau orbital, teinte turquoise, lisible à 14 px."
+  },
+  {
+    "file": "map/ship_relat_transit.png",
+    "width": 32,
+    "height": 32,
+    "transparent": true,
+    "section": "Flottes et carte en bulle",
+    "description": "Flotte conventionnelle en voyage, vue de dessus, pointe vers le haut (le jeu la fait pivoter). Turquoise."
+  },
+  {
+    "file": "map/bubble_background.png",
+    "width": 1100,
+    "height": 1100,
+    "transparent": false,
+    "section": "Flottes et carte en bulle",
+    "description": "Fond de la bulle de 100 années-lumière : cœur lumineux au centre, trois zones concentriques (cœur, couronne, confins) qui s'assombrissent vers l'extérieur."
+  },
+  {
+    "file": "ui/badge_attack.png",
+    "width": 96,
+    "height": 24,
+    "transparent": true,
+    "section": "Flottes et carte en bulle",
+    "description": "Pastille d'alerte au-dessus d'un monde : « attaque dans N ans ». Rouge sombre, texte laissé libre."
+  },
+  {
+    "file": "ui/badge_reinforce.png",
+    "width": 96,
+    "height": 24,
+    "transparent": true,
+    "section": "Flottes et carte en bulle",
+    "description": "Pastille de renforts en route : « arrivée dans N ans ». Turquoise sombre, texte laissé libre."
+  },
+  {
     "file": "portraits/system_anselm.png",
     "width": 512,
     "height": 512,

@@ -7,7 +7,7 @@ Tous les fichiers ici sont des **placeholders** générés par `tools/gen_placeh
 - Garder **exactement le même nom de fichier** et le même chemin. Le jeu cherchera ces noms.
 - Garder **les mêmes dimensions** (ou un multiple exact : x2 pour l'écran Retina, le même ratio).
 - Format PNG. **Fond transparent** pour tout ce qui est marqué « transparent », fond opaque pour les autres.
-- Le code dessine encore la carte en vectoriel (`vesti/render.py`) : ces assets seront branchés plus tard.
+- Le jeu dessine tout en vectoriel par défaut. Le bouton « 🖼 Assets » de l'interface affiche ces fichiers à la place (miniatures de mondes, flottes, fond de la bulle) ; ceux qui manquent restent dessinés en vectoriel.
 
 ## Direction artistique (à ajuster)
 
@@ -34,6 +34,50 @@ Tous les fichiers ici sont des **placeholders** générés par `tools/gen_placeh
 | `map/defense_ship.png` | 24x24 | oui | Un vaisseau de défense, vu de dessus, blanc/gris. Affiché en dizaines autour des systèmes. |
 | `map/janus_marker.png` | 64x64 | oui | Un Janus (vaisseau à saut PRL, précieux). Plus grand et distinctif que les vaisseaux, teinte dorée/cyan. |
 | `map/background_starfield.png` | 1920x1080 | non | Fond de la carte : espace profond bleu nuit, étoiles discrètes, aucun élément qui gêne la lecture. |
+
+### Mondes : miniatures de la carte (une par type de monde)
+
+| Fichier | Taille | Transparent | Description |
+|---|---|---|---|
+| `planets/mini_capitale.png` | 128x128 | oui | Monde capital vu de l'espace, disque net sur fond transparent, éclairé par la gauche. Se lit à 36 px de large : peu de détails fins, une silhouette et une couleur dominante reconnaissables. |
+| `planets/mini_archives.png` | 128x128 | oui | Monde d'archives vu de l'espace, disque net sur fond transparent, éclairé par la gauche. Se lit à 36 px de large : peu de détails fins, une silhouette et une couleur dominante reconnaissables. |
+| `planets/mini_forteresse.png` | 128x128 | oui | Monde forteresse vu de l'espace, disque net sur fond transparent, éclairé par la gauche. Se lit à 36 px de large : peu de détails fins, une silhouette et une couleur dominante reconnaissables. |
+| `planets/mini_binaire.png` | 128x128 | oui | Monde binaire vu de l'espace, disque net sur fond transparent, éclairé par la gauche. Se lit à 36 px de large : peu de détails fins, une silhouette et une couleur dominante reconnaissables. |
+| `planets/mini_jardin.png` | 128x128 | oui | Monde jardin vu de l'espace, disque net sur fond transparent, éclairé par la gauche. Se lit à 36 px de large : peu de détails fins, une silhouette et une couleur dominante reconnaissables. |
+| `planets/mini_agricole.png` | 128x128 | oui | Monde agricole vu de l'espace, disque net sur fond transparent, éclairé par la gauche. Se lit à 36 px de large : peu de détails fins, une silhouette et une couleur dominante reconnaissables. |
+| `planets/mini_glace.png` | 128x128 | oui | Monde glacé vu de l'espace, disque net sur fond transparent, éclairé par la gauche. Se lit à 36 px de large : peu de détails fins, une silhouette et une couleur dominante reconnaissables. |
+| `planets/mini_minier.png` | 128x128 | oui | Monde minier vu de l'espace, disque net sur fond transparent, éclairé par la gauche. Se lit à 36 px de large : peu de détails fins, une silhouette et une couleur dominante reconnaissables. |
+| `planets/mini_ocean.png` | 128x128 | oui | Monde océan vu de l'espace, disque net sur fond transparent, éclairé par la gauche. Se lit à 36 px de large : peu de détails fins, une silhouette et une couleur dominante reconnaissables. |
+| `planets/mini_littoral.png` | 128x128 | oui | Monde littoral vu de l'espace, disque net sur fond transparent, éclairé par la gauche. Se lit à 36 px de large : peu de détails fins, une silhouette et une couleur dominante reconnaissables. |
+| `planets/mini_observatoire.png` | 128x128 | oui | Monde observatoire vu de l'espace, disque net sur fond transparent, éclairé par la gauche. Se lit à 36 px de large : peu de détails fins, une silhouette et une couleur dominante reconnaissables. |
+| `planets/mini_mycelium.png` | 128x128 | oui | Monde mycélien vu de l'espace, disque net sur fond transparent, éclairé par la gauche. Se lit à 36 px de large : peu de détails fins, une silhouette et une couleur dominante reconnaissables. |
+
+### Mondes : portraits de la fiche (un par type de monde)
+
+| Fichier | Taille | Transparent | Description |
+|---|---|---|---|
+| `planets/portrait_capitale.png` | 512x512 | non | Monde capital vu depuis l'orbite, cadrage carré. Affiché dans l'onglet « Monde » à côté de la notice. |
+| `planets/portrait_archives.png` | 512x512 | non | Monde d'archives vu depuis l'orbite, cadrage carré. Affiché dans l'onglet « Monde » à côté de la notice. |
+| `planets/portrait_forteresse.png` | 512x512 | non | Monde forteresse vu depuis l'orbite, cadrage carré. Affiché dans l'onglet « Monde » à côté de la notice. |
+| `planets/portrait_binaire.png` | 512x512 | non | Monde binaire vu depuis l'orbite, cadrage carré. Affiché dans l'onglet « Monde » à côté de la notice. |
+| `planets/portrait_jardin.png` | 512x512 | non | Monde jardin vu depuis l'orbite, cadrage carré. Affiché dans l'onglet « Monde » à côté de la notice. |
+| `planets/portrait_agricole.png` | 512x512 | non | Monde agricole vu depuis l'orbite, cadrage carré. Affiché dans l'onglet « Monde » à côté de la notice. |
+| `planets/portrait_glace.png` | 512x512 | non | Monde glacé vu depuis l'orbite, cadrage carré. Affiché dans l'onglet « Monde » à côté de la notice. |
+| `planets/portrait_minier.png` | 512x512 | non | Monde minier vu depuis l'orbite, cadrage carré. Affiché dans l'onglet « Monde » à côté de la notice. |
+| `planets/portrait_ocean.png` | 512x512 | non | Monde océan vu depuis l'orbite, cadrage carré. Affiché dans l'onglet « Monde » à côté de la notice. |
+| `planets/portrait_littoral.png` | 512x512 | non | Monde littoral vu depuis l'orbite, cadrage carré. Affiché dans l'onglet « Monde » à côté de la notice. |
+| `planets/portrait_observatoire.png` | 512x512 | non | Monde observatoire vu depuis l'orbite, cadrage carré. Affiché dans l'onglet « Monde » à côté de la notice. |
+| `planets/portrait_mycelium.png` | 512x512 | non | Monde mycélien vu depuis l'orbite, cadrage carré. Affiché dans l'onglet « Monde » à côté de la notice. |
+
+### Flottes et carte en bulle
+
+| Fichier | Taille | Transparent | Description |
+|---|---|---|---|
+| `map/ship_relat_fleet.png` | 32x32 | oui | Flotte conventionnelle (Relats) stationnée. Plus grande que le vaisseau orbital, teinte turquoise, lisible à 14 px. |
+| `map/ship_relat_transit.png` | 32x32 | oui | Flotte conventionnelle en voyage, vue de dessus, pointe vers le haut (le jeu la fait pivoter). Turquoise. |
+| `map/bubble_background.png` | 1100x1100 | non | Fond de la bulle de 100 années-lumière : cœur lumineux au centre, trois zones concentriques (cœur, couronne, confins) qui s'assombrissent vers l'extérieur. |
+| `ui/badge_attack.png` | 96x24 | oui | Pastille d'alerte au-dessus d'un monde : « attaque dans N ans ». Rouge sombre, texte laissé libre. |
+| `ui/badge_reinforce.png` | 96x24 | oui | Pastille de renforts en route : « arrivée dans N ans ». Turquoise sombre, texte laissé libre. |
 
 ### Portraits des systèmes (fiche d'un système)
 
@@ -111,4 +155,4 @@ Tous les fichiers ici sont des **placeholders** générés par `tools/gen_placeh
 | `screens/game_over_bitter_victory.png` | 1920x1080 | non | Fin : victoire amère. L'humanité tient, à quel prix. |
 | `screens/game_over_victory.png` | 1920x1080 | non | Fin : victoire. Plus lumineuse, sans triomphalisme. |
 
-Total : 58 assets.
+Total : 87 assets.

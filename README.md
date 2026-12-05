@@ -104,6 +104,8 @@ On ne peut pas tout débloquer : les choix de recherche et de budget décident d
 ./play.sh --classic               # campagne classique de 200 ans, sans technologies, manche par manche
 ./play.sh --no-open               # sans ouvrir le navigateur
 ./play.sh --stop                  # tue un serveur resté actif (Ctrl+C l'arrête aussi)
+./servers.sh                      # liste les serveurs Vesti qui tournent et propose de les arrêter
+./servers.sh kill 2               # arrête le n° 2 de la liste (ou un PID) ; « kill all » les arrête tous
 ```
 
 Sans le script : `pip install -e .` puis `python -m vesti serve --open`. Le serveur n'écoute que sur `127.0.0.1`.
@@ -122,6 +124,6 @@ python -m pytest
 
 ## Où en est le projet
 
-C'est un prototype jouable : moteur, carte procédurale, arbre technologique, doctrine programmable, interface web, bots, tests et CI. L'équilibrage est un premier jet, réglé par simulation sur les doctrines types, et je n'ai pas encore vu beaucoup de vraies parties humaines. L'interface dessine tout en vectoriel : les visuels de `assets/` ne sont pas encore branchés. Les noms viennent de l'univers de Kelora, tous les chiffres sont inventés pour le jeu.
+C'est un prototype jouable : moteur, carte procédurale, arbre technologique, doctrine programmable, interface web, bots, tests et CI. L'équilibrage est un premier jet, réglé par simulation sur les doctrines types, et je n'ai pas encore vu beaucoup de vraies parties humaines. L'interface dessine tout en vectoriel (miniatures de mondes générées par type) ; le bouton « 🖼 Assets » affiche à la place les images de `assets/` (placeholders pour l'instant, à remplacer par de vrais visuels sous le même nom). Les noms viennent de l'univers de Kelora, tous les chiffres sont inventés pour le jeu.
 
 À venir : brancher les vrais visuels, des ruches dont les stratégies évoluent d'une partie à l'autre, un bot plus malin et des objectifs de fin différents.
