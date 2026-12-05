@@ -1,0 +1,23 @@
+[project]
+name = "vesti"
+version = "0.1.0"
+description = "Jeu de gestion : défendre les systèmes humains contre les ruches Zhol (univers de Kelora)"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Mehdi" }]
+dependencies = []
+
+[project.optional-dependencies]
+render = ["pillow>=10.1"]
+dev = ["pytest>=7", "pillow>=10.1"]
+
+[project.scripts]
+vesti = "vesti.cli:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["vesti*"]

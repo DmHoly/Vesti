@@ -1,0 +1,93 @@
+"""Données statiques et structures du jeu.
+
+Les noms de systèmes viennent de l'univers de Kelora. Toutes les valeurs
+(populations, flottes, forces des ruches) sont des paramètres de jeu, pas du canon.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+TURN_YEARS = 5          # une manche = 5 ans
+CAMPAIGN_TURNS = 40     # 200 ans
+CANVAS = (960, 540)
+
+# nom: (x, y, population en millions, vaisseaux de défense)
+SYSTEMS: dict[str, tuple[int, int, int, int]] = {
+    "Anselm": (480, 270, 900, 36),
+    "Archive": (360, 170, 700, 30),
+    "Aevalis": (600, 160, 600, 26),
+    "Rivage": (240, 300, 500, 22),
+    "Silex": (700, 300, 450, 20),
+    "Eridani": (480, 400, 650, 26),
+    "Twin Heart": (330, 430, 400, 18),
+    "Mycelium": (640, 440, 350, 16),
+    "Glacial": (150, 170, 300, 12),
+    "Ocean": (810, 190, 400, 14),
+    "Fertile": (850, 380, 500, 16),
+    "Vegetal": (130, 400, 350, 12),
+}
+
+EDGES = [
+    ("Anselm", "Archive"), ("Anselm", "Aevalis"), ("Anselm", "Rivage"),
+    ("Anselm", "Silex"), ("Anselm", "Eridani"), ("Archive", "Glacial"),
+    ("Archive", "Aevalis"), ("Archive", "Rivage"), ("Aevalis", "Ocean"),
+    ("Silex", "Ocean"), ("Silex", "Fertile"), ("Silex", "Mycelium"),
+    ("Eridani", "Twin Heart"), ("Eridani", "Mycelium"), ("Rivage", "Vegetal"),
+    ("Rivage", "Twin Heart"), ("Fertile", "Mycelium"), ("Twin Heart", "Vegetal"),
+]
+
+# Coûts (en points de production)
+COST_SHIP = 1.0
+COST_JANUS = 12.0
+COST_EVAC_PER_M = 0.05
+JANUS_DELAY = 3            # manches avant qu'un Janus soit opérationnel
+JANUS_POWER = 12.0         # un Janus pèse autant que 12 vaisseaux
+PRODUCTION_PER_M = 0.004
+RESEARCH_LEVELS = (30, 90, 180)  # seuils : civilisation -> essaim -> virus -> intelligence
+HYBRID_MULT = 1.5
+
+RESEARCH_NAMES = [
+    "Une civilisation extraterrestre ?",
+    "Un essaim ?",
+    "Un virus technologique",
+    "Une intelligence plurielle",
+]
+
+
+@dataclass
+class System:
+    name: str
+    pos: tuple[int, int]
+    pop: float
+    pop0: float
+    ships: int
+    status: str = "ok"      # ok | contaminated | fallen | destroyed
+    status_age: int = 0
+    pending_hive: int | None = None   # ruche qui tient un système tombé
+
+
+@dataclass
+class Hive:
+    id: int
+    target: str
+    spawn_turn: int
+    arrival_turn: int
+    spawn_pos: tuple[float, float]
+    strength: float
+    traits: dict[str, float]
+    noise: float
+    intercepted: float = 1.0   # multiplicateur de force après interceptions
+    held: str | None = None    # système qu'elle tient actuellement
+    held_turns: int = 0
+
+
+@dataclass
+class Turn:
+    """Ce que le joueur (ou un bot) décide pour une manche."""
+    fortify: dict[str, int] = field(default_factory=dict)
+    janus: int = 0
+    research: float = 0.0
+    evacuate: list[tuple[str, str, float]] = field(default_factory=list)
+    deploy: dict[str, int] = field(default_factory=dict)
+    intercept: list[tuple[int, int]] = field(default_factory=list)
+    decisions: dict[str, str] = field(default_factory=dict)  # système -> "purge" | "hold"
