@@ -127,7 +127,7 @@ def answer(url, s):
 
 def calm(url):
     """Doctrine sans interruption sauf le conseil (à résoudre à part)."""
-    post(url, "/api/doctrine", {"doctrine": {"event_style": "safe", "pause_wave": False, "dilemma": "smart"}})
+    post(url, "/api/doctrine", {"doctrine": {"research_mode": "auto", "event_style": "safe", "pause_wave": False, "dilemma": "smart"}})
 
 
 def run_all(url, turns, **kw):
@@ -172,7 +172,7 @@ def test_run_plays_turns_with_doctrine(saga_url):
 
 
 def test_doctrine_roundtrip_is_sanitized(saga_url):
-    s = post(saga_url, "/api/doctrine", {"doctrine": {"budget": {"ships": 999, "janus": -4, "research": "x"},
+    s = post(saga_url, "/api/doctrine", {"doctrine": {"research_mode": "auto", "budget": {"ships": 999, "janus": -4, "research": "x"},
                                                      "fortify_mode": "bidon", "research_queue": ["sav_obs", "nope"]}})
     d = s["doctrine"]
     assert d["budget"]["ships"] == 100 and d["budget"]["janus"] == 0
@@ -185,7 +185,7 @@ def test_preset_changes_doctrine(saga_url):
 
 
 def test_run_stops_on_dilemma_when_asked(saga_url):
-    post(saga_url, "/api/doctrine", {"doctrine": {"dilemma": "ask", "event_style": "safe", "pause_wave": False,
+    post(saga_url, "/api/doctrine", {"doctrine": {"research_mode": "auto", "dilemma": "ask", "event_style": "safe", "pause_wave": False,
                                                  "budget": {"ships": 10, "janus": 0, "research": 90}}})
     reasons = []
     for _ in range(60):
@@ -202,7 +202,7 @@ def test_run_stops_on_dilemma_when_asked(saga_url):
 def test_wave_pause(saga_url):
     post(saga_url, "/api/council", {})
     post(saga_url, "/api/posture", {"id": "cabinet"})
-    s = post(saga_url, "/api/doctrine", {"doctrine": {"event_style": "safe", "pause_wave": True}})
+    s = post(saga_url, "/api/doctrine", {"doctrine": {"research_mode": "auto", "event_style": "safe", "pause_wave": True}})
     for _ in range(10):
         s = post(saga_url, "/api/run", {"turns": 40})
         if s["pause"] == "vague":

@@ -1,6 +1,8 @@
 """Arbre technologique du mode saga."""
 from __future__ import annotations
 
+import dataclasses
+import re
 from dataclasses import dataclass, field
 
 BRANCHES = {
@@ -144,6 +146,33 @@ HIDDEN = [
 ]
 TECHS.update({t.id: t for t in HIDDEN})
 PATH_GROUPS = ["V1", "V2", "V3", "V4", "V5", "V6"]
+
+# Chaque technologie coûte autant de points de recherche que son palier : on n'en débloque qu'une partie.
+# Pour que ce choix pèse, les bonus sont amplifiés (et les pourcentages des descriptions suivent).
+AMPLIFY = 1.7
+AMPLIFIED = {"production", "ship_cost", "ship_power", "janus_cost", "janus_power", "defense_mult", "intercept",
+             "janus_loss", "liberate", "research_mult", "adapt"}
+
+
+def _amplify(t: Tech) -> Tech:
+    eff, rep = {}, {}
+    for k, v in t.effects.items():
+        if k in AMPLIFIED and v != 1:
+            nv = round(v ** AMPLIFY, 2)
+            eff[k] = nv
+            rep[str(round(abs(v - 1) * 100))] = str(round(abs(nv - 1) * 100))
+        else:
+            eff[k] = v
+    desc = re.sub(r"(\d+) %", lambda m: (rep.get(m.group(1), m.group(1))) + " %", t.desc) if rep else t.desc
+    return dataclasses.replace(t, effects=eff, desc=desc)
+
+
+for _id, _t_ in list(TECHS.items()):
+    TECHS[_id] = _amplify(_t_)
+
+
+def points_cost(t: Tech) -> int:
+    return max(1, t.tier)
 
 
 _EFFECT_TEXT = {

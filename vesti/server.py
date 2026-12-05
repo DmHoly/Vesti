@@ -14,10 +14,10 @@ from .doctrine import (ACTIONS, CONDITIONS, DEFAULT, DILEMMA_POLICIES, EVENT_STY
 from .model import BUBBLE_R_AL, CENTER, PX_PER_AL, ZONE_NAMES, ZONES, zone_of
 from .planets import BONUS_SCALE_MAX, TYPES, bonus_scale
 from .synergy import NEED_TEXT, POSTURES, TAG_COLORS, TAGS, age_index
-from .game import Game
+from .game import POINT_COST, Game
 from .model import (COST_EVAC_PER_M, ERAS, ERA_TEXT, HYBRID_MULT, JANUS_POWER, RESEARCH_LEVELS, RESEARCH_NAMES,
                     TURN_YEARS, Turn)
-from .tech import BRANCHES, FEATURES, TECHS
+from .tech import BRANCHES, FEATURES, TECHS, effect_text
 
 WEB = Path(__file__).parent / "web"
 FOG = ["très flou", "flou", "assez net", "net"]
@@ -87,6 +87,7 @@ def turn_to_json(t: Turn) -> dict:
 
 
 def _tech_state(g: Game) -> list[dict]:
+    from .tech import points_cost
     active = g.current_research()
     avail = set(g.available_techs())
     out = []
@@ -95,7 +96,7 @@ def _tech_state(g: Game) -> list[dict]:
             continue
         status = "done" if t.id in g.techs else "available" if t.id in avail else "locked"
         out.append({"id": t.id, "name": t.name, "branch": t.branch, "tier": t.tier, "cost": t.cost,
-                    "requires": [r for r in t.requires], "desc": t.desc, "unlocks": [FEATURES[u] for u in t.unlocks],
+                    "pts": points_cost(t), "effect": effect_text(t), "requires": [r for r in t.requires], "desc": t.desc, "unlocks": [FEATURES[u] for u in t.unlocks],
                     "status": status, "progress": round(g.tech_progress.get(t.id, 0.0), 1),
                     "active": t.id == active, "path": t.hidden, "origin": t.group})
     return out
@@ -217,6 +218,7 @@ def state(g: Game, doctrine: Doctrine | None = None, pause: str | None = None, b
         "hives": hives, "dilemmas": dilemmas, "events": list(g.log),
         "outcome": g.outcome() if g.finished else None,
         "series": [round(100 * h["pop"] / h["pop0"]) for h in g.history],
+        "points": g.points, "point_progress": round(g.points_acc / POINT_COST, 2), "research_ask": bool(doctrine and doctrine.data["research_mode"] == "ask" and g.points >= 1 and not g.research_deferred and g.affordable_techs()),
         "stats": {"techs": len(g.techs), "colonies": g.colonies, "purges": g.purges,
                   "mothers_repelled": g.stats["mothers_repelled"], "mothers_total": g.stats["mothers_total"], "liberated": g.stats["liberated"],
                   "bases": sum(1 for s in g.systems.values() if s.status == "fallen"),
@@ -278,7 +280,13 @@ class Session:
         else:
             auto = Turn() if manual else self.advisor.decide(g)
             self.last_pause = None
+        g.auto_research = self.doctrine.data["research_mode"] == "auto"
         g.step(merge_turns(auto, manual) if manual else auto)
+
+    def research_pending(self) -> bool:
+        g = self.game
+        return (self.doctrine.data["research_mode"] == "ask" and g.points >= 1 and not g.research_deferred
+                and bool(g.affordable_techs()))
 
     def run(self, n: int) -> tuple[str | None, list]:
         """Joue jusqu'à n manches avec la doctrine. Renvoie (raison de l'arrêt, événements par manche)."""
@@ -293,6 +301,8 @@ class Session:
                 return "âge", batch
             if g.saga and g.new_dilemmas() and self.doctrine._apply_rules(g)["dilemma"] == "ask":
                 return "dilemme", batch
+            if g.saga and self.research_pending():
+                return "recherche", batch
             if g.saga and g.pending_event and self.doctrine.data["event_style"] == "ask":
                 return "événement", batch
             self.auto_step()
@@ -368,6 +378,12 @@ def make_handler(session: Session):
                 return self._json({"error": "JSON invalide"}, 400)
             with session.lock:
                 g = session.game
+                if self.path == "/api/unlock":
+                    if payload.get("defer"):
+                        g.research_deferred = True
+                        return self._json(session.view())
+                    ok = g.saga and g.unlock_tech(str(payload.get("tech")))
+                    return self._json(session.view() if ok else {"error": "recherche impossible"}, 200 if ok else 400)
                 if self.path == "/api/purge":
                     ok = g.saga and g.purge_system(str(payload.get("system")))
                     return self._json(session.view() if ok else {"error": "monde non tombé"}, 200 if ok else 400)

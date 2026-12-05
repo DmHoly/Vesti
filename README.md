@@ -96,7 +96,9 @@ Les automatismes et les règles ne sont pas disponibles au départ : ce sont des
 
 ## L'arbre technologique
 
-24 technologies en quatre branches : **Défense**, **Janus et Relats**, **Savoir Zhol** et **Société et logistique**. Elles améliorent la production, le coût et la puissance des vaisseaux et des Janus, la précision des estimations sur les ruches (le brouillard se dissipe : *civilisation ? essaim ? virus ? intelligence ?*), la capacité d'évacuation, ou permettent d'évacuer en secret des survivants quand on détruit une planète. Une branche mène au programme d'hybridation, très puissant mais à l'alignement incertain. Les colonies se fondent toutes seules une fois les bonnes technologies acquises, et la carte grandit.
+La part de production que tu donnes à la recherche fait gagner des **points de recherche**. Chaque point, **tu le places toi-même** dans l'arbre : le temps s'arrête et une fenêtre propose les technologies disponibles, avec leur effet et leur coût (autant de points que leur palier). Tu ne pourras pas tout débloquer, donc ce que tu choisis oriente la partie : défense, Janus et Relats, savoir sur les Zhol, société et logistique. Les bonus sont forts (jusqu'à +50 % de puissance, -25 % de coût…), alors un mauvais ordre se paie. « Plus tard » garde tes points, et « Automatiser » laisse ta doctrine les dépenser selon ta file de recherche.
+
+Les technologies ouvrent aussi des capacités : interception et évacuation automatiques, règles « si… alors… », voyage commun des flottes orbitales, colonies, évacuation en secret quand on détruit une planète, programme d'hybridation (très puissant mais à l'alignement incertain). Les voies de siècle et les événements ajoutent des technologies ★ propres à ta partie. Les colonies se fondent toutes seules une fois les bonnes technologies acquises.
 
 ![L'arbre technologique](docs/technologies.png)
 
@@ -104,7 +106,7 @@ Les automatismes et les règles ne sont pas disponibles au départ : ce sont des
 
 ![La fiche d'un monde](docs/monde.png)
 
-On ne peut pas tout débloquer : les choix de recherche et de budget décident de la partie. Un joueur automatique qui choisit au hasard sauve en moyenne environ 74 % de la population ; un joueur qui connaît les besoins de chaque âge en sauve environ 85 % et obtient la victoire totale dans une partie sur six (mesuré sur 24 parties) (mesuré sur 12 parties) (`python -m vesti saga --bot informed`).
+On ne peut pas tout débloquer : les choix de recherche et de budget décident de la partie. Un joueur automatique qui choisit au hasard sauve en moyenne environ 62 % de la population ; un joueur qui connaît les besoins de chaque âge en sauve environ 82 % (mesuré sur 16 parties, les victoires totales restent rares) (mesuré sur 12 parties) (`python -m vesti saga --bot informed`).
 
 ## Lancer
 

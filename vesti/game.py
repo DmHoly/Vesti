@@ -16,7 +16,7 @@ from .model import (CAMPAIGN_TURNS, CANVAS, COST_EVAC_PER_M, COST_JANUS, COST_SH
 from .council import CENTURY_TURNS
 from .planets import TYPES, bonus_scale, kind_for
 from .synergy import coverage, TAGS, POSTURE_DELAY, POSTURES, age_index, alignment, make_needs
-from .tech import ADD, BRANCHES, FEATURES, MULT, TECHS, effect_text
+from .tech import points_cost, ADD, BRANCHES, FEATURES, MULT, TECHS, effect_text
 
 N_HIVES = 12
 APPROACH_TURNS = 3
@@ -34,6 +34,7 @@ SYN_DEF = 2.2
 PURGE_COST = 0.8        # fraction d'une manche de production immobilisée par l'arme antimatière
 LIBERATE_TURNS = 2     # manches de préparation avant qu'une libération puisse aboutir
 LIBERATE_SHIPS = 0.12  # vaisseaux perdus (proportion de la force de la ruche) pour libérer un monde
+POINT_COST = 120.0       # recherche accumulée pour gagner un point à dépenser dans l'arbre
 BASE_RAID_EVERY = 5
 BASE_RAID_POWER = 0.25
 SYN_EXP = 2.0
@@ -74,6 +75,10 @@ class Game:
         self.janus_ready = 0
         self.janus_queue: list[tuple[int, int]] = []   # (manche d'arrivée, nombre)
         self.research = 0.0
+        self.points = 0                  # points de recherche à dépenser
+        self.points_acc = 0.0
+        self.auto_research = True        # le serveur le met à False quand le joueur choisit lui-même
+        self.research_deferred = False
         self.techs: set[str] = set()
         self.tech_progress: dict[str, float] = {}
         self.research_queue: list[str] = []
@@ -436,32 +441,48 @@ class Game:
         self.mods, self.features = m, feats
 
     def current_research(self) -> str | None:
-        """Technologie qui reçoit les points de recherche : la première de la file, sinon la moins chère."""
+        """Technologie visée par la file de la doctrine (utilisée en mode automatique)."""
         avail = self.available_techs()
-        if not avail:
-            return None
         queued = [t for t in self.research_queue if t in avail]
-        return queued[0] if queued else min(avail, key=lambda i: TECHS[i].cost - self.tech_progress.get(i, 0))
+        return queued[0] if queued else (min(avail, key=lambda i: points_cost(TECHS[i])) if avail else None)
+
+    def affordable_techs(self) -> list[str]:
+        return [t for t in self.available_techs() if points_cost(TECHS[t]) <= self.points]
+
+    def unlock_tech(self, tid: str) -> bool:
+        """Dépenser des points de recherche dans une technologie disponible."""
+        if tid not in self.available_techs() or points_cost(TECHS[tid]) > self.points:
+            return False
+        self.points -= points_cost(TECHS[tid])
+        self.techs.add(tid)
+        self._recompute_mods()
+        eff = effect_text(TECHS[tid])
+        unlocks = ", ".join(FEATURES[u] for u in TECHS[tid].unlocks)
+        msg = f"Technologie acquise : {TECHS[tid].name}" + (f" ({eff})" if eff else "") + "."
+        self.log.append(msg + (f" Débloque : {unlocks}." if unlocks else ""))
+        self.chron("tech", f"{TECHS[tid].name}" + (f" : {eff}" if eff else ""))
+        return True
+
+    def _auto_spend(self) -> None:
+        """Mode automatique : on suit la file de la doctrine (en économisant pour les techs chères), sinon la moins chère."""
+        while True:
+            avail = self.available_techs()
+            if not avail:
+                return
+            queued = [t for t in self.research_queue if t in avail]
+            tid = queued[0] if queued else min(avail, key=lambda i: points_cost(TECHS[i]))
+            if points_cost(TECHS[tid]) > self.points or not self.unlock_tech(tid):
+                return
 
     def _invest_research(self, points: float) -> None:
-        points *= self.mods["research_mult"]
-        while points > 1e-9:
-            tid = self.current_research()
-            if tid is None:
-                return
-            need = TECHS[tid].cost - self.tech_progress.get(tid, 0.0)
-            put = min(points, need)
-            self.tech_progress[tid] = self.tech_progress.get(tid, 0.0) + put
-            points -= put
-            if self.tech_progress[tid] >= TECHS[tid].cost - 1e-9:
-                self.techs.add(tid)
-                self.tech_progress.pop(tid, None)
-                self._recompute_mods()
-                unlocks = ", ".join(FEATURES[u] for u in TECHS[tid].unlocks)
-                eff = effect_text(TECHS[tid])
-                msg = f"Technologie acquise : {TECHS[tid].name}" + (f" ({eff})" if eff else "") + "."
-                self.log.append(msg + (f" Débloque : {unlocks}." if unlocks else ""))
-                self.chron("tech", f"{TECHS[tid].name}" + (f" : {eff}" if eff else ""))
+        self.points_acc += points * self.mods["research_mult"]
+        while self.points_acc >= POINT_COST:
+            self.points_acc -= POINT_COST
+            self.points += 1
+            self.research_deferred = False
+            self.log.append("Un point de recherche est disponible.")
+        if self.auto_research:
+            self._auto_spend()
 
     # ------------------------------------------------------------ manche
     def step(self, turn: Turn) -> None:

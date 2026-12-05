@@ -4,7 +4,7 @@ from vesti import Game, Turn
 from vesti.doctrine import DEFAULT, PRESETS, Doctrine, sanitize
 from vesti.mapgen import generate_world
 from vesti.model import MAX_SYSTEMS
-from vesti.tech import TECHS
+from vesti.tech import TECHS, points_cost
 
 
 def run(g, doctrine):
@@ -75,7 +75,7 @@ def test_research_unlocks_techs_and_mods():
     while "def_shipyards" not in g.techs:
         g.step(Turn(research=g.budget))
         assert g.turn < 20
-    assert g.cost_ship == pytest.approx(base * 0.85)
+    assert g.cost_ship == pytest.approx(base * TECHS["def_shipyards"].effects["ship_cost"])
     assert any("Chantiers navals" in e for h in g.history for e in h["events"])
 
 
@@ -182,6 +182,7 @@ def test_event_style_ask_pauses_run():
     from vesti.server import Session
     s = Session(5, saga=True)
     s.doctrine.data["event_style"] = "ask"
+    s.doctrine.data["research_mode"] = "auto"
     s.doctrine.data["pause_wave"] = False
     reason = None
     for _ in range(30):
@@ -374,3 +375,21 @@ def test_auto_dilemma_policy_destroys_beyond_the_limit_and_frees_when_strong():
     t = d.decide(g)
     assert sorted(t.decisions.values()).count("purge") == 2       # au-delà de 1 base, on détruit
     assert sorted(t.decisions.values()).count("hold") == 1        # pas assez de vaisseaux : on tient
+
+
+def test_research_points_are_spent_by_the_player_in_ask_mode():
+    from vesti.server import Session
+    s = Session(5, saga=True)
+    g = s.game
+    g.pending_council = None
+    s.doctrine.data["research_mode"] = "ask"
+    g.points = 2
+    assert s.research_pending()
+    first = g.affordable_techs()[0]
+    cost = points_cost(TECHS[first])
+    assert g.unlock_tech(first) and first in g.techs and g.points == 2 - cost
+    assert not g.unlock_tech(first)                                  # déjà acquise
+    expensive = next(t for t in g.available_techs() if points_cost(TECHS[t]) > g.points)
+    assert not g.unlock_tech(expensive)                              # pas assez de points
+    g.research_deferred = True
+    assert not s.research_pending()                                  # « plus tard » : plus de pause jusqu'au prochain point
