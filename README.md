@@ -62,7 +62,7 @@ Tous les cent ans (et au tout début), le temps s'arrête. Tu choisis :
 - une **stratégie du siècle** parmi trois tirées au sort (bouclier, lance, savoirs, économie de guerre, vigilance, union sacrée). Chacune a un bonus et un prix, pour vingt manches ;
 - une **voie de recherche** parmi trois : celle que tu prends ouvre de nouvelles technologies dans l'arbre (marquées ★), les deux autres n'existeront pas dans cette partie. Les événements ouvrent aussi des pistes (un fragment Zhol étudié, un code capturé, un pilote de légende…).
 
-Deux parties ne donnent donc pas le même arbre. Le temps s'arrête aussi à chaque vague annoncée (réglable) et à chaque événement.
+Deux parties ne donnent donc pas le même arbre. Le temps s'arrête aussi à chaque événement, et à chaque vague annoncée si tu coches l'option dans la doctrine.
 
 ## Ce qui se passe pendant que le temps file
 
@@ -110,7 +110,7 @@ On ne peut pas tout débloquer : les choix de recherche et de budget décident d
 
 Sans le script : `pip install -e .` puis `python -m vesti serve --open`. Le serveur n'écoute que sur `127.0.0.1`.
 
-Dans le jeu, **▶ Lancer** fait tourner le temps (×1, ×3, ×10 ou ×40). La partie s'arrête toute seule si une de tes règles le demande, ou si un système tombe et que tu as choisi d'être consulté. L'onglet **Ordres manuels** permet d'ajouter des ordres par-dessus la doctrine pour une manche.
+Dans le jeu, **▶ Lancer** fait tourner le temps. Après chaque choix (conseil, posture, événement, système tombé) le temps repart tout seul ; l'onglet **Situation** montre la flotte humaine par zone, les prochaines attaques avec leur délai et la défense sur place, et les flottes en route (×1, ×3, ×10 ou ×40). La partie s'arrête toute seule si une de tes règles le demande, ou si un système tombe et que tu as choisi d'être consulté. L'onglet **Ordres manuels** permet d'ajouter des ordres par-dessus la doctrine pour une manche.
 
 ## Bots et statistiques
 

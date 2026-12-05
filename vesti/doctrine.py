@@ -46,7 +46,7 @@ DEFAULT = {
     "mobile_mode": "spread",
     "orbital_redeploy": False,
     "event_style": "ask",
-    "pause_wave": True,
+    "pause_wave": False,
     "research_queue": [],
     "auto_intercept": {"enabled": False, "min_estimate": 150, "janus": 3},
     "auto_evacuate": {"enabled": False, "ratio": 1.3},
@@ -128,7 +128,7 @@ def sanitize(raw: dict | None) -> dict:
     d["mobile_mode"] = raw["mobile_mode"] if raw.get("mobile_mode") in MOBILE_MODES else "spread"
     d["orbital_redeploy"] = bool(raw.get("orbital_redeploy"))
     d["event_style"] = raw["event_style"] if raw.get("event_style") in EVENT_STYLES else "ask"
-    d["pause_wave"] = bool(raw.get("pause_wave", True))
+    d["pause_wave"] = bool(raw.get("pause_wave", False))
     q = raw.get("research_queue")
     d["research_queue"] = [t for t in q if t in TECHS][:40] if isinstance(q, list) else []
     ai = raw.get("auto_intercept") if isinstance(raw.get("auto_intercept"), dict) else {}
