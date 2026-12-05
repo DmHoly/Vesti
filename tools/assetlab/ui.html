@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Vesti · Atelier d'assets</title>
+<style>
+:root{--bg:#0a0c16;--panel:#11142a;--line:#262b4a;--text:#e1e4f0;--dim:#8a92b5;--gold:#e8c35a;--ok:#58c48c;--bad:#e14646}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px system-ui,sans-serif;display:flex;height:100vh}
+button,select,input,textarea{font:inherit;color:var(--text);background:#1a1f3f;border:1px solid var(--line);border-radius:6px;padding:5px 10px}button{cursor:pointer}button:hover{border-color:var(--gold)}
+button.pri{background:#1c3a2c;border-color:var(--ok)}button:disabled{opacity:.4;cursor:default}
+aside{width:340px;border-right:1px solid var(--line);display:flex;flex-direction:column;background:var(--panel)}
+aside header{padding:12px;border-bottom:1px solid var(--line)}aside h1{margin:0 0 8px;font-size:16px;letter-spacing:.1em}
+#list{overflow:auto;flex:1}.sec{padding:8px 12px 3px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+.it{display:flex;gap:8px;align-items:center;padding:6px 12px;cursor:pointer;border-left:3px solid transparent}.it:hover{background:#171b38}.it.on{background:#1d2247;border-color:var(--gold)}
+.dot{width:9px;height:9px;border-radius:50%;flex:none}.d-missing{background:var(--bad)}.d-present{background:#6a7090}.d-lab{background:var(--ok)}.d-valid{background:#4aa0e8}
+.it small{color:var(--dim);margin-left:auto}.it span.n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+main{flex:1;overflow:auto;padding:18px 24px}h2{margin:0 0 4px;font-size:19px}.dim{color:var(--dim)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0}textarea{width:100%;min-height:84px;resize:vertical}
+.cur{background:#05060c;border:1px solid var(--line);border-radius:8px;padding:8px;display:inline-block;max-width:100%}.cur img{max-width:100%;max-height:260px;display:block;background:repeating-conic-gradient(#222 0 25%,#2c2c2c 0 50%) 0 0/16px 16px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin-top:10px}.cand{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px}.cand img{width:100%;border-radius:4px;display:block}
+.cand .b{display:flex;gap:6px;margin-top:6px;align-items:center}.cand small{color:var(--dim);margin-right:auto}
+#bar{height:6px;background:#1a1f3f;border-radius:3px;overflow:hidden;margin:6px 0}#bar i{display:block;height:100%;background:var(--gold);width:0;transition:width .3s}
+#log{font:12px monospace;color:var(--dim);white-space:pre-wrap;max-height:90px;overflow:auto}
+details{margin:8px 0;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px}details label{display:block;margin:6px 0}details input[type=text],details textarea{width:100%}
+</style></head><body>
+<aside><header><h1>ATELIER D'ASSETS</h1><div class="row" style="margin:0"><input id="q" placeholder="Chercher…" style="flex:1"><select id="flt"><option value="todo">À faire</option><option value="all">Tous</option><option value="missing">Manquants</option><option value="lab">Faits ici</option><option value="valid">Validés</option></select></div><div id="cnt" class="dim" style="margin-top:6px;font-size:12px"></div></header><div id="list"></div></aside>
+<main><div id="empty" class="dim">Choisis un asset à gauche.</div><div id="ed" style="display:none">
+<h2 id="t"></h2><div class="dim" id="meta"></div>
+<div class="row"><div><div class="dim" style="font-size:12px;margin-bottom:3px">Actuel</div><div class="cur"><img id="curimg"></div></div></div>
+<div class="row"><label>Prompt du sujet</label></div><textarea id="prompt"></textarea>
+<div class="row"><label>Candidats <input id="count" type="number" min="1" max="12" style="width:60px"></label><label>Seed <input id="seed" placeholder="aléatoire" style="width:110px"></label>
+<button class="pri" id="gen">Générer</button><button id="rev">Rétablir l'ancienne image</button><button id="val">Marquer comme validé</button></div>
+<div id="bar"><i></i></div><div id="log"></div><div id="grid"></div>
+<details><summary>Réglages du modèle</summary><label>Modèle <select id="preset"></select></label><label>Dossier ou identifiant de modèle (facultatif) <input type="text" id="mpath" placeholder="ex. /chemin/vers/modele"></label>
+<label>Style commun <textarea id="style"></textarea></label><label>Négatif <textarea id="neg"></textarea></label>
+<label>Pas (0 = défaut du modèle) <input id="steps" type="number" min="0" style="width:80px"></label> <label>Guidance (-1 = défaut) <input id="guid" type="number" step="0.5" style="width:80px"></label>
+<button id="save">Enregistrer</button> <span class="dim">Le modèle se (re)charge à la prochaine génération.</span></details>
+</div></main>
+<script>
+const $=id=>document.getElementById(id);let SP=[],CFG={},cur=null,poll=null,shown=[];
+const api=(p,b)=>fetch(p,b?{method:'POST',body:JSON.stringify(b)}:{}).then(r=>r.json());
+const ST={missing:'manquant',present:'présent (à vérifier)',lab:'fait ici',valid:'validé'};
+async function load(){const r=await api('/api/specs');SP=r.specs;CFG=r.cfg;$('preset').innerHTML=Object.entries(r.presets).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');cfgToUi();draw();if(cur)open(cur,true)}
+function cfgToUi(){$('preset').value=CFG.preset;$('mpath').value=CFG.model_path;$('style').value=CFG.style;$('neg').value=CFG.negative;$('steps').value=CFG.steps;$('guid').value=CFG.guidance;$('count').value=CFG.count}
+function draw(){const q=$('q').value.toLowerCase(),f=$('flt').value;let h='',last='',n=0;
+ for(const s of SP){if(q&&!s.file.toLowerCase().includes(q)&&!s.section.toLowerCase().includes(q))continue;
+  if(f==='todo'&&(s.status==='lab'||s.status==='valid'))continue;if(f==='missing'&&s.status!=='missing')continue;if(f==='lab'&&s.status!=='lab')continue;if(f==='valid'&&s.status!=='valid')continue;
+  if(s.section!==last){h+=`<div class="sec">${s.section}</div>`;last=s.section}n++;
+  h+=`<div class="it ${cur===s.id?'on':''}" data-id="${s.id}"><i class="dot d-${s.status}"></i><span class="n">${s.file.split('/').pop()}</span><small>${s.w}×${s.h}</small></div>`}
+ $('list').innerHTML=h;$('cnt').textContent=`${n} affichés · ${SP.filter(s=>s.status==='missing').length} manquants · ${SP.filter(s=>s.status==='lab').length} faits ici · ${SP.filter(s=>s.status==='valid').length} validés`}
+$('list').onclick=e=>{const it=e.target.closest('.it');if(it)open(it.dataset.id)};$('q').oninput=draw;$('flt').onchange=draw;
+function open(id,keep){cur=id;const s=SP.find(x=>x.id===id);$('empty').style.display='none';$('ed').style.display='';$('t').textContent=s.file;
+ $('meta').textContent=`${s.w}×${s.h} px · ${s.transparent?'fond transparent':'fond opaque'} · ${s.section} · ${ST[s.status]}`;
+ $('val').textContent=s.status==='valid'?'Retirer « validé »':'Marquer comme validé';$('curimg').src=s.status==='missing'?'':`/img/a/${s.file}?t=${s.mtime}`;if(!keep){$('prompt').value=s.prompt;$('grid').innerHTML='';shown=[]}draw()}
+function showCands(files){for(const f of files){if(shown.includes(f.name))continue;shown.push(f.name);const d=document.createElement('div');d.className='cand';
+ d.innerHTML=`<img src="/img/c/${f.name}"><div class="b"><small>seed ${f.seed}</small><button class="pri" data-c="${f.name}">Utiliser</button></div>`;$('grid').appendChild(d)}}
+$('grid').onclick=async e=>{const b=e.target.closest('button[data-c]');if(!b)return;const r=await api('/api/apply',{id:cur,cand:b.dataset.c});if(r.error)return alert(r.error);await load();b.textContent='Rangé ✓'};
+$('gen').onclick=async()=>{const r=await api('/api/generate',{id:cur,prompt:$('prompt').value,seed:$('seed').value,count:+$('count').value});if(r.error)return alert(r.error);shown=[];$('grid').innerHTML='';tick()};
+$('val').onclick=async()=>{const s=SP.find(x=>x.id===cur);await api('/api/validate',{id:cur,on:s.status!=='valid'});load()};
+$('rev').onclick=async()=>{const r=await api('/api/revert',{id:cur});if(r.error)alert(r.error);load()};
+$('save').onclick=async()=>{const r=await api('/api/config',{preset:$('preset').value,model_path:$('mpath').value,style:$('style').value,negative:$('neg').value,steps:+$('steps').value,guidance:+$('guid').value,count:+$('count').value});CFG=r.cfg};
+function tick(){clearTimeout(poll);api('/api/job').then(j=>{if(j.id!==cur&&j.state!=='idle'){}$('bar').firstElementChild.style.width=(j.total?100*j.done/j.total:(j.state==='loading'?15:0))+'%';
+ $('log').textContent=j.log.join('\n');showCands(j.files);$('gen').disabled=j.state==='loading'||j.state==='generating';
+ if(j.state==='loading'||j.state==='generating')poll=setTimeout(tick,900);else $('gen').disabled=false})}
+load();tick();
+</script></body></html>

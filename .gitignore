@@ -4,3 +4,8 @@ __pycache__/
 *.egg-info/
 .pytest_cache/
 .idea/
+
+# Atelier d assets : candidats, sauvegardes, état local
+tools/assetlab/out/
+tools/assetlab/state.json
+tools/assetlab/config.json
