@@ -11,6 +11,7 @@
 body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 system-ui,"Segoe UI",sans-serif;height:100vh;display:grid;grid-template-rows:auto 1fr;overflow:hidden}
 header{display:flex;gap:22px;align-items:center;padding:8px 18px;border-bottom:1px solid var(--line);background:var(--panel);flex-wrap:wrap}
 header h1{margin:0;font-size:19px;letter-spacing:.12em}
+.stat .tr{font-size:11px;font-weight:700;margin-left:4px}.tr.up{color:var(--ok)}.tr.dn{color:var(--fall)}
 .stat{display:flex;flex-direction:column}.stat b{font-size:16px}.stat span{font-size:10.5px;color:var(--dim);text-transform:uppercase;letter-spacing:.06em}
 .grow{flex:1}
 .ctrl{display:flex;gap:6px;align-items:center}
@@ -165,9 +166,10 @@ body.storying #councilcard,body.storying #agecard,body.storying #eventcard{visib
   <h1>VESTI</h1>
   <div class="stat"><b id="h-year">-</b><span>Année</span></div>
   <div class="stat"><b id="h-pop">-</b><span>Population sauvée</span></div>
-  <div class="stat"><b id="h-budget">-</b><span>Production</span></div>
-  <div class="stat"><b id="h-janus">-</b><span>Janus prêts</span></div>
-  <div class="stat"><b id="h-pts">-</b><span>Recherche</span></div>
+  <div class="stat"><b id="h-ships">-</b><span>🚀 Vaisseaux</span></div>
+  <div class="stat"><b id="h-budget">-</b><span>⚙ Production</span></div>
+  <div class="stat"><b id="h-janus">-</b><span>◆ Janus prêts</span></div>
+  <div class="stat"><b id="h-pts">-</b><span>🔬 Recherche</span></div>
   <div class="stat"><b id="h-tech">-</b><span>Technologies</span></div>
   <div class="grow"></div>
   <div class="ctrl" id="controls"></div>
@@ -276,12 +278,18 @@ function eraCard(e){ const m = e.match(/^([^.]+)\.\s*(.*)$/); const c=$('eracard
 function toast(t){ const d=document.createElement('div'); d.className='toast'; d.textContent=t; $('toasts').appendChild(d); setTimeout(()=>d.remove(),4300); }
 
 /* ---------------------------------------------------------------- rendu */
+let trendT = -1, trendV = null, prevV = null;
 function render(){
   const pct = Math.round(100*S.population/S.population0);
   $('h-year').textContent = `${S.year} / ${S.constants.turn_years*S.max_turn}`;
-  $('h-pop').textContent = pct + ' %'; $('h-pop').style.color = pct>50 ? 'var(--ok)' : pct>25 ? 'var(--cont)' : 'var(--fall)';
-  $('h-budget').textContent = S.budget.toFixed(0) + ' pts';
-  $('h-janus').textContent = S.janus_ready + (S.janus_next>S.janus_ready ? ` (+${S.janus_next-S.janus_ready})` : '');
+  $('h-pop').textContent = pct + ' %';  // tendance ajoutée plus bas $('h-pop').style.color = pct>50 ? 'var(--ok)' : pct>25 ? 'var(--cont)' : 'var(--fall)';
+  const shipsN = S.fleets.reduce((a,f)=>a+f.ships,0) + S.power.ships, cur = {ships:shipsN, budget:S.budget, janus:S.janus_ready, pop:pct};
+  if (trendT !== S.turn){ if (trendT > S.turn || trendT<0) prevV = null; else prevV = trendV; trendV = cur; trendT = S.turn; }
+  const tr = (k,inv)=>{ if (!prevV) return ''; const d = cur[k]-prevV[k]; if (Math.abs(d)<(k==='budget'?.5:1)) return ''; const up = d>0; return `<span class="tr ${(up!==!!inv)?'up':'dn'}">${up?'▲':'▼'}${Math.abs(Math.round(d))}</span>`; };
+  $('h-ships').innerHTML = shipsN + tr('ships');
+  $('h-pop').innerHTML = pct + ' %' + tr('pop');
+  $('h-budget').innerHTML = S.budget.toFixed(0) + tr('budget');
+  $('h-janus').innerHTML = S.janus_ready + (S.janus_next>S.janus_ready ? ` <small style="color:var(--dim)">+${S.janus_next-S.janus_ready}</small>` : '') + tr('janus');
   $('h-tech').textContent = S.saga ? `${S.stats.techs} / ${S.techs.length}` : '-';
   $('h-pts').textContent = S.saga ? `${S.points} (+${Math.round(100*S.point_progress)} %)` : '-'; $('h-pts').style.color = S.saga && S.points>0 ? 'var(--gold)' : '';
   $('assetbtn').classList.toggle('sel', useAssets); $('sndbtn').textContent = sound?'🔊':'🔇';
