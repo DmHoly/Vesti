@@ -213,7 +213,7 @@ const SPEEDS = [{l:'×1',turns:1,delay:1400},{l:'×3',turns:1,delay:650},{l:'×1
 let S=null, orders=fresh(), sel=null, ctab='map', ptab='situ', playing=false, speed=1, logAll=[], selTech=null, saveTimer=null;
 let resumeAfter = false;
 let ZM = 1, VB = [110,5,740,530];
-let useAssets = localStorage.getItem('vesti_assets')==='1';
+let useAssets = localStorage.getItem('vesti_assets')!=='0';   // assets activés par défaut
 let sound=localStorage.getItem('vesti_sound')==='1', pendingFx=[], logMajor=false, tween={};
 const MAJOR = new Set(['mother','tombé','tech','era','milestone','wave','purge','liberation','event']);
 
@@ -683,7 +683,7 @@ function worldHTML(){
   const F = new Set(S.features), zone = ZLAB[s.zone] || s.zone, pct = Math.round(100*s.pop/Math.max(1,s.pop0));
   const hv = S.hives.filter(x=>x.target===s.name).sort((a,b)=>a.eta-b.eta);
   const bon = s.bonus_active ? `<span style="color:var(--ok)">actif à ${Math.round(100*s.bonus_active)} %</span>` : `<span style="color:var(--fall)">perdu</span>`;
-  let h = `<div style="display:flex;gap:12px;align-items:center"><div>${planetSVG(s)}</div><div><h2 style="margin:0;font-size:20px;color:#e1e4f0;text-transform:none;letter-spacing:0">${esc(s.name)}</h2>
+  let h = `<div style="display:flex;gap:12px;align-items:center"><div>${useAssets&&s.kind?`<img src="/assets/planets/portrait_${encodeURIComponent(s.kind)}.png" alt="" width="112" height="112" style="border-radius:12px;display:block">`:planetSVG(s)}</div><div><h2 style="margin:0;font-size:20px;color:#e1e4f0;text-transform:none;letter-spacing:0">${esc(s.name)}</h2>
     <div class="dim small">${esc(s.kind_name||'')} · ${esc(zone)}</div>
     <div class="small" style="margin-top:6px;color:${COL[s.status]}">${STATUS_FR[s.status]}</div>
     <div class="small">${s.pop} M sur ${s.pop0} M (${pct} %)</div><div class="small">${s.ships} orbitaux · ${s.stationed||0} Relats</div></div></div>`;

@@ -139,3 +139,7 @@ python -m pytest
 C'est un prototype jouable : moteur, carte procédurale, arbre technologique, doctrine programmable, interface web, bots, tests et CI. L'équilibrage est un premier jet, réglé par simulation sur les doctrines types, et je n'ai pas encore vu beaucoup de vraies parties humaines. Les sons sont doux et désactivés par défaut (bouton 🔇). L'interface dessine tout en vectoriel (miniatures de mondes générées par type) ; le bouton « 🖼 Assets » affiche à la place les images de `assets/` (placeholders pour l'instant, à remplacer par de vrais visuels sous le même nom). Les noms viennent de l'univers de Kelora, tous les chiffres sont inventés pour le jeu.
 
 À venir : brancher les vrais visuels, des ruches dont les stratégies évoluent d'une partie à l'autre, un bot plus malin et des objectifs de fin différents.
+
+## Assets graphiques
+
+Les visuels (`assets/`) sont actifs par défaut ; le bouton 🖼 revient au rendu vectoriel. Ce sont des prototypes issus de deux planches conceptuelles (`tools/assets_src/`, reconstruisables avec `python tools/assets_src/build_assets.py`). Pour remplacer un visuel, garde le même nom et les mêmes dimensions (voir `assets/README.md`). `tools/gen_placeholders.py` ne remplace plus un fichier existant sans `--force`.

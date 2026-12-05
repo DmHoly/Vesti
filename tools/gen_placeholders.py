@@ -185,7 +185,8 @@ def main() -> None:
         for rel, size, transp, desc in items:
             path = ROOT / rel
             path.parent.mkdir(parents=True, exist_ok=True)
-            make_placeholder(rel, size, transp).save(path, optimize=True)
+            if not path.exists() or "--force" in __import__("sys").argv:   # ne jamais écraser un vrai visuel
+                make_placeholder(rel, size, transp).save(path, optimize=True)
             lines.append(f"| `{rel}` | {size[0]}x{size[1]} | {'oui' if transp else 'non'} | {desc} |")
             manifest.append({"file": rel, "width": size[0], "height": size[1], "transparent": transp,
                              "section": section, "description": desc})
