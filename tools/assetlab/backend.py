@@ -56,7 +56,10 @@ class Diffusers:
             self.pipe.enable_model_cpu_offload()
         else:
             self.pipe = AutoPipelineForText2Image.from_pretrained(mid, torch_dtype=torch.float16, variant="fp16", use_safetensors=True).to("cuda")
-            self.pipe.enable_vae_tiling()
+            try:
+                self.pipe.vae.enable_tiling()
+            except Exception:
+                pass
         self.kind = kind
         log("modèle prêt")
 
