@@ -31,11 +31,19 @@ EVENTS = {
     "hybrid": "a half-golden half-organic AI silhouette, glowing eyes, hesitant, unsettling",
     "hero": "a legendary pilot in a golden flight suit in front of their ship, fixed gaze, blurred crowd behind",
 }
+BANNERS = {
+    "age_0": "the Awakening: inert Zhol hives in the dark beginning to glow faintly red, a calm golden human world below, ominous stillness",
+    "age_1": "the Convergence: many Zhol hives converging in a long red stream toward a distant blue-gold star, tension building",
+    "age_2": "the Assault: a fleet of golden defense ships and glowing Janus clashing with red magenta hives above a burning horizon",
+    "age_3": "the Scourge: a vast dark red Zhol hive-mother filling the sky over a last golden city, apocalyptic yet dignified",
+    "council": "a circular council chamber of the Vesti, holographic star map in the center, gold and blue light, grave decision",
+    "dilemma": "a fallen world seen from orbit, surface turning dark red with organic veins, a small golden Janus fleet approaching, hard choice",
+}
 MEDALS = {
-    "first": "a rocket lifting off", "survie": "an intact shield", "victoire": "a trophy cup", "contre": "two crossed swords",
-    "totale": "a crown with a star", "sauveur": "an intact planet globe", "pacifiste": "a white dove", "meres": "a broken hive-mother head",
-    "sacrifice": "a single flame", "base": "a red hive on a world", "liber": "a broken chain", "savant": "a glowing crystal vial",
-    "colon": "a green sprout on a world", "demi": "an hourglass half full", "tuto": "an open book",
+    "first": "a rocket lifting off", "survie": "an intact shield", "victoire": "a trophy cup", "contre": "two crossed golden swords",
+    "totale": "a crown with a star", "sauveur": "an intact planet globe", "pacifiste": "a white dove", "meres": "an angular red Zhol hive-mother insectoid head",
+    "sacrifice": "a large bright orange burning flame filling the center", "base": "a large red Zhol hive spider silhouette filling the center", "liber": "a large pair of open broken shackles with a snapped chain filling the center", "savant": "a glowing crystal vial",
+    "colon": "a green sprout with two leaves on a small planet", "demi": "a large sand hourglass with golden sand filling the center", "tuto": "a large open book with white pages filling the center",
 }
 
 
@@ -48,6 +56,9 @@ def _extras() -> list[dict]:
         if p:
             out.append({"file": f"events/event_{k}.png", "width": 1280, "height": 360, "transparent": False, "section": "Événements",
                         "description": f"Event {k}", "prompt": f"ultra-wide panoramic narrative scene, {p}"})
+    for k, p in BANNERS.items():
+        out.append({"file": f"ui/banner_{k}.png", "width": 960, "height": 200, "transparent": False, "section": "Bandeaux d'interface",
+                    "description": f"Banner {k}", "prompt": f"ultra-wide panoramic banner, {p}"})
     for k, p in MEDALS.items():
         out.append({"file": f"ui/achievement_{k}.png", "width": 96, "height": 96, "transparent": True, "section": "Succès",
                     "description": f"Medal {k}", "prompt": f"round medal, ornate gold frame with laurel, midnight blue field, a single central symbol: {p}, very readable at small size"})

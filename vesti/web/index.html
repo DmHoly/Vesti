@@ -201,6 +201,56 @@ body.storying #councilcard,body.storying #agecard,body.storying #eventcard{visib
 #spot{position:fixed;border:2px solid var(--gold);border-radius:10px;box-shadow:0 0 0 4000px #05060c66,0 0 18px #e8c35a99;transition:all .25s;pointer-events:none}
 #coachcard{position:fixed;width:340px;background:#11142af7;border:1px solid var(--gold);border-radius:12px;padding:14px 18px;pointer-events:auto;box-shadow:0 8px 40px #000a}
 #menu .legend span{display:inline-block;padding:1px 8px;border-radius:9px;font-size:12px;font-weight:700;margin-right:6px}
+/* ===== Identité graphique : sceau doré sur verre nocturne ===== */
+:root{--bg:#060914;--panel:#0d1229;--panel2:#0a0e22;--line:#2b3159;--gold:#e8c35a;--gold2:#b8902f;--text:#e6e8f4;--dim:#8f98bd;
+--serif:"Cormorant Garamond","Palatino Linotype","Book Antiqua",Palatino,Georgia,serif}
+::selection{background:#e8c35a55}
+body{background:radial-gradient(ellipse 80% 60% at 15% -10%,#18244f 0,transparent 60%),radial-gradient(ellipse 70% 60% at 100% 115%,#2b1033 0,transparent 55%),#060914}
+*{scrollbar-width:thin;scrollbar-color:#4a4570 transparent}
+header{background:linear-gradient(180deg,#141a3b 0,#0a0e22 100%);border-bottom:1px solid #4a3f62;box-shadow:0 1px 0 #e8c35a2a,0 8px 30px #0009;position:relative;z-index:3}
+header h1{font-family:var(--serif);font-weight:700;font-size:23px;letter-spacing:.26em;color:var(--gold);text-shadow:0 0 18px #e8c35a66;display:flex;align-items:center;gap:12px;margin-right:6px}
+header h1::before{content:"";width:34px;height:34px;background:url(/assets/factions/emblem_vesti.png) center/contain no-repeat;filter:drop-shadow(0 0 7px #e8c35a99)}
+.stat b{font-family:var(--serif);font-size:20px;font-weight:700;color:#f4e6b4}
+.stat span{color:#8f98bd}
+header{gap:10px 10px}.stat{padding:0 9px;border-left:1px solid #2b3159}.stat:first-of-type{border-left:none}
+h2,h3,h4,h5{font-family:var(--serif)}
+#panelbody h2,.sit h4,#councilcard h4{font-family:var(--serif);font-size:13px;letter-spacing:.2em;color:var(--gold);display:flex;align-items:center;gap:10px}
+#panelbody h2::after,.sit h4::after,#councilcard h4::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,#e8c35a55,transparent)}
+.card,.tile,.rule,#chartwrap .ch,#panelbody .hrow,#rescard .tb,.lock{background:linear-gradient(160deg,#131a3a 0,#0b0f25 100%);border:1px solid #2b3159;border-top-color:#e8c35a33;box-shadow:inset 0 1px 0 #ffffff08,0 3px 12px #0006;border-radius:7px}
+.tile .tv,#panelbody .hrow b{font-family:var(--serif)}
+.tile .tv{font-size:25px;color:#f4e6b4}
+.tile .th{color:#a8b0d4}
+aside{background:linear-gradient(180deg,#0f1430 0,#090c1e 100%);border-left:1px solid #4a3f62;box-shadow:-10px 0 40px #0008}
+#endbar{background:#0a0e22;border-top:1px solid #4a3f62}
+.tabs{background:linear-gradient(180deg,#0f1430,#0a0e22);border-bottom:1px solid #3a3558}
+.tabs{gap:0;padding:8px 6px 0}.tabs button{padding:6px 9px;font-family:var(--serif);font-size:14px;letter-spacing:.05em;text-transform:uppercase;color:var(--dim);background:none!important;box-shadow:none!important;border-radius:0}
+.tabs button.on{color:#f4e6b4;border-bottom:2px solid var(--gold);text-shadow:0 0 12px #e8c35a77}
+header button,main button,#modal button,#story button,#coach button{background:linear-gradient(180deg,#252c5a 0,#171c3d 100%);border:1px solid #3d4580;border-radius:5px;color:#e6e8f4;box-shadow:inset 0 1px 0 #ffffff12,0 2px 6px #0007;transition:border-color .15s,filter .15s}
+header button:hover:not(:disabled),main button:hover:not(:disabled),#modal button:hover:not(:disabled){background:linear-gradient(180deg,#303972 0,#1d2350 100%);border-color:var(--gold)}
+.tabs button{border:none!important}.tabs button.on{border-bottom:2px solid var(--gold)!important}
+button.big,button.play,#modal button.big{background:linear-gradient(180deg,#f2d880 0,#c39a38 55%,#9b7424 100%)!important;border:1px solid #f6e3a0!important;color:#1b1405!important;font-weight:700;letter-spacing:.04em;text-shadow:0 1px 0 #ffffff55;box-shadow:0 0 18px #e8c35a44,inset 0 1px 0 #fff8!important}
+button.big:hover:not(:disabled),button.play:hover:not(:disabled){filter:brightness(1.1)}
+button.danger{background:linear-gradient(180deg,#6b2535 0,#43131f 100%)!important;border-color:#b04058!important}
+button.sel{outline:2px solid var(--gold);outline-offset:1px}
+select,input[type=number],input[type=text]{background:#10153a;border-color:#3d4580;border-radius:5px}
+#agecard .box,#rescard .box,#dilcard .box,#councilcard .box,#eventcard .box,#modalbox{background:linear-gradient(180deg,#151c40 0,#0a0e22 100%);border:1px solid var(--gold2);border-radius:10px;position:relative;box-shadow:0 0 0 1px #000,0 0 0 5px #0a0e22,0 0 0 6px #e8c35a33,0 30px 90px #000c,0 0 70px #e8c35a18}
+#agecard .box::before,#rescard .box::before,#dilcard .box::before,#councilcard .box::before,#eventcard .box::before{content:"";position:absolute;inset:5px;border:1px solid #e8c35a1f;border-radius:7px;pointer-events:none}
+#dilcard .box{border-color:#b04058;box-shadow:0 0 0 1px #000,0 0 0 5px #0a0e22,0 0 0 6px #e1465033,0 30px 90px #000c,0 0 70px #e1465022}
+#agecard .box h3,#councilcard .box h3,#rescard h3,#dilcard .box h3,#eventcard .box h3{font-family:var(--serif);font-size:25px;letter-spacing:.08em;color:#f4e6b4}
+#agecard .opt,#councilcard .opt{background:linear-gradient(160deg,#171e45 0,#0d1230 100%)!important;border:1px solid #333b72!important}
+#agecard .opt.cur,#agecard .opt:hover,#councilcard .opt.on,#councilcard .opt:hover{border-color:var(--gold)!important;box-shadow:0 0 22px #e8c35a33,inset 0 0 0 1px #e8c35a44}
+#syn,#hud,#detail{background:linear-gradient(160deg,#121939ee 0,#090c1eee 100%);border:1px solid #4a3f62;border-top-color:#e8c35a44;border-radius:9px;box-shadow:0 8px 30px #000a;backdrop-filter:blur(3px)}
+#hud .hrow,#syn .row2{background:none;border:none;box-shadow:none;padding:0;margin:4px 0;border-radius:0}#hud .big{font-family:var(--serif);font-size:26px;color:#f4e6b4}
+#eraline b{font-family:var(--serif);font-size:24px;letter-spacing:.14em;color:var(--gold);text-shadow:0 0 14px #e8c35a55}
+#eraline{color:#a8b0d4}
+.toast,.toastfx{background:linear-gradient(160deg,#151c40,#0a0e22);border:1px solid var(--gold2);box-shadow:0 8px 28px #000b,0 0 20px #e8c35a22}
+.bar,.gauge{background:#070a18!important;box-shadow:inset 0 1px 3px #000}
+.bar i{background:linear-gradient(90deg,#3fa874,#7ee0a8)}.bar.over i{background:linear-gradient(90deg,#b8303f,#ff6a85)}
+.bg{background:#16362a;border:1px solid #2f6a50}.bg.bad{border:1px solid #7a2b3e}
+.log p.major{border-left:3px solid var(--gold);background:linear-gradient(90deg,#e8c35a14,transparent)}
+.tag,.tg{box-shadow:inset 0 1px 0 #ffffff33}
+.bud span{background:#10153a;border:1px solid #2b3159}
+img.ic{filter:saturate(1.3) brightness(1.15) drop-shadow(0 0 2px #000a)}.bud img.ic{width:18px;height:18px}
 </style>
 </head>
 <body>
@@ -717,10 +767,10 @@ function renderAge(){
   const c = $('agecard');
   if (!S.pending_age || S.finished || S.pending_council){ c.style.display='none'; return; }
   const Y = S.synergy, n = Y.needs[Y.age];
-  c.innerHTML = `<div class="box"><h3 style="margin:0 0 4px;font-size:20px;letter-spacing:.05em">${esc(S.era)} : quelle posture ?</h3>
+  c.innerHTML = `<div class="box">${OIMG('ui/banner_age_'+Math.min(3,Math.max(0,Y.age|0))+'.png','width:100%;height:96px;object-fit:cover;border-radius:8px;margin-bottom:8px')}<h3 style="margin:0 0 4px;font-size:20px;letter-spacing:.05em">${esc(S.era)} : quelle posture ?</h3>
     <p style="margin:8px 0">${n.primary?`Les ruches demandent : ${tagChip(n.primary)}${n.secondary?' puis '+tagChip(n.secondary):''}`:'<span class="dim">❓ Besoin inconnu (recherche Savoir Zhol).</span>'}</p>
     <div class="opts">${Object.entries(S.catalog.postures).map(([id,p])=>`<button class="opt ${Y.posture===id?'cur':''}" data-op="agepick" data-key="${id}"><b>${esc(p.name)}${p.tags.map(t=>tagChip(t)).join('')}</b>
-       <div class="bud" title="${esc(p.desc)}"><span>🚀 <b>${p.budget[0]}</b></span><span>◆ <b>${p.budget[1]}</b></span><span>🔬 <b>${p.budget[2]}</b></span><span>➤ <b>${p.mobile} %</b></span></div></button>`).join('')}</div></div>`;
+       <div class="bud" title="${esc(p.desc)}"><span>${ic('ship',15)} <b>${p.budget[0]}</b></span><span>${ic('janus',15)} <b>${p.budget[1]}</b></span><span>${ic('research',15)} <b>${p.budget[2]}</b></span><span>${ic('relat',15)} <b>${p.mobile} %</b></span></div></button>`).join('')}</div></div>`;
   c.style.display='flex';
 }
 
@@ -800,11 +850,11 @@ function renderDilemma(){
   const c = $('dilcard');
   if (!S.saga || !S.dilemmas.some(d=>d.new) || !(S.pause==='dilemme' || S.doctrine.dilemma==='ask') || playing || S.pending_council || S.pending_age || S.finished){ c.style.display='none'; return; }
   const arche = S.techs.find(t=>t.id==='soc_arche'&&t.status==='done');
-  c.innerHTML = `<div class="box"><h3 style="margin:0 0 4px;color:var(--fall)">Un monde est tombé</h3><p class="dim small" style="margin:0">Les Zhol en font une base : elle lancera des raids tant qu'elle existe.</p>` +
+  c.innerHTML = `<div class="box">${OIMG('ui/banner_dilemma.png','width:100%;height:96px;object-fit:cover;border-radius:8px;margin-bottom:8px')}<h3 style="margin:0 0 4px;color:var(--fall)">Un monde est tombé</h3><p class="dim small" style="margin:0">Les Zhol en font une base : elle lancera des raids tant qu'elle existe.</p>` +
     S.dilemmas.filter(d=>d.new).map(d=>{ const v = dpick[d.system] || 'hold';
       return `<div class="sysc"><b>${esc(d.system)}</b> <span class="dim small">· ${d.pop} M de survivants</span>
-      <div class="row" style="align-items:stretch;gap:8px;margin-top:8px"><button class="${v==='hold'?'sel':''}" style="flex:1;text-align:left" data-op="dpick" data-key="${esc(d.system)}" data-v="hold"><b>Libérer</b><br><span class="small dim">⏱ 2 manches<br>◆ ≈${d.janus_needed} Janus<br>▲ ≈${d.lib_ships} vaisseaux perdus</span></button>
-      <button class="danger ${v==='purge'?'sel':''}" style="flex:1;text-align:left" data-op="dpick" data-key="${esc(d.system)}" data-v="purge"><b>Détruire</b><br><span class="small dim">☄ Antimatière : 0 vaisseau<br>⚙ −${d.purge_cost} de production (≈${d.purge_ships} vaisseaux)<br>✖ survivants et bonus perdus</span></button></div></div>`; }).join('') +
+      <div class="row" style="align-items:stretch;gap:8px;margin-top:8px"><button class="${v==='hold'?'sel':''}" style="flex:1;text-align:left" data-op="dpick" data-key="${esc(d.system)}" data-v="hold"><b>Libérer</b><br><span class="small dim">⏱ 2 manches<br>${ic('janus',15)} ≈${d.janus_needed} Janus<br>${ic('ship',15)} ≈${d.lib_ships} vaisseaux perdus</span></button>
+      <button class="danger ${v==='purge'?'sel':''}" style="flex:1;text-align:left" data-op="dpick" data-key="${esc(d.system)}" data-v="purge"><b>Détruire</b><br><span class="small dim">${ic('loss',15)} Antimatière : 0 vaisseau<br>${ic('production',15)} −${d.purge_cost} de production (≈${d.purge_ships} vaisseaux)<br>✖ survivants et bonus perdus</span></button></div></div>`; }).join('') +
     `<div class="row" style="justify-content:space-between;margin-top:10px"><button data-op="dauto" title="Plus de fenêtre : ta doctrine décide (réglable dans Doctrine)">Automatiser (mes seuils)</button><button class="big" style="flex:0 0 auto" data-op="dvalid">Valider</button></div></div>`;
   c.style.display = 'flex';
 }
@@ -860,12 +910,12 @@ function renderHud(){
   if (m.janus_power!==1) chips.push(`Janus ×${m.janus_power.toFixed(2)}`);
   if (m.defense_mult!==1) chips.push(`défense ×${m.defense_mult.toFixed(2)}`);
   const w = S.next_wave;
-  const wv = w ? `<div class="wave ${w.in<=2?'near':''}">⚠ Vague dans ~${w.in*S.constants.turn_years} ans · ≈${w.count} ruches · force ≈${w.power}${w.mother?' · <b>mère</b>':''}</div>` : '';
+  const wv = w ? `<div class="wave ${w.in<=2?'near':''}">${ic('wave',16)} Vague dans ~${w.in*S.constants.turn_years} ans · ≈${w.count} ruches · force ≈${w.power}${w.mother?' · <b>mère</b>':''}</div>` : '';
   hud.innerHTML = `<div class="hrow"><span class="dim">Puissance de défense</span><span class="big">${P.defense}</span></div>
     <div class="gauge"><i style="width:${100*P.defense/mx}%;background:#58c48c"></i></div>
     <div class="hrow"><span class="dim">Menace en approche</span><span style="font-variant-numeric:tabular-nums;color:#ff8aa0"><b>${th}</b></span></div>
     <div class="gauge"><i style="width:${100*th/mx}%;background:#e14646"></i></div>
-    <div class="hrow"><span class="dim">Flotte</span><span><b style="color:#7fb8f0">▲${P.ships}</b> <b style="color:#5fd0c0">➤${S.fleets.reduce((a,f)=>a+f.ships,0)}</b> <b style="color:var(--gold)">◆${S.janus_total}</b></span></div>
+    <div class="hrow"><span class="dim">Flotte</span><span><b style="color:#7fb8f0">${ic('ship',14)}${P.ships}</b> <b style="color:#5fd0c0">${ic('relat',14)}${S.fleets.reduce((a,f)=>a+f.ships,0)}</b> <b style="color:var(--gold)">${ic('janus',14)}${S.janus_total}</b></span></div>
     <div class="spk"><span class="dim small">Population</span>${spark(S.series.slice(-50),'#58c48c',100)}</div>
     <div class="spk"><span class="dim small">Défense<span style="color:#e14646"> / menace</span></span>${(()=>{ const d=S.power_series.slice(-50), t=S.threat_series.slice(-50); if (d.length<2) return ''; const mx2=Math.max(1,...d,...t), w=150, h=24, pl=(a,c)=>`<polyline points="${a.map((v,i)=>`${(i*w/(a.length-1)).toFixed(1)},${(h-2-(h-4)*Math.min(1,v/mx2)).toFixed(1)}`).join(' ')}" fill="none" stroke="${c}" stroke-width="1.6"/>`; return `<svg viewBox="0 0 ${w} ${h}">${pl(d,'#58c48c')}${pl(t.length>1?t:d,'#e14646')}</svg>`; })()}</div>
     ${S.century?`<div class="hrow"><span class="dim">Siècle</span><span style="color:var(--gold)">${esc(S.century.name)} · ${S.century.left} m.</span></div>`:''}
@@ -878,7 +928,7 @@ function renderCouncil(){
   if (!k || S.finished){ c.style.display='none'; return; }
   if (cpick.n !== k.n){ cpick = {s:null, t:null, n:k.n}; }
   const ready = cpick.s && (cpick.t || !k.techs.length);
-  c.innerHTML = `<div class="box"><h3>Conseil de l'an ${k.year}</h3><p class="dim small" style="margin:0">1 stratégie (20 manches) + 1 voie (ouvre une technologie ★).</p>
+  c.innerHTML = `<div class="box">${OIMG('ui/banner_council.png','width:100%;height:96px;object-fit:cover;border-radius:8px;margin-bottom:8px')}<h3>Conseil de l'an ${k.year}</h3><p class="dim small" style="margin:0">1 stratégie (20 manches) + 1 voie (ouvre une technologie ★).</p>
     <h4>Stratégie du siècle</h4><div class="opts">${k.strategies.map(o=>`<button class="opt ${cpick.s===o.id?'on':''}" data-op="cpick" data-key="s:${o.id}"><b>${esc(o.name)}${tagChip(o.tag)}</b>${badges(o.mods)}</button>`).join('')}</div>
     ${k.techs.length?`<h4>Voie de recherche</h4><div class="opts">${k.techs.map(o=>`<button class="opt ${cpick.t===o.id?'on':''}" data-op="cpick" data-key="t:${o.id}"><b style="color:${BR[o.branch]}">${esc(o.name)}${tagChip(o.tag)}</b><span class="dim small">${esc(S.branches[o.branch])}</span>${badges(o.fx)}</button>`).join('')}</div>`:''}
     <div class="btns" style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px"><button class="big" style="flex:0 0 auto" data-op="cvalid" ${ready?'':'disabled'}>Valider et lancer le siècle</button></div></div>`;

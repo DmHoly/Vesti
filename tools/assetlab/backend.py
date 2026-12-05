@@ -8,6 +8,7 @@ from PIL import Image, ImageDraw
 
 PRESETS = {
     "sdxl": {"label": "SDXL base 1.0 (rapide, 16 Go OK)", "id": "stabilityai/stable-diffusion-xl-base-1.0", "kind": "sdxl", "steps": 28, "guidance": 6.5},
+    "sdxl-lightning": {"label": "SDXL Lightning 4 pas (~3 s par image)", "id": "stabilityai/stable-diffusion-xl-base-1.0", "kind": "lightning", "steps": 4, "guidance": 0.0},
     "flux-schnell": {"label": "FLUX.1 schnell (Apache 2.0, plus lourd)", "id": "black-forest-labs/FLUX.1-schnell", "kind": "flux", "steps": 4, "guidance": 0.0},
     "mock": {"label": "Test sans GPU (images factices)", "id": "mock", "kind": "mock", "steps": 1, "guidance": 0.0},
 }
@@ -62,6 +63,12 @@ class Diffusers:
             except Exception as e:
                 log(f"VAE fp16 indisponible ({type(e).__name__}), VAE d'origine utilisé")
             self.pipe = AutoPipelineForText2Image.from_pretrained(mid, torch_dtype=torch.float16, variant="fp16", use_safetensors=True, **kw).to("cuda")
+            if kind == "lightning":   # LoRA ByteDance SDXL-Lightning : 4 pas, sans guidance
+                from diffusers import EulerDiscreteScheduler
+                from huggingface_hub import hf_hub_download
+                self.pipe.load_lora_weights(hf_hub_download("ByteDance/SDXL-Lightning", "sdxl_lightning_4step_lora.safetensors"))
+                self.pipe.fuse_lora()
+                self.pipe.scheduler = EulerDiscreteScheduler.from_config(self.pipe.scheduler.config, timestep_spacing="trailing")
             for fn in ("enable_tiling", "enable_slicing"):
                 try:
                     getattr(self.pipe.vae, fn)()
@@ -74,7 +81,7 @@ class Diffusers:
         import torch
         g = torch.Generator("cuda" if self.kind != "flux" else "cpu").manual_seed(seed)
         kw = dict(prompt=prompt, width=w, height=h, num_inference_steps=steps, guidance_scale=guidance, generator=g)
-        if self.kind != "flux":
+        if self.kind not in ("flux", "lightning"):
             kw["negative_prompt"] = negative
         try:
             return self.pipe(**kw).images[0]
