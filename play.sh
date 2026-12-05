@@ -14,7 +14,7 @@ if [ ! -d .venv ]; then
   echo "Première installation..."
   python3 -m venv .venv
   .venv/bin/pip install -q --upgrade pip
-  .venv/bin/pip install -q -e .
+  .venv/bin/pip install -q -e . 2>/dev/null || .venv/bin/pip install -e .
 fi
 
 exec .venv/bin/python -m vesti serve $OPEN "${ARGS[@]+"${ARGS[@]}"}"
