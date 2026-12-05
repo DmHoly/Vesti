@@ -120,7 +120,7 @@ input[type=range]{width:150px;accent-color:var(--gold)}
 #modal h2{margin:0 0 6px;font-size:26px;letter-spacing:.06em}
 #modal .btns{display:flex;gap:10px;justify-content:center;margin-top:18px}
 #menu{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 40%,#161b3a 0,#07080f 70%);overflow:auto}
-#menu .mb{width:min(760px,92vw);padding:30px 34px;text-align:center}
+#menu .mb{width:min(760px,92vw);padding:70px 34px 40px;text-align:center;margin:auto}
 #menu h1{font-size:64px;letter-spacing:.35em;margin:0 0 6px;padding-left:.35em}#menu .sub{color:var(--dim);margin:0 0 30px;letter-spacing:.08em}
 #menu .mbtn{display:block;width:min(340px,100%);margin:10px auto;padding:13px 18px;font-size:16px}
 #menu .mbtn.primary{background:#1c3a2c;border-color:var(--ok);color:#d6f5e4}
@@ -128,6 +128,19 @@ input[type=range]{width:150px;accent-color:var(--gold)}
 #menu .page h2{margin:0 0 4px;font-size:24px;letter-spacing:.04em}#menu .page .kick{color:var(--gold);font-size:11px;letter-spacing:.14em;text-transform:uppercase;margin-bottom:10px}
 #menu .page p{line-height:1.6;color:#cfd3e8;margin:10px 0}#menu .page li{line-height:1.55;margin:6px 0;color:#cfd3e8}#menu .page b{color:#fff}
 #menu .nav{display:flex;justify-content:space-between;align-items:center;margin-top:16px;gap:10px}#menu .dots{display:flex;gap:6px}#menu .dots i{width:8px;height:8px;border-radius:50%;background:#2c3463}#menu .dots i.on{background:var(--gold)}
+#menu .stage{position:relative;height:230px;margin:-6px auto 6px;width:230px}#menu .stage svg{overflow:visible}
+#menu .stars{position:fixed;inset:0;pointer-events:none;opacity:.8}#menu .stars i{position:absolute;width:2px;height:2px;background:#cfd8ff;border-radius:50%;animation:tw 4s infinite ease-in-out}
+@keyframes tw{0%,100%{opacity:.15}50%{opacity:1}}@keyframes orbit{to{transform:rotate(360deg)}}
+#menu .orb{position:absolute;inset:-26px;animation:orbit 26s linear infinite}#menu .orb b{position:absolute;left:50%;top:-5px;width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-bottom:11px solid #5fd0c0}
+#menu .orb2{position:absolute;inset:-52px;animation:orbit 44s linear infinite reverse}#menu .orb2 b{position:absolute;left:50%;top:-4px;width:8px;height:8px;border-radius:50%;background:var(--hive);box-shadow:0 0 10px var(--hive)}
+#menu .quote{font-size:21px;line-height:1.35;color:#f1f3ff;margin:4px auto 6px;max-width:560px;font-weight:600;letter-spacing:.01em}
+#menu .cols{display:flex;gap:18px;justify-content:center;flex-wrap:wrap;margin-top:26px;text-align:left}
+#menu .panel2{background:#0f1330cc;border:1px solid var(--line);border-radius:12px;padding:14px 16px;min-width:290px;flex:1;max-width:370px}
+#menu .panel2 h4{margin:0 0 8px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
+#menu .run{display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:3px 0;color:#cfd3e8}#menu .run em{color:var(--dim);font-style:normal;font-size:11px}
+#menu .badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:6px}
+#menu .bd{aspect-ratio:1;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;background:#1a1f3f;border:1px solid #262b4a;filter:grayscale(1);opacity:.35;cursor:help}
+#menu .bd.on{filter:none;opacity:1;border-color:var(--gold);box-shadow:0 0 10px #e8c35a33}
 #story,#coach{position:fixed;inset:0;z-index:40;pointer-events:none;display:none}
 #story .sc{position:absolute;left:50%;top:84px;transform:translateX(-50%);width:min(440px,90vw);background:#0f1330f2;border:1px solid var(--hive);border-radius:12px;padding:16px 20px;pointer-events:auto;box-shadow:0 8px 40px #000a}
 @keyframes sin{from{opacity:0;transform:translate(-50%,-8px)}to{opacity:1;transform:translate(-50%,0)}}
@@ -280,7 +293,7 @@ function render(){
   if (ctab==='tech') renderTech();
   if (ctab==='charts') renderCharts();
   renderDilemma(); renderSysInfo();
-  renderPanel(); renderModal(); playFx(); loadPlan(); coachRender();
+  renderPanel(); renderModal(); playFx(); loadPlan(); coachRender(); checkAch();
 }
 
 let FLEET_UNIT = 10, FLEET_MAX = 10;
@@ -328,6 +341,50 @@ const TSTEPS = [
  {t:'Pendant que le temps file',el:'#map',x:'Les pastilles <b>⚠ N ans</b> annoncent une attaque, <b>🛡 N ans</b> des renforts. Les petits points bleus sont des vaisseaux orbitaux, les turquoise des flottes Relats. Tu peux mettre en pause à tout moment.',next:1},
  {t:'Graphiques',el:'[data-key=charts]',until:()=>ctab==='charts',x:'Ouvre l\'onglet <b>Graphiques</b>.'},
  {t:'Suivre la partie',x:'Population, défense contre la menace, production de vaisseaux et de Janus, pertes : tout est tracé. Tu sais l\'essentiel. <b>Sauve le plus de monde possible.</b>',next:1,last:1}];
+let mview = 'closed', mpage = 0;
+const QUOTES = ['Mille ans. Cent mondes. Pas assez de vaisseaux.','Ils ne détruiront pas vos mondes. Ils s\'en serviront.','Chaque monde sauvé en coûte parfois un autre.','Personne ne sait ce qu\'ils sont. Tout le monde sait ce qu\'ils font.'];
+const LRANK = {'défaite':0,'survie':1,'victoire amère':2,'victoire':3,'contre-offensive':4,'victoire totale':5};
+function loadRuns(){ try{ return JSON.parse(localStorage.getItem('vesti_runs')||'[]'); }catch(e){ return []; } }
+function loadAch(){ try{ return JSON.parse(localStorage.getItem('vesti_ach')||'{}'); }catch(e){ return {}; } }
+const ACH = [
+ {id:'first',icon:'🚀',name:'Premier contact',desc:'Terminer une partie.',f:s=>s.finished},
+ {id:'survie',icon:'🛡',name:'On tient',desc:'Survivre aux mille ans.',f:s=>s.finished&&LRANK[s.outcome.label]>=1},
+ {id:'victoire',icon:'🏆',name:'Victoire',desc:'Terminer par une victoire ou mieux.',f:s=>s.finished&&LRANK[s.outcome.label]>=3},
+ {id:'contre',icon:'⚔',name:'Contre-offensive',desc:'Retourner la guerre contre les Zhol.',f:s=>s.finished&&LRANK[s.outcome.label]>=4},
+ {id:'totale',icon:'👑',name:'Victoire totale',desc:'Les quatre âges parfaits, toutes les ruches-mères repoussées.',f:s=>s.finished&&s.outcome.label==='victoire totale'},
+ {id:'sauveur',icon:'🌍',name:'Sauveur',desc:'Finir avec au moins 90 % de la population.',f:s=>s.finished&&s.population/s.population0>=.9},
+ {id:'pacifiste',icon:'🕊',name:'Mains propres',desc:'Finir sans détruire une seule planète.',f:s=>s.finished&&s.stats.purges===0&&LRANK[s.outcome.label]>=1},
+ {id:'meres',icon:'🐝',name:'Chasseur de mères',desc:'Repousser toutes les ruches-mères.',f:s=>s.stats.mothers_total>=5&&s.stats.mothers_repelled===s.stats.mothers_total},
+ {id:'sacrifice',icon:'☄',name:'Le prix',desc:'Détruire une planète à l\'antimatière.',f:s=>s.stats.purges>=1},
+ {id:'base',icon:'☠',name:'Base ennemie',desc:'Voir un monde tomber et devenir une base zhol.',f:s=>s.stats.bases>=1},
+ {id:'liber',icon:'✦',name:'Libérateur',desc:'Libérer trois mondes tombés.',f:s=>s.stats.liberated>=3},
+ {id:'savant',icon:'🔬',name:'Savant',desc:'Découvrir 20 technologies.',f:s=>s.stats.techs>=20},
+ {id:'colon',icon:'🌱',name:'Colonisateur',desc:'Fonder 10 colonies.',f:s=>s.stats.colonies>=10},
+ {id:'demi',icon:'⏳',name:'Mi-parcours',desc:'Atteindre l\'an 500.',f:s=>s.year>=500},
+ {id:'tuto',icon:'🎓',name:'Bien formé',desc:'Terminer le tutoriel.',f:()=>localStorage.getItem('vesti_tuto_done')==='1'}];
+function checkAch(){
+  if (!S || !S.saga) return; const got = loadAch(); let n = 0;
+  for (const a of ACH){ if (!got[a.id] && a.f(S)){ got[a.id] = new Date().toISOString().slice(0,10); n++; toast(`🏅 Succès : ${a.name}`); } }
+  if (n) localStorage.setItem('vesti_ach', JSON.stringify(got));
+  if (!S.finished) window.__recorded = false;
+  if (S.finished && !window.__recorded){ window.__recorded = true; const key = `${S.seed}:${S.turn}:${S.population}`;
+    if (localStorage.getItem('vesti_lastrun')!==key){ localStorage.setItem('vesti_lastrun', key); const saved = Math.round(100*S.population/S.population0), runs = loadRuns();
+      runs.push({seed:S.seed, label:S.outcome.label, saved, score:LRANK[S.outcome.label]*1000+saved, date:new Date().toISOString().slice(0,10)}); localStorage.setItem('vesti_runs', JSON.stringify(runs.slice(-60))); } }
+}
+function pickMenuPlanet(){
+  const L = (S&&S.systems||[]).filter(x=>x.colors), s = L.length ? L[Math.floor(Math.random()*L.length)] : null, [c1,c2,c3] = s ? s.colors : ['#5aa0e8','#1c3a6e','#9fd0ff'];
+  const R = rng32(Math.floor(Math.random()*1e6)), r = 90, W = 4*r; let bands = '';
+  for (let i=0;i<14;i++){ bands += `<ellipse cx="${R()*W/2}" cy="${(R()*2-.5)*r}" rx="${30+R()*80}" ry="${3+R()*16}" fill="${R()<.5?c3:c2}" opacity="${(.18+R()*.3).toFixed(2)}"/>`; }
+  for (let i=0;i<8;i++){ bands += `<circle cx="${R()*W/2}" cy="${R()*2*r}" r="${3+R()*10}" fill="#000" opacity=".16"/>`; }
+  const strip = `<g>${bands}</g>`;
+  return `<svg viewBox="0 0 230 230" width="230" height="230"><defs><clipPath id="mc"><circle cx="115" cy="115" r="${r}"/></clipPath>
+   <radialGradient id="mg" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></radialGradient>
+   <radialGradient id="ms" cx=".3" cy=".25" r=".95"><stop offset=".45" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".85"/></radialGradient>
+   <radialGradient id="mh" cx=".5" cy=".5" r=".5"><stop offset=".8" stop-color="${c3}" stop-opacity="0"/><stop offset="1" stop-color="${c3}" stop-opacity=".35"/></radialGradient></defs>
+   <circle cx="115" cy="115" r="${r+14}" fill="url(#mh)"/><circle cx="115" cy="115" r="${r}" fill="url(#mg)"/>
+   <g clip-path="url(#mc)"><g transform="translate(25 25)"><g><animateTransform attributeName="transform" type="translate" from="0 0" to="${-W/2} 0" dur="34s" repeatCount="indefinite"/>${strip}<g transform="translate(${W/2} 0)">${strip}</g><g transform="translate(${W} 0)">${strip}</g></g></g></g>
+   <circle cx="115" cy="115" r="${r}" fill="url(#ms)"/></svg>`;
+}
 let tuto = -1, story = -1;
 function coachRender(){
   const C = $('coach'); if (tuto<0 || story>=0 || mview!=='closed'){ C.style.display='none'; return; }
@@ -356,12 +413,20 @@ function renderMenu(){
   const m = $('menu'); if (mview==='closed'){ m.style.display='none'; return; }
   m.style.display='flex';
   const started = S && S.turn>0 && !S.finished;
-  m.innerHTML = `<div class="mb"><h1>VESTI</h1><p class="sub">Mille ans de guerre contre les ruches Zhol · univers de Kelora</p>
+  if (!window.__menuStars){ window.__menuStars = Array.from({length:70},()=>`<i style="left:${Math.random()*100}%;top:${Math.random()*100}%;animation-delay:${(Math.random()*4).toFixed(1)}s"></i>`).join(''); window.__menuQuote = QUOTES[Math.floor(Math.random()*QUOTES.length)]; window.__menuPlanet = pickMenuPlanet(); }
+  const runs = loadRuns(), best = runs.slice().sort((a,b)=>b.score-a.score).slice(0,5), worst = runs.length>5 ? runs.slice().sort((a,b)=>a.score-b.score).slice(0,3) : [];
+  const row = r => `<div class="run"><span>${esc(r.label)} · <b>${r.saved} %</b></span><em>graine ${r.seed} · ${esc(r.date)}</em></div>`;
+  const got = loadAch();
+  m.innerHTML = `<div class="stars">${window.__menuStars}</div><div class="mb"><div class="stage">${window.__menuPlanet}<div class="orb"><b></b></div><div class="orb2"><b></b></div></div>
+    <h1>VESTI</h1><p class="quote">${window.__menuQuote}</p><p class="sub">Mille ans de guerre contre les ruches Zhol · univers de Kelora</p>
     <button class="mbtn primary" data-op="mclose">${started?'▶ Reprendre la partie':'▶ Jouer'}</button>
     ${started?'<button class="mbtn" data-op="newgame">Nouvelle partie</button>':''}
     <button class="mbtn" data-op="mtuto">Tutoriel en jeu (nouvelle partie guidée)</button>
     <button class="mbtn" data-op="mstory">Revoir l'histoire des Zhol</button>
-    <button class="mbtn" data-op="sound">Sons : ${sound?'activés':'désactivés'}</button></div>`;
+    <button class="mbtn" data-op="sound">Sons : ${sound?'activés':'désactivés'}</button>
+    <div class="cols"><div class="panel2"><h4>Classement</h4>${best.length?`<div class="dim small" style="margin-bottom:4px">Meilleures parties</div>${best.map(row).join('')}${worst.length?`<div class="dim small" style="margin:10px 0 4px">Pires parties</div>${worst.map(row).join('')}`:''}`:'<p class="small dim" style="margin:0">Aucune partie terminée pour l\'instant. Tes meilleures et tes pires apparaîtront ici.</p>'}</div>
+    <div class="panel2"><h4>Succès · ${Object.keys(got).length}/${ACH.length}</h4><div class="badges">${ACH.map(a=>`<div class="bd ${got[a.id]?'on':''}" title="${esc(a.name)} : ${esc(a.desc)}${got[a.id]?'':' (verrouillé)'}">${got[a.id]?a.icon:'🔒'}</div>`).join('')}</div>
+    <div class="dim small" style="margin-top:8px">Survole un badge pour le détail.</div></div></div></div>`;
 }
 function openMenu(v='main'){ playing = false; mview = v; mpage = 0; renderMenu(); }
 function resumePlay(){ if (!resumeAfter || S.finished || S.pending_council || S.pending_age || S.pending_event || (S.dilemmas&&S.dilemmas.some(d=>d.new)&&S.doctrine.dilemma==='ask')) return; resumeAfter = false; playing = true; S.pause = null; render(); playLoop(); }
@@ -959,7 +1024,7 @@ document.addEventListener('click', async e=>{
   if (op==='mclose'){ mview='closed'; localStorage.setItem('vesti_seen','1'); renderMenu(); if (!localStorage.getItem('vesti_story') && S.turn===0) startStory(); return; }
   if (op==='mstory'){ mview='closed'; renderMenu(); return startStory(); }
   if (op==='mtuto'){ mview='closed'; localStorage.setItem('vesti_seen','1'); localStorage.setItem('vesti_story','1'); renderMenu(); playing=false; logAll=[]; absorb(await api('/api/new', {seed: Math.floor(Math.random()*100000), saga:true})); orders=fresh(); sel=null; ptab='situ'; ctab='map'; tuto=0; return render(); }
-  if (op==='tnext'){ tuto++; return coachRender(); }
+  if (op==='tnext'){ if (TSTEPS[tuto] && TSTEPS[tuto].last) localStorage.setItem('vesti_tuto_done','1'); tuto++; return coachRender(); }
   if (op==='tquit'){ tuto=-1; return coachRender(); }
   if (op==='snext'){ story++; return storyRender(); }
   if (op==='sskip'){ story=INTRO.length; return storyRender(); }

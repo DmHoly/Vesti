@@ -218,6 +218,8 @@ def state(g: Game, doctrine: Doctrine | None = None, pause: str | None = None, b
         "outcome": g.outcome() if g.finished else None,
         "series": [round(100 * h["pop"] / h["pop0"]) for h in g.history],
         "stats": {"techs": len(g.techs), "colonies": g.colonies, "purges": g.purges,
+                  "mothers_repelled": g.stats["mothers_repelled"], "mothers_total": g.stats["mothers_total"], "liberated": g.stats["liberated"],
+                  "bases": sum(1 for s in g.systems.values() if s.status == "fallen"),
                   "ships": sum(s.ships for s in g.systems.values()), "systems": len(g.systems)},
         "pause": pause, "batch": batch or [], "eras": [[y * 1, n] for y, n in ERAS],
         "pending_event": g.pending_event, "pending_council": g.pending_council, "pending_age": g.pending_age,

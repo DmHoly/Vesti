@@ -10,6 +10,8 @@ On ne joue pas chaque manche : **on programme une doctrine, on lance le temps et
 
 ## Premiers pas
 
+Le menu d'accueil affiche une planète qui tourne, une phrase tirée au hasard, le **classement** de tes meilleures et pires parties et des **succès** (badges), enregistrés dans ton navigateur.
+
 Au premier lancement, l'histoire de la menace Zhol arrive en cinq petits panneaux au-dessus de la carte (on peut les passer). Le menu (**☰ Menu**) propose un **tutoriel en jeu** : une vraie partie guidée par des cadres dorés qui désignent l'élément à regarder ou à cliquer (conseil, posture, fiche d'un monde, onglets Situation et Doctrine, lancement du temps, graphiques). Il se quitte à tout moment avec « Passer le tutoriel ».
 
 ## Le principe
@@ -22,10 +24,10 @@ Une manche dure 5 ans, une partie 200 manches. La production dépend de la popul
 
 Les ruches arrivent en **vagues annoncées** : un panneau prévient de la prochaine (nombre, force, ruche-mère ou non), avec une marge d'erreur qui se réduit quand on en sait plus sur les Zhol. Entre deux vagues, des accalmies pour reconstruire. Chaque monde a sa barre de population et sa barre de flotte, avec les vaisseaux matérialisés en flottes autour de la planète. Chaque assaut se joue à l'écran (tirs, onde de choc, pertes) et le monde passe par quatre âges : *L'Éveil*, *La Convergence*, *L'Assaut*, *Le Fléau*. Il y a des éclaireurs, des essaims et, cinq fois dans la partie, une ruche-mère. Elles s'adaptent : celles qui arrivent après des Janus engagés apprennent à les viser, et celles qui ont buté sur un blocus assimilent plus vite.
 
-Quand le blocus d'un système s'effondre, il reste des survivants et il faut choisir :
+Quand le blocus d'un système s'effondre, il reste des survivants. Les Zhol ne détruisent pas le monde : ils s'en servent comme **base** et un raid en part toutes les quelques manches vers ses voisins. Tu choisis :
 
-- **Tenir** : on tente de libérer le système avec des Janus. Sinon la ruche l'assimile et repart vers un voisin, avec un second front.
-- **Détruire** la planète à l'antimatière : plus de second front, mais les survivants meurent. Personne n'en parlera.
+- **Tenir** : tes Janus tentent de libérer le monde. Tant qu'ils n'y arrivent pas, la base continue de lancer des raids.
+- **Détruire** la planète à l'antimatière : plus de base, mais les survivants meurent. Personne n'en parlera. Tu peux le décider à tout moment depuis la fiche du monde.
 
 ## La bulle
 
