@@ -28,6 +28,7 @@ SPAWN_R_AL = 68.0
 # où les ruches frappent selon l'âge : d'abord les confins, puis de plus en plus près du cœur
 ZONE_WEIGHTS = [{"confins": 1.0, "couronne": 0.08, "coeur": 0.0}, {"confins": 0.7, "couronne": 1.0, "coeur": 0.08},
                 {"confins": 0.35, "couronne": 1.0, "coeur": 0.6}, {"confins": 0.2, "couronne": 0.6, "coeur": 1.0}]
+CONFINS_START, CONFINS_END = 0.95, 0.50   # part des attaques qui visent les confins, au début puis à la fin
 FLEET_POWER = 1.3      # les flottes mobiles frappent plus fort que les vaisseaux orbitaux
 SYN_DEF = 2.2
 PURGE_COST = 0.8        # fraction d'une manche de production immobilisée par l'arme antimatière
@@ -531,11 +532,15 @@ class Game:
                 else:
                     ang = self.rng.uniform(0, 2 * math.pi)       # les ruches viennent de toutes les directions
                     sp0 = (CENTER[0] + SPAWN_R_AL * PX_PER_AL * math.cos(ang), CENTER[1] + SPAWN_R_AL * PX_PER_AL * math.sin(ang))
-                    zw = ZONE_WEIGHTS[age_index(self)] if self.saga else ZONE_WEIGHTS[1]
-                    per_zone = Counter(zone_of(t.pos) for t in targets)       # le poids est par zone, pas par monde
-                    ws = [zw[zone_of(t.pos)] / per_zone[zone_of(t.pos)]
-                          * math.exp(-math.hypot(t.pos[0] - sp0[0], t.pos[1] - sp0[1]) / (60 * PX_PER_AL)) + 1e-9 for t in targets]
-                    target = self.rng.choices(targets, weights=ws)[0]
+                    f = min(1.0, self.turn / max(1, self.turns))
+                    p_conf = CONFINS_START + (CONFINS_END - CONFINS_START) * f     # part des attaques sur les confins : 95 % -> 50 %
+                    zw = {"confins": p_conf, "couronne": (1 - p_conf) * (1 - 0.45 * f), "coeur": (1 - p_conf) * 0.45 * f}
+                    present = {zone_of(t.pos) for t in targets}
+                    zw = {z: w for z, w in zw.items() if z in present} or {z: 1.0 for z in present}   # plus de confins : le front recule
+                    zone = self.rng.choices(list(zw), weights=list(zw.values()))[0]
+                    targets_z = [t for t in targets if zone_of(t.pos) == zone]
+                    ws = [math.exp(-math.hypot(t.pos[0] - sp0[0], t.pos[1] - sp0[1]) / (60 * PX_PER_AL)) + 1e-9 for t in targets_z]
+                    target = self.rng.choices(targets_z, weights=ws)[0]
                     if wave is not None and wave not in self._wave_focus:
                         self._wave_focus[wave] = target.name
                 if wave is not None and wave not in self._wave_seen:

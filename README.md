@@ -35,7 +35,7 @@ Pour ne pas être interrompu à chaque chute, la doctrine propose une politique 
 
 ## La bulle
 
-Les mondes humains forment une bulle de 100 années-lumière de diamètre : un **cœur**, une **couronne** et des **confins**. Les ruches viennent de toutes les directions et frappent d'abord les confins ; au fil des âges le front se rapproche du cœur : environ 70 % des attaques visent les confins à l'âge 1, plus de 40 % le cœur à l'âge 4.
+Les mondes humains forment une bulle de 100 années-lumière de diamètre : un **cœur**, une **couronne** et des **confins**. Les ruches viennent de toutes les directions et frappent d'abord les confins ; au fil des âges le front se rapproche du cœur : 95 % des attaques visent les confins au début de la partie, 50 % à la fin (le reste se déplace vers la couronne puis le cœur). S'il n'y a plus de monde aux confins, le front recule vers l'intérieur.
 
 Trois sortes de forces, trois rythmes :
 
