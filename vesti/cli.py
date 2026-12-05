@@ -42,6 +42,7 @@ def main(argv=None) -> None:
     v.add_argument("--classic", action="store_true", help="campagne classique de 200 ans, sans technologies")
     sg = sub.add_parser("saga", help="statistiques sur le mode saga (1000 ans) avec une doctrine type")
     sg.add_argument("--preset", choices=list(PRESETS), default="equilibree")
+    sg.add_argument("--bot", help="joueur automatique : random, informed ou fixed:<posture> (remplace --preset)")
     sg.add_argument("--games", type=int, default=30)
     sg.add_argument("--seed", type=int, default=0)
     a = ap.parse_args(argv)
@@ -49,10 +50,14 @@ def main(argv=None) -> None:
     if a.cmd == "saga":
         res = []
         for sd in range(a.seed, a.seed + a.games):
-            g = play_saga(a.preset, sd)
+            if a.bot:
+                from .saga_bots import play as play_bot
+                g = play_bot(a.bot, sd)
+            else:
+                g = play_saga(a.preset, sd)
             res.append((g.outcome(), g))
         saved = [o["saved"] for o, _ in res]
-        print(f"saga/{a.preset} sur {a.games} campagnes : population sauvée moyenne {statistics.mean(saved):.0%} "
+        print(f"saga/{a.bot or a.preset} sur {a.games} campagnes : population sauvée moyenne {statistics.mean(saved):.0%} "
               f"(médiane {statistics.median(saved):.0%}) · techs {statistics.mean(o['techs'] for o, _ in res):.1f} "
               f"· colonies {statistics.mean(o['colonies'] for o, _ in res):.1f} · purges {statistics.mean(o['purges'] for o, _ in res):.1f}")
         labels = {}

@@ -12,7 +12,7 @@ BRANCHES = {
 
 # effets multiplicatifs / additifs appliqués par Game._recompute_mods
 MULT = {"production", "ship_cost", "ship_power", "janus_cost", "janus_power", "defense_mult", "evac_cap",
-        "intercept", "janus_loss", "liberate", "research_mult", "adapt"}
+        "intercept", "janus_loss", "liberate", "research_mult", "adapt", "fleet_speed", "ship_loss"}
 ADD = {"fog", "janus_delay", "purge_saved"}
 
 
@@ -83,6 +83,10 @@ TECHS: dict[str, Tech] = {t.id: t for t in [
        desc="Des états-majors qui savent réagir. Débloque les règles « si… alors… »."),
     _t("soc_industry2", "Automatisation", "SOC", 3, 110, ("soc_industry1",), {"production": 1.2},
        desc="Production +20 %."),
+    _t("soc_travel", "Voyage commun", "SOC", 3, 110, ("soc_logistics",), {}, ("common_travel",),
+       desc="Les vaisseaux orbitaux peuvent enfin quitter leur monde : on peut tout déplacer, à la vitesse des flottes conventionnelles."),
+    _t("soc_wake", "Sillages optimisés", "SOC", 4, 150, ("soc_travel",), {"fleet_speed": 1.5},
+       desc="Les flottes conventionnelles voyagent 50 % plus vite."),
     _t("soc_arche", "Arches", "SOC", 3, 120, ("soc_logistics",), {"purge_saved": 0.3},
        desc="Quand on détruit une planète, 30 % des survivants sont évacués en secret."),
     _t("soc_colony1", "Essaimage", "SOC", 3, 100, ("soc_logistics",), {"colonize_every": 12},
@@ -97,6 +101,7 @@ FEATURES = {
     "auto_intercept": "Interception automatique",
     "auto_evacuate": "Évacuation automatique",
     "rules": "Règles « si… alors… »",
+    "common_travel": "Déplacement des flottes orbitales",
 }
 
 
@@ -153,6 +158,7 @@ _EFFECT_TEXT = {
     "janus_loss": lambda v: f"pertes de Janus {v - 1:+.0%}".replace("%", " %"),
     "liberate": lambda v: f"Janus nécessaires pour libérer {v - 1:+.0%}".replace("%", " %"),
     "adapt": lambda v: f"adaptation des ruches {v - 1:+.0%}".replace("%", " %"),
+    "fleet_speed": lambda v: f"flottes conventionnelles {v - 1:+.0%} plus rapides".replace("%", " %"),
     "fog": lambda v: "estimations plus fiables",
     "janus_delay": lambda v: f"Janus prêts {int(-v)} manche plus tôt",
     "purge_saved": lambda v: f"{v:.0%} des survivants évacués quand on détruit une planète".replace("%", " %"),

@@ -221,3 +221,11 @@ def pick_event(g: Game) -> EventDef | None:
     if not ok:
         return None
     return g._event_rng.choices(ok, weights=[e.weight for e in ok])[0]
+
+
+# étiquette de synergie apportée (pour dix manches) par certains choix
+EV_TAGS = {("artefact", "study"): "SAV", ("artefact", "isolate"): "VIG", ("relats", "grant"): "LAN",
+           ("refugees", "welcome"): "ECO", ("consortium", "accept"): "ECO", ("sacrifice", "accept"): "LAN",
+           ("code", "exploit"): "SAV", ("code", "archive"): "VIG", ("energy", "force"): "ECO",
+           ("hybrid", "grant"): "DEF", ("hero", "mission"): "LAN", ("hero", "train"): "DEF",
+           ("mutiny", "rest"): "VIG", ("energy", "ration"): "DEF"}

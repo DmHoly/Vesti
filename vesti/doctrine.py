@@ -7,7 +7,8 @@ from .game import Game
 from .model import COST_EVAC_PER_M, Turn
 from .tech import TECHS
 
-FORTIFY_MODES = {"threat": "Selon la menace", "population": "Selon la population", "balanced": "Équilibré"}
+FORTIFY_MODES = {"threat": "Selon la menace", "population": "Selon la population", "balanced": "Équilibré",
+                 "frontier": "Vers les confins"}
 DILEMMA_POLICIES = {
     "smart": "Libérer si possible, sinon détruire si la ruche est forte, sinon tenir",
     "hold": "Toujours tenir",
@@ -29,6 +30,8 @@ ACTIONS = {
     "add_research": "prioriser une technologie",
     "pause": "arrêter la partie (alerte)",
 }
+MOBILE_MODES = {"static": "Immobiles (restent au chantier)", "threat": "Réactifs (partent vers une menace connue)",
+                "spread": "Réactifs et répartis (se répartissent aussi en temps calme)"}
 EVENT_STYLES = {"safe": "Prudent (choix sans risque)", "bold": "Audacieux (choix risqués, gros gains)",
                 "ask": "Me demander (la partie s'arrête)"}
 MAX_RULES = 20
@@ -39,6 +42,9 @@ DEFAULT = {
     "dilemma": "smart",
     "purge_threshold": 80,
     "garrison": 3,
+    "mobile_share": 30,
+    "mobile_mode": "spread",
+    "orbital_redeploy": False,
     "event_style": "ask",
     "pause_wave": True,
     "research_queue": [],
@@ -61,6 +67,17 @@ PRESETS = {
     "science": {"name": "Science d'abord", "doctrine": {**DEFAULT, "budget": {"ships": 35, "janus": 15, "research": 50},
                                                          "research_queue": REFERENCE_QUEUE}},
 }
+
+
+def apply_posture(data: dict, pid: str) -> dict:
+    """Règle le budget et la répartition d'après une posture ; le joueur peut ensuite les modifier."""
+    from .synergy import POSTURES
+    p = POSTURES[pid]
+    data["budget"] = dict(zip(("ships", "janus", "research"), p["budget"]))
+    data["fortify_mode"] = p["fortify"]
+    data["garrison"] = p["garrison"]
+    data["mobile_share"] = p["mobile"]
+    return data
 
 
 def describe_rule(r: dict, tech_names: dict | None = None) -> str:
@@ -107,6 +124,9 @@ def sanitize(raw: dict | None) -> dict:
         d["dilemma"] = raw["dilemma"]
     d["purge_threshold"] = _num(raw.get("purge_threshold"), 0, 5000, 80)
     d["garrison"] = _num(raw.get("garrison"), 0, 30, 3)
+    d["mobile_share"] = _num(raw.get("mobile_share"), 0, 100, 30)
+    d["mobile_mode"] = raw["mobile_mode"] if raw.get("mobile_mode") in MOBILE_MODES else "spread"
+    d["orbital_redeploy"] = bool(raw.get("orbital_redeploy"))
     d["event_style"] = raw["event_style"] if raw.get("event_style") in EVENT_STYLES else "ask"
     d["pause_wave"] = bool(raw.get("pause_wave", True))
     q = raw.get("research_queue")
@@ -209,6 +229,63 @@ class Doctrine:
             self.active = now
         return eff
 
+    # ------------------------------------------------------------ flottes
+    def _move_fleets(self, g: Game, eff: dict, threats: dict, t: Turn) -> None:
+        mode = eff["mobile_mode"]
+        eta: dict[str, int] = {}
+        for h in g.in_flight():
+            eta[h.target] = min(eta.get(h.target, 99), h.arrival_turn - g.turn)
+        power = g.mods["ship_power"] * 1.3 * g.mods["defense_mult"]
+        deficit = {n: max(0.0, thr * 1.25 - g.defense_power(n, t.deploy.get(n, 0)))
+                   for n, thr in threats.items() if g.systems[n].status in ("ok", "contaminated")}
+        idle = []
+        if mode != "static":
+            for f in sorted((f for f in g.fleets.values() if f.at), key=lambda x: -x.ships):
+                if deficit.get(f.at, 0) > 0:
+                    deficit[f.at] -= f.ships * power        # elle reste : la menace est ici
+                    continue
+                cands = [(v, d) for d, v in deficit.items() if v > 0 and d != f.at
+                         and g.travel_turns(f.at, d) <= max(1, eta.get(d, 0))]
+                if cands:
+                    v, dst = max(cands)
+                    n = min(f.ships, max(1, int(v / max(power, 1e-9)) + 1))
+                    t.moves.append((f.id, dst, n))
+                    deficit[dst] -= n * power
+                    if n < f.ships:
+                        idle.append(f)
+                else:
+                    idle.append(f)
+        if mode == "spread":
+            alive = [s for s in g.systems.values() if s.status in ("ok", "contaminated")]
+            if alive:
+                pop = sum(s.pop for s in alive)
+                tot = sum(s.ships + g.stationed(s.name) for s in alive) or 1
+                def gap(s):   # > 0 : manque de vaisseaux par rapport à sa part de population
+                    return tot * s.pop / pop - (s.ships + g.stationed(s.name))
+                moved: dict[str, int] = {}
+                for f in idle:
+                    here = g.systems[f.at]
+                    left = f.ships - sum(n for fid, _d, n in t.moves if fid == f.id and n)
+                    while left > 12 and len(t.moves) < 1 and gap(here) + moved.get(here.name, 0) < -8:
+                        dst = max((s for s in alive if s.name != f.at and s.name not in threats),
+                                  key=lambda s: gap(s) - moved.get(s.name, 0), default=None)
+                        need = gap(dst) - moved.get(dst.name, 0) if dst else 0
+                        if not dst or need < 12:
+                            break
+                        n = int(min(left, need))
+                        t.moves.append((f.id, dst.name, n))
+                        moved[dst.name] = moved.get(dst.name, 0) + n
+                        moved[here.name] = moved.get(here.name, 0) - n
+                        left -= n
+        if eff["orbital_redeploy"] and "common_travel" in g.features:
+            targets = sorted(((v, d) for d, v in deficit.items() if v > 0), reverse=True)
+            for v, dst in targets[:1]:
+                donors = [s for s in g.systems.values() if s.status in ("ok", "contaminated") and s.name not in threats
+                          and s.name != dst and s.ships > 12 and g.travel_turns(s.name, dst) <= max(1, eta.get(dst, 0))]
+                if donors:
+                    d = max(donors, key=lambda s: s.ships)
+                    t.launches.append((d.name, dst, int(min(v / max(power, 1e-9), d.ships * 0.4))))
+
     # ------------------------------------------------------------ décision
     def decide(self, g: Game) -> Turn:
         eff = self.effective = self._apply_rules(g, record=True)
@@ -286,6 +363,12 @@ class Doctrine:
                             t.evacuate.append((name, max(dests, key=lambda d: g.systems[d].ships), amount))
                             ship_pts -= cost
 
+        # 5b) flottes conventionnelles : lentes, il faut les envoyer à l'avance
+        mobile_pts = ship_pts * eff["mobile_share"] / 100 if g.shipyard() else 0.0
+        ship_pts -= mobile_pts
+        t.mobile = int(mobile_pts / g.cost_ship)
+        self._move_fleets(g, eff, threats, t)
+
         # 6) vaisseaux
         alive = [s for s in g.systems.values() if s.status in ("ok", "contaminated")]
         n_ships = int(max(0.0, ship_pts) / g.cost_ship)
@@ -312,7 +395,16 @@ class Doctrine:
                     alloc[name] = alloc.get(name, 0) + (v if tot_need <= share_need else share_need * v / tot_need)
             spare = n_total - sum(alloc.values())
             if spare > 0:
-                if mode == "threat":
+                if mode == "frontier":
+                    from .game import ZONE_WEIGHTS
+                    from .model import zone_of
+                    from .synergy import age_index
+                    zw = ZONE_WEIGHTS[age_index(g)]
+                    wt = {s.name: (zw[zone_of(s.pos)] + 0.05) * s.pop ** 0.5 for s in alive}
+                    tw = sum(wt.values())
+                    for s in alive:
+                        alloc[s.name] = alloc.get(s.name, 0) + spare * wt[s.name] / tw
+                elif mode == "threat":
                     targets = sorted(alive, key=lambda s: -s.pop)[:3]
                     for s in targets:
                         alloc[s.name] = alloc.get(s.name, 0) + spare / len(targets)

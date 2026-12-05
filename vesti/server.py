@@ -9,8 +9,10 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from .bots import HeuristicBot
-from .doctrine import (ACTIONS, CONDITIONS, DEFAULT, DILEMMA_POLICIES, EVENT_STYLES, FORTIFY_MODES, PRESETS,
-                       Doctrine, describe_rule, sanitize)
+from .doctrine import (ACTIONS, CONDITIONS, DEFAULT, DILEMMA_POLICIES, EVENT_STYLES, FORTIFY_MODES, MOBILE_MODES,
+                       PRESETS, Doctrine, apply_posture, describe_rule, sanitize)
+from .model import BUBBLE_R_AL, CENTER, PX_PER_AL, ZONE_NAMES, ZONES, zone_of
+from .synergy import NEED_TEXT, POSTURES, TAG_COLORS, TAGS, age_index
 from .game import Game
 from .model import (COST_EVAC_PER_M, ERAS, ERA_TEXT, HYBRID_MULT, JANUS_POWER, RESEARCH_LEVELS, RESEARCH_NAMES,
                     TURN_YEARS, Turn)
@@ -130,8 +132,37 @@ def bilan(g: Game, doctrine: Doctrine | None) -> dict:
                      + (f" ({g.saved_by_arches:.0f} M évacués en secret)." if g.saved_by_arches else "."))
     return {"lines": lines, "worst": worst, "falls": falls[-12:], "rules": rules, "events": g.event_history[-12:],
             "stats": dict(st), "techs": len(g.techs), "colonies": g.colonies,
-            "councils": g.council_log,
+            "councils": g.council_log, "postures": g.posture_log, "ages": g.age_report(),
             "milestones": [c["text"] for c in g.chronicle if c["kind"] == "milestone"]}
+
+
+def _fleets_json(g: Game) -> list[dict]:
+    out = []
+    for f in g.fleets.values():
+        x, y = g.fleet_position(f, g.turn)
+        out.append({"id": f.id, "ships": f.ships, "at": f.at, "src": f.src, "dst": f.dst, "pos": [round(x, 1), round(y, 1)],
+                    "eta_years": 0 if f.at else max(0, (f.arrive - g.turn) * TURN_YEARS),
+                    "depart": f.depart, "arrive": f.arrive})
+    return out
+
+
+def _synergy_json(g: Game) -> dict:
+    """Ce que le joueur sait des besoins de chaque âge (selon son niveau de savoir sur les Zhols) et où il en est."""
+    from .synergy import coverage, weights
+    lvl, cur = g.research_level, age_index(g)
+    known = []
+    for i, n in enumerate(g.needs):
+        k = {"primary": None, "secondary": None}
+        if i == cur and lvl >= 1 or i == cur + 1 and lvl >= 3 or i < cur:
+            k["primary"] = n["primary"]
+        if i == cur and lvl >= 2 or i == cur + 1 and lvl >= 3 or i < cur:
+            k["secondary"] = n["secondary"]
+        known.append(k)
+    cov = coverage(g)
+    return {"age": cur, "needs": known, "need_text": NEED_TEXT, "align": round(g.align_now, 3), "coverage": {t: round(v, 2) for t, v in cov.items()},
+            "sources": {t: {k: round(v, 2) for k, v in src.items()} for t, src in weights(g).items()},
+            "posture": g.posture, "posture_pending_in": max(0, g.posture_at - g.turn) if g.posture else 0,
+            "age_scores": g.age_report(), "level": lvl}
 
 
 def state(g: Game, doctrine: Doctrine | None = None, pause: str | None = None, batch: list | None = None) -> dict:
@@ -174,10 +205,14 @@ def state(g: Game, doctrine: Doctrine | None = None, pause: str | None = None, b
         "stats": {"techs": len(g.techs), "colonies": g.colonies, "purges": g.purges,
                   "ships": sum(s.ships for s in g.systems.values()), "systems": len(g.systems)},
         "pause": pause, "batch": batch or [], "eras": [[y * 1, n] for y, n in ERAS],
-        "pending_event": g.pending_event, "pending_council": g.pending_council,
+        "pending_event": g.pending_event, "pending_council": g.pending_council, "pending_age": g.pending_age,
+        "bubble": {"center": CENTER, "px_per_al": PX_PER_AL, "radius_al": BUBBLE_R_AL,
+                   "zones": [{"id": z, "name": ZONE_NAMES[z], "from": a, "to": b} for z, a, b in ZONES]},
+        "fleets": _fleets_json(g), "fleet_speed_al": round(g.fleet_speed() / PX_PER_AL / 5, 2),
+        "synergy": _synergy_json(g),
         "century": ({**g.century, "left": max(0, g.century["until"] - g.turn)} if g.century else None),
         "council_log": g.council_log,
-        "fleets": {s.name: s.ships for s in g.systems.values()}, "janus_total": g.janus_ready, "next_wave": g.next_wave() if g.saga else None,
+        "janus_total": g.janus_ready, "next_wave": g.next_wave() if g.saga else None,
         "power": {"defense": round(g.total_defense()), "defense0": round(g.power0) or 1,
                   "threat": round(sum(g.estimate(h) for h in g.in_flight())),
                   "production": round(g.budget, 1), "ships": sum(s.ships for s in g.systems.values()),
@@ -193,7 +228,9 @@ def state(g: Game, doctrine: Doctrine | None = None, pause: str | None = None, b
         out["features"] = sorted(g.features)
         out["doctrine"] = doctrine.data if doctrine else copy.deepcopy(DEFAULT)
         out["rule_fired"] = {str(k): v for k, v in (doctrine.fired.items() if doctrine else [])}
-        out["catalog"] = {"conditions": CONDITIONS, "actions": ACTIONS, "fortify_modes": FORTIFY_MODES,
+        out["catalog"] = {"mobile_modes": MOBILE_MODES, "postures": {k: {"name": v["name"], "tags": v["tags"], "desc": v["desc"],
+                                                                         "budget": v["budget"], "mobile": v["mobile"]} for k, v in POSTURES.items()},
+                          "tags": TAGS, "tag_colors": TAG_COLORS, "conditions": CONDITIONS, "actions": ACTIONS, "fortify_modes": FORTIFY_MODES,
                           "event_styles": EVENT_STYLES,
                           "policies": DILEMMA_POLICIES, "feature_names": FEATURES,
                           "presets": {k: v["name"] for k, v in PRESETS.items()},
@@ -235,6 +272,8 @@ class Session:
                 return "fin", batch
             if g.saga and g.pending_council:
                 return "conseil", batch
+            if g.saga and g.pending_age:
+                return "âge", batch
             if g.saga and g.pending_dilemmas() and self.doctrine._apply_rules(g)["dilemma"] == "ask":
                 return "dilemme", batch
             if g.saga and g.pending_event and self.doctrine.data["event_style"] == "ask":
@@ -305,14 +344,20 @@ def make_handler(session: Session):
                 return self._json({"error": "JSON invalide"}, 400)
             with session.lock:
                 g = session.game
-                if self.path == "/api/council":
+                if self.path == "/api/posture":
+                    pid = payload.get("id")
+                    if pid in POSTURES and g.saga:
+                        g.set_posture(pid)
+                        apply_posture(session.doctrine.data, pid)
+                    self._json(session.view())
+                elif self.path == "/api/council":
                     if g.pending_council:
                         from .council import apply as apply_council
                         apply_council(g, payload.get("strategy"), payload.get("tech"))
                     self._json(session.view())
                 elif self.path == "/api/turn":
                     batch = []
-                    if not g.finished and not g.pending_council:
+                    if not g.finished and not g.pending_council and not g.pending_age:
                         session.auto_step(parse_orders(g, payload))
                         batch = [{"year": g.year, "events": list(g.log), "battles": list(g.battles)}]
                     self._json(session.view(session.last_pause, batch))

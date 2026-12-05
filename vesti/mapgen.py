@@ -4,7 +4,7 @@ from __future__ import annotations
 import math
 import random
 
-from .model import CANVAS, SYSTEMS
+from .model import CANVAS, CENTER, PX_PER_AL, SYSTEMS
 
 W, H = CANVAS
 SYLL = ["Ael", "Ori", "Vash", "Keth", "Mir", "Sol", "Thal", "Eon", "Ur", "Nym", "Cael", "Dra", "Ith", "Zen",
@@ -39,24 +39,37 @@ def _connect(pos: dict[str, tuple[float, float]], k: int = 2) -> list[tuple[str,
     return sorted(edges)
 
 
+ZONE_COUNTS = (("coeur", 3, (3.0, 14.0), 1.2), ("couronne", 4, (20.0, 31.0), 1.0), ("confins", 5, (36.0, 47.0), 0.85))
+
+
+def _polar(r_al: float, ang: float) -> tuple[float, float]:
+    return (CENTER[0] + r_al * PX_PER_AL * math.cos(ang), CENTER[1] + r_al * PX_PER_AL * math.sin(ang))
+
+
 def generate_world(rng: random.Random):
-    """Mêmes mondes que dans l'univers de Kelora, mais disposés et dimensionnés au hasard."""
+    """Mêmes mondes que dans l'univers de Kelora, répartis en bulle : cœur, couronne, confins."""
     names = list(SYSTEMS)
     rng.shuffle(names)
-    pts: list[tuple[float, float]] = []
-    min_d, tries = 120.0, 0
-    while len(pts) < len(names):
-        tries += 1
-        p = (rng.uniform(90, W - 90), rng.uniform(80, H - 110))
-        if all(_dist(p, q) >= min_d for q in pts):
-            pts.append(p)
-        if tries % 400 == 0:
-            min_d *= 0.9
-    systems = {}
-    for name, (x, y) in zip(names, pts):
-        base = SYSTEMS[name][2]
-        pop = round(base * rng.uniform(0.75, 1.25))
-        systems[name] = (round(x), round(y), pop, max(6, int(pop / 25 * rng.uniform(0.8, 1.2))))
+    systems, pts, k = {}, [], 0
+    for zone, count, (r0, r1), pm in ZONE_COUNTS:
+        a0 = rng.uniform(0, 2 * math.pi)
+        for i in range(count):
+            best, min_d = None, 12.5 * PX_PER_AL
+            for attempt in range(200):
+                ang = a0 + 2 * math.pi * i / count + rng.uniform(-0.35, 0.35)
+                p = _polar(rng.uniform(r0, r1), ang)
+                if all(_dist(p, q) >= min_d for q in pts):
+                    best = p
+                    break
+                if attempt % 50 == 49:
+                    min_d *= 0.85
+            best = best or _polar(rng.uniform(r0, r1), a0 + 2 * math.pi * i / count)
+            pts.append(best)
+            name = names[k]
+            k += 1
+            base = SYSTEMS[name][2]
+            pop = round(base * pm * rng.uniform(0.8, 1.2))
+            systems[name] = (round(best[0]), round(best[1]), pop, max(6, int(pop / 25 * rng.uniform(0.8, 1.2))))
     edges = _connect({n: (v[0], v[1]) for n, v in systems.items()})
     return systems, edges
 
@@ -71,22 +84,22 @@ def colony_name(rng: random.Random, taken: set[str]) -> str:
 
 
 def place_colony(rng: random.Random, pos: dict[str, tuple[float, float]], anchor: str):
-    """Position d'une nouvelle colonie près d'un système existant et ses liaisons."""
+    """Une colonie naît près d'un monde existant, dans la bulle, de préférence plus loin du cœur."""
     ax, ay = pos[anchor]
-    best = None
-    for _ in range(60):
-        a, r = rng.uniform(0, 2 * math.pi), rng.uniform(85, 150)
+    best, best_d = None, -1.0
+    for _ in range(120):
+        a, r = rng.uniform(0, 2 * math.pi), rng.uniform(9, 20) * PX_PER_AL
         p = (ax + r * math.cos(a), ay + r * math.sin(a))
-        if not (40 < p[0] < W - 40 and 40 < p[1] < H - 60):
+        if math.hypot(p[0] - CENTER[0], p[1] - CENTER[1]) > 47.5 * PX_PER_AL:
             continue
         d = min(_dist(p, q) for q in pos.values())
-        if d >= 70:
+        if d >= 9 * PX_PER_AL:
             best = p
             break
-        if best is None or d > min(_dist(best, q) for q in pos.values()):
-            best = p
+        if d > best_d:
+            best, best_d = p, d
     if best is None:
-        best = (min(W - 40, max(40, ax + 90)), min(H - 60, max(40, ay + 90)))
+        best = _polar(46.0, rng.uniform(0, 2 * math.pi))
     near = sorted((n for n in pos if n != anchor), key=lambda n: _dist(best, pos[n]))
-    links = [anchor] + [n for n in near[:1] if _dist(best, pos[n]) < 230]
+    links = [anchor] + [n for n in near[:1] if _dist(best, pos[n]) < 25 * PX_PER_AL]
     return (round(best[0]), round(best[1])), links

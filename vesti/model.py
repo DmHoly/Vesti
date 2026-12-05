@@ -11,6 +11,22 @@ TURN_YEARS = 5          # une manche = 5 ans
 CAMPAIGN_TURNS = 40     # 200 ans
 CANVAS = (960, 540)
 
+# La carte est une bulle de 100 années-lumière de diamètre. Une flotte Relat parcourt 1 AL par an.
+PX_PER_AL = 5.0
+CENTER = (480.0, 270.0)
+BUBBLE_R_AL = 50.0
+ZONES = (("coeur", 0.0, 17.0), ("couronne", 17.0, 34.0), ("confins", 34.0, 50.0))
+ZONE_NAMES = {"coeur": "Cœur", "couronne": "Couronne", "confins": "Confins"}
+
+
+def radius_al(pos) -> float:
+    return ((pos[0] - CENTER[0]) ** 2 + (pos[1] - CENTER[1]) ** 2) ** 0.5 / PX_PER_AL
+
+
+def zone_of(pos) -> str:
+    r = radius_al(pos)
+    return "coeur" if r < 17 else "couronne" if r < 34 else "confins"
+
 # nom: (x, y, population en millions, vaisseaux de défense)
 SYSTEMS: dict[str, tuple[int, int, int, int]] = {
     "Anselm": (480, 270, 900, 36),
@@ -83,6 +99,18 @@ class Hive:
 
 
 @dataclass
+class Fleet:
+    """Flotte conventionnelle (Relats) : lente, mais elle se déplace d'un système à l'autre."""
+    id: int
+    ships: int
+    at: str | None            # système où elle stationne, None en transit
+    src: str = ""
+    dst: str = ""
+    depart: int = 0
+    arrive: int = 0
+
+
+@dataclass
 class Turn:
     """Ce que le joueur (ou un bot) décide pour une manche."""
     fortify: dict[str, int] = field(default_factory=dict)
@@ -93,6 +121,9 @@ class Turn:
     intercept: list[tuple[int, int]] = field(default_factory=list)
     decisions: dict[str, str] = field(default_factory=dict)  # système -> "purge" | "hold"
     event_choice: str | None = None                          # choix pour l'événement en attente
+    mobile: int = 0                                          # vaisseaux construits en flotte mobile (Relats)
+    moves: list[tuple[int, str, int | None]] = field(default_factory=list)  # (flotte, destination, effectif)
+    launches: list[tuple[str, str, int]] = field(default_factory=list)  # orbitaux lancés : (origine, destination, n)
 
 
 # --------------------------------------------------------------- mode saga (1000 ans)

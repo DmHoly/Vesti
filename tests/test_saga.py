@@ -196,6 +196,8 @@ def test_event_style_ask_pauses_run():
         if reason == "conseil":
             from vesti.council import apply
             apply(s.game, None, None)
+        if reason == "âge":
+            s.game.set_posture("cabinet")
         if reason == "événement":
             break
     assert reason == "événement" and s.game.pending_event
@@ -206,7 +208,7 @@ def test_council_reveals_path_tech_and_applies_strategy():
     from vesti.game import Game
     g = Game(1, saga=True)
     c = g.pending_council
-    assert c and len(c["strategies"]) == 3 and len(c["techs"]) == 3
+    assert c and len(c["strategies"]) == 4 and len(c["techs"]) == 3
     pick = c["techs"][2]["id"]
     assert pick not in g.available_techs()
     apply(g, c["strategies"][0]["id"], pick)
@@ -234,3 +236,72 @@ def test_metrics_cover_every_turn():
     m = g.metrics[-1]
     assert {"pop", "ships", "janus", "ships_built", "janus_built", "production", "research", "defense", "threat"} <= set(m)
     assert sum(x["ships_built"] for x in g.metrics) == g.stats["ships_built"]
+
+
+def test_map_is_a_bubble_with_three_zones():
+    from vesti.game import Game
+    from vesti.model import radius_al, zone_of
+    for seed in range(5):
+        g = Game(seed, saga=True)
+        zones = [zone_of(s.pos) for s in g.systems.values()]
+        assert zones.count("coeur") == 3 and zones.count("couronne") == 4 and zones.count("confins") == 5
+        assert all(radius_al(s.pos) <= 50 for s in g.systems.values())
+
+
+def test_hives_come_from_all_directions_and_hit_the_edge_first():
+    from collections import Counter
+    from vesti.game import Game
+    from vesti.model import CENTER, zone_of
+    import math
+    hit, angles, seen = Counter(), set(), set()
+    for seed in range(4):
+        g = Game(seed, saga=True)
+        g.pending_council = None
+        for _ in range(25):
+            g.step(__import__("vesti.model", fromlist=["Turn"]).Turn())
+            if any(x.status != "ok" for x in g.systems.values()):
+                break                                              # le front a reculé : on ne compte plus
+            for h in g.hives.values():
+                if (seed, h.id) in seen:
+                    continue
+                seen.add((seed, h.id))
+                hit[zone_of(g.systems[h.target].pos)] += 1
+                angles.add(round(math.atan2(h.spawn_pos[1] - CENTER[1], h.spawn_pos[0] - CENTER[0]) / 0.8))
+    assert hit["confins"] > 3 * (hit["coeur"] + 1) and len(angles) >= 3
+
+
+def test_fleets_are_slow_orbitals_fixed_and_janus_instant():
+    from vesti.game import Game
+    from vesti.model import Turn
+    g = Game(3, saga=True)
+    yard = g.shipyard()
+    far = max((n for n in g.systems if n != yard), key=lambda n: g.distance(yard, n))
+    g.step(Turn(mobile=20))
+    fid = next(iter(g.fleets))
+    assert g.fleets[fid].at == yard and g.fleets[fid].ships > 0
+    assert g.travel_turns(yard, far) >= 3                      # 1 AL par an : des décennies de voyage
+    assert g.send_fleet(fid, far) and g.fleets[fid].at is None
+    ships_before = g.systems[yard].ships
+    assert not g.launch_orbital(yard, far, 5)                  # les orbitaux ne bougent pas sans « Voyage commun »
+    assert g.systems[yard].ships == ships_before
+    g.features.add("common_travel")
+    assert g.launch_orbital(yard, far, 5) and g.systems[yard].ships == ships_before - 5
+    eta = g.fleets[fid].arrive
+    while g.turn < eta - 1:
+        g.step(Turn())
+    assert g.fleets[fid].at is None                            # toujours en route
+    g.step(Turn())
+    assert any(f.at == far for f in g.fleets.values())
+
+
+def test_synergy_rewards_matching_the_age_needs():
+    from vesti.game import Game
+    from vesti.synergy import POSTURES, age_index
+    g = Game(4, saga=True)
+    need = g.needs[age_index(g)]
+    pure = {p["tags"][0]: k for k, p in POSTURES.items() if len(p["tags"]) == 1}
+    g.set_posture(pure[need["primary"]], free=True)
+    good = g.align_now
+    g.set_posture(pure[next(t for t in pure if t not in (need["primary"], need["secondary"]))], free=True)
+    bad = g.align_now
+    assert good > bad + 0.3

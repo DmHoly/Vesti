@@ -11,8 +11,9 @@ import random
 from .mapgen import colony_name, generate_world, place_colony
 from .model import (CAMPAIGN_TURNS, CANVAS, COST_EVAC_PER_M, COST_JANUS, COST_SHIP, EDGES, ERA_TEXT,
                     HYBRID_MULT, JANUS_DELAY, JANUS_POWER, MAX_SYSTEMS, PRODUCTION_PER_M, RESEARCH_LEVELS,
-                    SAGA_TURNS, SYSTEMS, TURN_YEARS, Hive, System, Turn, era_of)
+                    SAGA_TURNS, SYSTEMS, TURN_YEARS, ERAS, Fleet, Hive, CENTER, PX_PER_AL, zone_of, System, Turn, era_of)
 from .council import CENTURY_TURNS
+from .synergy import coverage, TAGS, POSTURE_DELAY, POSTURES, age_index, alignment, make_needs
 from .tech import ADD, BRANCHES, FEATURES, MULT, TECHS, effect_text
 
 N_HIVES = 12
@@ -20,7 +21,14 @@ APPROACH_TURNS = 3
 STRENGTH_BASE = 44.0
 STRENGTH_STEP = 22.0
 # saga : force d'une ruche arrivant à la manche t = SAGA_A + SAGA_B * t ** SAGA_P
-SAGA_A, SAGA_B, SAGA_P = 40.0, 0.75, 1.15
+FLEET_SPEED = 5 * PX_PER_AL   # 1 AL par an, soit 5 AL par manche : traverser la bulle prend un siècle
+SPAWN_R_AL = 68.0
+# où les ruches frappent selon l'âge : d'abord les confins, puis de plus en plus près du cœur
+ZONE_WEIGHTS = [{"confins": 1.0, "couronne": 0.06, "coeur": 0.0}, {"confins": 1.0, "couronne": 0.4, "coeur": 0.02},
+                {"confins": 0.8, "couronne": 1.0, "coeur": 0.25}, {"confins": 0.6, "couronne": 1.0, "coeur": 0.7}]
+FLEET_POWER = 1.3      # les flottes mobiles frappent plus fort que les vaisseaux orbitaux
+SYN_DEF = 1.0
+SAGA_A, SAGA_B, SAGA_P = 40.0, 1.65, 1.15
 
 
 def default_mods() -> dict:
@@ -78,7 +86,19 @@ class Game:
         self.milestones_done: set[str] = set()
         self.timed: list[dict] = []           # effets temporaires {key, mult, until}
         self.pending_event: dict | None = None
+        self.fleets: dict[int, Fleet] = {}
+        self._next_fleet = 1
         self.pending_council: dict | None = None
+        self.needs = make_needs(seed)
+        self.posture: str | None = None
+        self.posture_at = 0
+        self.pending_age = False           # choix de posture à faire en début d'âge
+        self._last_age = -1
+        self.tag_boosts: list[dict] = []
+        self.align_now = 0.0
+        self.align_series: list[float] = []
+        self.age_scores: dict[int, list[float]] = {0: [], 1: [], 2: [], 3: []}
+        self.posture_log: list[dict] = []
         self.council_log: list[dict] = []
         self.century: dict | None = None
         self.revealed: set[str] = set()
@@ -102,6 +122,8 @@ class Game:
         self.power0 = self.total_defense() if saga else 0.0
         if saga:
             self._new_council()
+            self.pending_age, self._last_age = True, 0
+            self._recompute_mods()
         self._snapshot([])
 
     # ------------------------------------------------------------ préparation
@@ -205,8 +227,89 @@ class Game:
     def defense_power(self, name: str, janus: int = 0, extra_ships: int = 0) -> float:
         s = self.systems[name]
         mult = (HYBRID_MULT if self.hybrids else 1.0) * self.mods["defense_mult"]
-        return ((s.ships + extra_ships) * self.mods["ship_power"] +
+        return ((s.ships + extra_ships) * self.mods["ship_power"] + self.stationed(name) * self.mods["ship_power"] * FLEET_POWER +
                 JANUS_POWER * self.mods["janus_power"] * janus) * mult
+
+    # ------------------------------------------------------------ flottes conventionnelles
+    def stationed(self, name: str) -> int:
+        return sum(f.ships for f in self.fleets.values() if f.at == name)
+
+    def fleet_speed(self) -> float:
+        return FLEET_SPEED * self.mods["fleet_speed"]
+
+    def distance(self, a: str, b: str) -> float:
+        (x1, y1), (x2, y2) = self.systems[a].pos, self.systems[b].pos
+        return math.hypot(x2 - x1, y2 - y1)
+
+    def travel_turns(self, a: str, b: str) -> int:
+        return max(1, math.ceil(self.distance(a, b) / self.fleet_speed()))
+
+    def shipyard(self) -> str | None:
+        alive = [s for s in self.systems.values() if s.status in ("ok", "contaminated")]
+        return max(alive, key=lambda s: s.pop).name if alive else None
+
+    def _add_fleet(self, ships: int, at: str) -> None:
+        for f in self.fleets.values():
+            if f.at == at:
+                f.ships += ships
+                return
+        self.fleets[self._next_fleet] = Fleet(self._next_fleet, ships, at)
+        self._next_fleet += 1
+
+    def send_fleet(self, fid: int, dst: str, n: int | None = None) -> bool:
+        """Envoie tout ou partie d'une flotte stationnée. Elle met des années à arriver."""
+        f = self.fleets.get(fid)
+        d = self.systems.get(dst)
+        if not f or f.at is None or not d or d.status not in ("ok", "contaminated") or f.at == dst:
+            return False
+        n = f.ships if n is None else min(n, f.ships)
+        if n <= 0:
+            return False
+        src = f.at
+        if n < f.ships:
+            f.ships -= n
+            f = Fleet(self._next_fleet, n, None)
+            self._next_fleet += 1
+            self.fleets[f.id] = f
+        f.src, f.dst, f.depart = src, dst, self.turn
+        f.arrive = self.turn + self.travel_turns(src, dst)
+        f.at = None
+        return True
+
+    def launch_orbital(self, src: str, dst: str, n: int) -> bool:
+        s, d = self.systems.get(src), self.systems.get(dst)
+        if "common_travel" not in self.features or not s or not d or src == dst or d.status not in ("ok", "contaminated"):
+            return False
+        n = min(n, s.ships)
+        if n <= 0:
+            return False
+        s.ships -= n
+        fid = self._next_fleet
+        self._next_fleet += 1
+        self.fleets[fid] = Fleet(fid, n, None, src, dst, self.turn, self.turn + self.travel_turns(src, dst))
+        return True
+
+    def _advance_fleets(self) -> None:
+        for f in list(self.fleets.values()):
+            if f.at is None and f.arrive <= self.turn:
+                d = self.systems.get(f.dst)
+                if d and d.status in ("ok", "contaminated"):
+                    del self.fleets[f.id]
+                    self._add_fleet(f.ships, f.dst)
+                    self.log.append(f"Une flotte de {f.ships} vaisseaux arrive à {f.dst}.")
+                else:
+                    del self.fleets[f.id]
+                    self.log.append(f"Une flotte de {f.ships} vaisseaux a perdu sa destination et se disperse.")
+            elif f.at and self.systems[f.at].status not in ("ok", "contaminated"):
+                del self.fleets[f.id]
+
+    def fleet_position(self, f: Fleet, turn_float: float) -> tuple[float, float]:
+        if f.at:
+            return self.systems[f.at].pos
+        span = max(1, f.arrive - f.depart)
+        p = min(1.0, max(0.0, (turn_float - f.depart) / span))
+        (x1, y1), (x2, y2) = self.systems[f.src].pos, self.systems[f.dst].pos
+        return (x1 + (x2 - x1) * p, y1 + (y2 - y1) * p)
 
     def janus_needed(self, estimate: float) -> int:
         mult = HYBRID_MULT if self.hybrids else 1.0
@@ -220,6 +323,7 @@ class Game:
         """Puissance de défense totale : tous les vaisseaux plus les Janus prêts."""
         mult = (HYBRID_MULT if self.hybrids else 1.0) * self.mods["defense_mult"]
         ships = sum(s.ships for s in self.systems.values() if s.status in ("ok", "contaminated"))
+        ships += FLEET_POWER * sum(f.ships for f in self.fleets.values() if f.at)
         return (ships * self.mods["ship_power"] + self.janus_ready * JANUS_POWER * self.mods["janus_power"]) * mult
 
     def threat_now(self) -> float:
@@ -284,6 +388,19 @@ class Game:
         self.timed = [x for x in self.timed if x["until"] > self.turn]
         for x in self.timed:
             m[x["key"]] *= x["mult"]
+        if self.saga:
+            self.align_now = alignment(self)
+            m["defense_mult"] *= 1 + SYN_DEF * self.align_now ** 2
+            m["janus_power"] *= 1 + 0.5 * SYN_DEF * self.align_now ** 2
+            m["production"] *= 1 + 0.3 * self.align_now ** 2
+            m["ship_loss"] *= 1 - 0.5 * self.align_now ** 2
+            cov = coverage(self)      # chaque étiquette a aussi son avantage propre, besoin ou pas
+            m["ship_power"] *= 1 + 0.12 * cov["DEF"]
+            m["janus_power"] *= 1 + 0.15 * cov["LAN"]
+            m["research_mult"] *= 1 + 0.25 * cov["SAV"]
+            m["production"] *= 1 + 0.12 * cov["ECO"]
+            m["intercept"] *= 1 + 0.3 * cov["VIG"]
+            m["ship_cost"] *= 1 - 0.08 * cov["VIG"]
         self.mods, self.features = m, feats
 
     def current_research(self) -> str | None:
@@ -318,6 +435,8 @@ class Game:
     def step(self, turn: Turn) -> None:
         if self.finished:
             return
+        if self.pending_age:
+            self.pending_age = False
         if self.pending_council:        # bots, CLI : le premier choix proposé est pris
             from .council import apply as _apply_council
             _apply_council(self, None, None)
@@ -326,21 +445,27 @@ class Game:
         self.notes = []
         st0, r0 = dict(self.stats), self.research
         self.battles = []
-        if self.timed:
-            self._recompute_mods()
+        self._recompute_mods()
         prev_era = era_of((self.turn - 1) * TURN_YEARS)
         if self.saga and self.era != prev_era:
             self.log.append(f"{self.era}. {ERA_TEXT[self.era]}")
             self.chron("era", f"{self.era}. {ERA_TEXT[self.era]}")
         if self.saga:
+            ai = age_index(self)
+            if ai != self._last_age:
+                self._last_age = ai
+                self.pending_age = True
             self._resolve_event(turn.event_choice)
         self._spawn_hives()
         self._apply_dilemmas(turn.decisions)
         self._apply_actions(turn)
+        self._advance_fleets()
         self._advance_hives()
         self._end_of_turn()
         if self.saga:
             self._milestones()
+            self.align_series.append(round(self.align_now, 3))
+            self.age_scores[age_index(self)].append(self.align_now)
             self.power_series.append(self.total_defense())
             self.threat_series.append(self.threat_now())
             st = self.stats
@@ -352,6 +477,8 @@ class Game:
                 "ships_lost": st["ships_lost"] - st0["ships_lost"], "janus_lost": st["janus_lost"] - st0["janus_lost"],
                 "production": round(self.budget, 1), "research": round(self.research - r0, 1),
                 "defense": round(self.power_series[-1]), "threat": round(self.threat_series[-1]),
+                "align": round(100 * self.align_now), "fleet_ships": sum(f.ships for f in self.fleets.values()),
+                "in_transit": sum(f.ships for f in self.fleets.values() if f.at is None),
                 "techs": len(self.techs), "systems": sum(1 for x in self.systems.values() if x.status in ("ok", "contaminated")),
                 "battles": len([b for b in self.battles if b["type"] == "battle"])})
         if self.turn >= self.turns:
@@ -368,8 +495,15 @@ class Game:
                 focus = self._wave_focus.get(wave) if wave is not None else None
                 if focus and focus in {t.name for t in targets} and self.rng.random() < 0.6:
                     target = self.systems[focus]
+                    fx, fy = target.pos
+                    ang = math.atan2(fy - CENTER[1], fx - CENTER[0]) + self.rng.uniform(-0.45, 0.45)
                 else:
-                    target = self.rng.choices(targets, weights=[s.pop for s in targets])[0]
+                    ang = self.rng.uniform(0, 2 * math.pi)       # les ruches viennent de toutes les directions
+                    sp0 = (CENTER[0] + SPAWN_R_AL * PX_PER_AL * math.cos(ang), CENTER[1] + SPAWN_R_AL * PX_PER_AL * math.sin(ang))
+                    zw = ZONE_WEIGHTS[age_index(self)] if self.saga else ZONE_WEIGHTS[1]
+                    ws = [zw[zone_of(t.pos)] * math.exp(-math.hypot(t.pos[0] - sp0[0], t.pos[1] - sp0[1]) / (25 * PX_PER_AL)) + 1e-6
+                          for t in targets]
+                    target = self.rng.choices(targets, weights=ws)[0]
                     if wave is not None and wave not in self._wave_focus:
                         self._wave_focus[wave] = target.name
                 if wave is not None and wave not in self._wave_seen:
@@ -378,10 +512,7 @@ class Game:
                     msg = f"Vague {wave + 1} : {w['count']} ruches convergent vers l'espace humain." + (" Une ruche-mère les accompagne." if w["mother"] else "")
                     self.log.append(msg)
                     self.chron("wave", msg)
-                w, h = CANVAS
-                edge = self.rng.choice("lrtb")
-                sp = {"l": (-20, self.rng.uniform(40, h - 40)), "r": (w + 20, self.rng.uniform(40, h - 40)),
-                      "t": (self.rng.uniform(40, w - 40), -20), "b": (self.rng.uniform(40, w - 40), h + 20)}[edge]
+                sp = (CENTER[0] + SPAWN_R_AL * PX_PER_AL * math.cos(ang), CENTER[1] + SPAWN_R_AL * PX_PER_AL * math.sin(ang))
                 traits = {k: min(1.0, max(0.0, v + self.rng.gauss(0, 0.1))) for k, v in self.memory.items()}
                 if spec["kind"] == "mère":
                     traits["assimilation"] = min(1.0, traits["assimilation"] + 0.3)
@@ -434,6 +565,16 @@ class Game:
                 if n > 0 and pay(n * self.cost_ship):
                     s.ships += n
                     self.stats["ships_built"] += n
+        if t.mobile > 0:
+            yard = self.shipyard()
+            n = min(t.mobile, int(budget / self.cost_ship))
+            if yard and n > 0 and pay(n * self.cost_ship):
+                self._add_fleet(n, yard)
+                self.stats["ships_built"] += n
+        for fid, dst, n in t.moves:
+            self.send_fleet(fid, dst, n)
+        for src, dst, n in t.launches:
+            self.launch_orbital(src, dst, n)
         n = min(t.janus, int(budget / self.cost_janus))
         if n > 0 and pay(n * self.cost_janus):
             self.janus_queue.append((self.turn + self.janus_delay, n))
@@ -497,22 +638,22 @@ class Game:
         power = hive.strength * hive.intercepted * (1 + 0.4 * hive.traits["janus_hunting"] * (janus > 0))
         ratio = defense / max(power, 1e-9) * self.rng.uniform(0.85, 1.15)
         jl = self.mods["janus_loss"]
-        ships0, pop0 = s.ships, s.pop
+        ships0, pop0 = s.ships + self.stationed(s.name), s.pop
         if ratio >= 1.25:
             outcome = "repoussée"
-            s.ships -= min(s.ships, int(0.3 * power))
+            self._lose_ships(s, int(0.3 * power))
             lost_j = 0
             self.log.append(f"{s.name} : la ruche est repoussée.")
             self.hives.pop(hive.id, None)
         elif ratio >= 1.0:
             outcome = "justesse"
-            s.ships -= min(s.ships, int(0.6 * power))
+            self._lose_ships(s, int(0.6 * power))
             lost_j = math.ceil(0.1 * janus * jl)
             self.log.append(f"{s.name} : la ruche est repoussée au prix de lourdes pertes.")
             self.hives.pop(hive.id, None)
         elif ratio >= 0.7:
             outcome = "brèche"
-            s.ships = int(s.ships * 0.2)
+            self._lose_ships(s, int(0.8 * ships0))
             s.pop *= 1 - 0.25 * (0.5 + hive.traits["assimilation"])
             s.status, s.status_age = "contaminated", 0
             lost_j = math.ceil(0.25 * janus * jl)
@@ -520,7 +661,7 @@ class Game:
             self.hives.pop(hive.id, None)
         else:
             outcome = "tombé"
-            s.ships = 0
+            self._lose_ships(s, ships0)
             s.pop *= 0.3 * (1 - 0.5 * hive.traits["assimilation"])
             s.status, s.status_age, s.pending_hive = "fallen", 0, hive.id
             hive.held, hive.held_turns = s.name, 0
@@ -529,7 +670,7 @@ class Game:
         self.janus_ready = max(0, self.janus_ready - lost_j)
         # --- ce qu'on racontera
         st = self.stats
-        st["ships_lost"] += ships0 - s.ships
+        st["ships_lost"] += ships0 - (s.ships + self.stationed(s.name))
         st["janus_lost"] += lost_j
         mother = hive.kind == "mère"
         st["mothers_total"] += mother
@@ -542,7 +683,7 @@ class Game:
             st["breach" if outcome == "brèche" else "fallen"] += 1
             self.streak = 0
         self.battles.append({"type": "battle", "system": s.name, "outcome": outcome, "kind": hive.kind,
-                             "defense": round(defense), "power": round(power), "ships_lost": ships0 - s.ships,
+                             "defense": round(defense), "power": round(power), "ships_lost": ships0 - (s.ships + self.stationed(s.name)),
                              "janus": janus, "janus_lost": lost_j, "pop_lost": round(pop0 - s.pop), "mother": mother})
         if mother:
             verb = "repoussée" if outcome in ("repoussée", "justesse") else "a percé le blocus"
@@ -554,6 +695,20 @@ class Game:
             self.memory["janus_hunting"] = min(1.0, self.memory["janus_hunting"] + 0.04 * self.mods["adapt"])
         if ratio >= 1.0:
             self.memory["assimilation"] = min(1.0, self.memory["assimilation"] + 0.05 * self.mods["adapt"])
+
+    def _lose_ships(self, s: System, n: int) -> None:
+        """Pertes réparties entre les vaisseaux orbitaux et les flottes stationnées."""
+        fl = [f for f in self.fleets.values() if f.at == s.name]
+        total = s.ships + sum(f.ships for f in fl)
+        n = min(int(n * self.mods["ship_loss"]), total)
+        if total <= 0 or n <= 0:
+            return
+        frac = n / total
+        s.ships -= min(s.ships, round(s.ships * frac))
+        for f in fl:
+            f.ships -= min(f.ships, round(f.ships * frac))
+            if f.ships <= 0:
+                del self.fleets[f.id]
 
     def _try_liberate(self, hive: Hive) -> bool:
         """Des Janus engagés sur un système tombé peuvent détruire la ruche qui le tient."""
@@ -637,6 +792,25 @@ class Game:
         self.battles.append({"type": "colony", "system": name, "outcome": "fondée", "mother": False})
 
     # ------------------------------------------------------------ événements et jalons
+    def set_posture(self, pid: str, free: bool = False) -> str:
+        """Change de posture. Au début d'un âge c'est immédiat ; sinon la réorganisation coûte quelques manches."""
+        if pid not in POSTURES:
+            return ""
+        free = free or self.pending_age or self.posture is None
+        if pid == self.posture and not self.pending_age:
+            self.pending_age = False
+            return ""
+        self.posture = pid
+        self.posture_at = self.turn if free else self.turn + POSTURE_DELAY
+        self.pending_age = False
+        name = POSTURES[pid]["name"]
+        self.posture_log.append({"year": self.year, "age": self.era, "posture": name, "free": free})
+        msg = f"Posture : {name}" + ("." if free else f" (réorganisation, effective dans {POSTURE_DELAY} manches).")
+        self.chron("posture", msg)
+        self.log.append(msg)
+        self._recompute_mods()
+        return msg
+
     def _new_council(self) -> None:
         from .council import offer
         self.pending_council = offer(self)
@@ -667,6 +841,11 @@ class Game:
         c = next((x for x in ev.choices if x.id == choice), None) or next(x for x in ev.choices if x.style == "safe")
         if any(x.status in ("ok", "contaminated") for x in self.systems.values()):
             result = c.apply(self)
+            from .events import EV_TAGS
+            tg = EV_TAGS.get((ev.id, c.id))
+            if tg:
+                self.tag_boosts.append({"tag": tg, "until": self.turn + 10})
+                result += f" (+ {TAGS[tg]} pendant 10 manches)"
         else:
             result = "Plus personne pour décider."
         self.log.append(f"{ev.title} : {c.label.lower()}. {result}")
@@ -702,11 +881,32 @@ class Game:
                 self.chron("milestone", text)
 
     # ------------------------------------------------------------ résultat et rendu
+    def age_report(self) -> list[dict]:
+        out = []
+        for i, name in enumerate(a for _, a in ERAS):
+            v = self.age_scores.get(i, [])
+            out.append({"age": name, "score": round(sum(v) / len(v), 3) if v else None,
+                        "primary": self.needs[i]["primary"], "secondary": self.needs[i]["secondary"]})
+        return out
+
     def outcome(self) -> dict:
         saved = self.population / self.population0
-        label = ("victoire" if saved >= 0.7 and self.purges <= 2 else "victoire amère" if saved >= 0.4
-                 else "survie" if saved >= 0.15 else "défaite")
-        return {"label": label, "saved": saved, "purges": self.purges,
+        rep_ = self.age_report()
+        scores = [r["score"] for r in rep_ if r["score"] is not None]
+        perfect = len(scores) == 4 and all(x >= 0.85 for x in scores)
+        good = sum(x >= 0.75 for x in scores)
+        mothers = self.stats["mothers_total"] and self.stats["mothers_repelled"] == self.stats["mothers_total"]
+        if self.saga and perfect and saved >= 0.75 and mothers and self.purges <= 1:
+            label = "victoire totale"
+        elif self.saga and good >= 3 and saved >= 0.6:
+            label = "contre-offensive"
+        elif self.saga:
+            label = ("victoire" if saved >= 0.65 and self.purges <= 3 else "victoire amère" if saved >= 0.35
+                     else "survie" if saved >= 0.12 else "défaite")
+        else:
+            label = ("victoire" if saved >= 0.7 and self.purges <= 2 else "victoire amère" if saved >= 0.4
+                     else "survie" if saved >= 0.15 else "défaite")
+        return {"label": label, "saved": saved, "purges": self.purges, "ages": rep_,
                 "hidden_survivors": self.hidden_survivors, "research_level": self.research_level,
                 "techs": len(self.techs), "colonies": self.colonies}
 

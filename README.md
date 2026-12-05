@@ -23,6 +23,26 @@ Quand le blocus d'un système s'effondre, il reste des survivants et il faut cho
 - **Tenir** : on tente de libérer le système avec des Janus. Sinon la ruche l'assimile et repart vers un voisin, avec un second front.
 - **Détruire** la planète à l'antimatière : plus de second front, mais les survivants meurent. Personne n'en parlera.
 
+## La bulle
+
+Les mondes humains forment une bulle de 100 années-lumière de diamètre : un **cœur**, une **couronne** et des **confins**. Les ruches viennent de toutes les directions et frappent d'abord les confins ; au fil des âges le front se rapproche du cœur.
+
+Trois sortes de forces, trois rythmes :
+
+- les **vaisseaux orbitaux** ne bougent pas, jusqu'à la technologie *Voyage commun* ;
+- les **flottes conventionnelles** (Relats) traversent la bulle à **1 AL par an**, soit des décennies pour aller d'un bord à l'autre : elles partent avant l'attaque ou elles arrivent trop tard, et celles en route ne défendent personne ;
+- les **Janus** sautent instantanément, mais ils sont chers et peu nombreux.
+
+La doctrine règle la part de production en flottes Relats et leur comportement (rester au chantier, répondre aux menaces, se répartir en temps calme).
+
+## Ce que demande chaque âge
+
+À chaque âge, les ruches ont un comportement dominant : un **besoin principal** et un **besoin secondaire** parmi Défense, Lance, Savoir, Industrie et Vigilance, tirés au sort à chaque partie. Au début d'un âge tu choisis une **posture** (dix possibles, pures ou hybrides) ; ta stratégie de siècle, tes voies de recherche et tes événements apportent aussi des étiquettes. Plus elles couvrent ce que demande l'âge en cours, plus ta défense est efficace, et plus tes pertes diminuent.
+
+Aucun choix n'est mauvais en soi : la même posture qui sauve un âge est presque inutile à l'âge suivant. Changer de posture en cours d'âge coûte deux manches de réorganisation. Ce que les ruches demandent ne se révèle qu'avec la recherche sur les Zhol.
+
+Les fins possibles : défaite, survie, victoire amère, victoire, **contre-offensive** (trois âges sur quatre bien servis) et **victoire totale** (les quatre âges répondus avec précision, les cinq ruches-mères repoussées, presque aucune planète détruite).
+
 ## Tout passe par la doctrine
 
 Dans le mode saga il n'y a aucun ordre manuel : vaisseaux, Janus, recherche, interceptions et évacuations sont décidés par ta doctrine (budget, mode de répartition, garnison, automatismes, règles) et par tes choix (conseils, événements, systèmes tombés). L'onglet **Graphiques** trace, manche après manche, la population, la défense contre la menace, la production de vaisseaux et de pilotes Janus, la flotte disponible, les pertes, l'économie et les technologies. Les ordres manuels n'existent plus que dans le mode classique (`--classic`).
@@ -64,7 +84,7 @@ Les automatismes et les règles ne sont pas disponibles au départ : ce sont des
 
 ![Les graphiques de la partie](docs/graphiques.png)
 
-On ne peut pas tout débloquer : les choix de recherche et de budget décident de la partie. Sur 16 campagnes (conseils pris au premier choix, donc sans aucun discernement), la doctrine « science d'abord » sauve en moyenne 50 % de la population, « équilibrée » 26 % et « défensive » 20 %.
+On ne peut pas tout débloquer : les choix de recherche et de budget décident de la partie. Un joueur automatique qui choisit au hasard sauve en moyenne 48 % de la population sur 16 parties ; un joueur qui connaît les besoins de chaque âge en sauve environ 70 % et atteint parfois la victoire totale (`python -m vesti saga --bot informed`).
 
 ## Lancer
 
