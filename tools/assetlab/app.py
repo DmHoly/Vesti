@@ -156,6 +156,30 @@ def listing() -> list[dict]:
 
 
 # ---------- génération ----------
+LOAD_LOCK = threading.Lock()
+
+
+def ensure_loaded(cfg: dict) -> None:
+    with LOAD_LOCK:
+        if BE["obj"] is None or BE["preset"] != (cfg["preset"], cfg["model_path"]):
+            BE["obj"] = None
+            obj = backend.make(cfg["preset"])
+            obj.load(cfg, log)
+            BE["obj"], BE["preset"] = obj, (cfg["preset"], cfg["model_path"])
+
+
+def preload() -> None:
+    """Charge le modèle au démarrage pour que la première image sorte tout de suite."""
+    JOB.update(state="loading", id="", files=[], done=0, total=0, log=[])
+    try:
+        ensure_loaded(get_cfg())
+        log("modèle préchargé, prêt")
+    except Exception as e:
+        log(f"préchargement impossible : {type(e).__name__}: {e}")
+    if not JOB.get("id"):
+        JOB.update(state="idle")
+
+
 def worker(sid: str, prompt: str, seed: int | None, count: int) -> None:
     cfg = get_cfg()
     sp = spec_of(sid)
@@ -163,9 +187,7 @@ def worker(sid: str, prompt: str, seed: int | None, count: int) -> None:
         preset = backend.PRESETS[cfg["preset"]]
         if BE["obj"] is None or BE["preset"] != (cfg["preset"], cfg["model_path"]):
             JOB.update(state="loading")
-            BE["obj"] = backend.make(cfg["preset"])
-            BE["obj"].load(cfg, log)
-            BE["preset"] = (cfg["preset"], cfg["model_path"])
+        ensure_loaded(cfg)
         gw, gh = backend.gen_size(sp["w"], sp["h"])
         steps = cfg["steps"] or preset["steps"]
         guid = preset["guidance"] if cfg["guidance"] < 0 else cfg["guidance"]
@@ -196,7 +218,7 @@ def worker(sid: str, prompt: str, seed: int | None, count: int) -> None:
 
 def start(sid: str, prompt: str, seed, count: int) -> dict:
     with LOCK:
-        if JOB["state"] in ("loading", "generating"):
+        if JOB["state"] in ("loading", "generating") and JOB.get("id"):
             return {"error": "une génération est déjà en cours"}
         if not spec_of(sid):
             return {"error": "asset inconnu"}
@@ -276,6 +298,8 @@ def main():
     print(f"Atelier d'assets : http://127.0.0.1:{port}  (Ctrl+C pour arrêter)")
     if "--no-open" not in sys.argv:
         threading.Timer(.5, lambda: webbrowser.open(f"http://127.0.0.1:{port}")).start()
+    if os.environ.get("ASSETLAB_PRELOAD", "1") != "0":   # ASSETLAB_PRELOAD=0 : charger à la première image
+        threading.Thread(target=preload, daemon=True).start()
     try:
         srv.serve_forever()
     except KeyboardInterrupt:
