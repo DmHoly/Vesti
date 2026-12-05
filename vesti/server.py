@@ -88,11 +88,13 @@ def _tech_state(g: Game) -> list[dict]:
     avail = set(g.available_techs())
     out = []
     for t in TECHS.values():
+        if t.hidden and t.id not in g.revealed and t.id not in g.techs:
+            continue
         status = "done" if t.id in g.techs else "available" if t.id in avail else "locked"
         out.append({"id": t.id, "name": t.name, "branch": t.branch, "tier": t.tier, "cost": t.cost,
-                    "requires": list(t.requires), "desc": t.desc, "unlocks": [FEATURES[u] for u in t.unlocks],
+                    "requires": [r for r in t.requires], "desc": t.desc, "unlocks": [FEATURES[u] for u in t.unlocks],
                     "status": status, "progress": round(g.tech_progress.get(t.id, 0.0), 1),
-                    "active": t.id == active})
+                    "active": t.id == active, "path": t.hidden, "origin": t.group})
     return out
 
 
@@ -128,6 +130,7 @@ def bilan(g: Game, doctrine: Doctrine | None) -> dict:
                      + (f" ({g.saved_by_arches:.0f} M évacués en secret)." if g.saved_by_arches else "."))
     return {"lines": lines, "worst": worst, "falls": falls[-12:], "rules": rules, "events": g.event_history[-12:],
             "stats": dict(st), "techs": len(g.techs), "colonies": g.colonies,
+            "councils": g.council_log,
             "milestones": [c["text"] for c in g.chronicle if c["kind"] == "milestone"]}
 
 
@@ -171,7 +174,10 @@ def state(g: Game, doctrine: Doctrine | None = None, pause: str | None = None, b
         "stats": {"techs": len(g.techs), "colonies": g.colonies, "purges": g.purges,
                   "ships": sum(s.ships for s in g.systems.values()), "systems": len(g.systems)},
         "pause": pause, "batch": batch or [], "eras": [[y * 1, n] for y, n in ERAS],
-        "pending_event": g.pending_event, "next_wave": g.next_wave() if g.saga else None,
+        "pending_event": g.pending_event, "pending_council": g.pending_council,
+        "century": ({**g.century, "left": max(0, g.century["until"] - g.turn)} if g.century else None),
+        "council_log": g.council_log,
+        "fleets": {s.name: s.ships for s in g.systems.values()}, "janus_total": g.janus_ready, "next_wave": g.next_wave() if g.saga else None,
         "power": {"defense": round(g.total_defense()), "defense0": round(g.power0) or 1,
                   "threat": round(sum(g.estimate(h) for h in g.in_flight())),
                   "production": round(g.budget, 1), "ships": sum(s.ships for s in g.systems.values()),
@@ -227,6 +233,8 @@ class Session:
         for _ in range(max(1, min(n, MAX_RUN))):
             if g.finished:
                 return "fin", batch
+            if g.saga and g.pending_council:
+                return "conseil", batch
             if g.saga and g.pending_dilemmas() and self.doctrine._apply_rules(g)["dilemma"] == "ask":
                 return "dilemme", batch
             if g.saga and g.pending_event and self.doctrine.data["event_style"] == "ask":
@@ -235,6 +243,8 @@ class Session:
             batch.append({"year": g.year, "events": list(g.log), "battles": list(g.battles)})
             if self.last_pause:
                 return self.last_pause, batch
+            if g.saga and self.doctrine.data["pause_wave"] and any(e.startswith("Vague") for e in g.log):
+                return "vague", batch
         return None, batch
 
     def advice(self) -> dict:
@@ -295,9 +305,14 @@ def make_handler(session: Session):
                 return self._json({"error": "JSON invalide"}, 400)
             with session.lock:
                 g = session.game
-                if self.path == "/api/turn":
+                if self.path == "/api/council":
+                    if g.pending_council:
+                        from .council import apply as apply_council
+                        apply_council(g, payload.get("strategy"), payload.get("tech"))
+                    self._json(session.view())
+                elif self.path == "/api/turn":
                     batch = []
-                    if not g.finished:
+                    if not g.finished and not g.pending_council:
                         session.auto_step(parse_orders(g, payload))
                         batch = [{"year": g.year, "events": list(g.log), "battles": list(g.battles)}]
                     self._json(session.view(session.last_pause, batch))

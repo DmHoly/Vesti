@@ -77,6 +77,12 @@ input[type=range]{width:150px;accent-color:var(--gold)}
 .flash{animation:flash .6s}@keyframes flash{from{box-shadow:inset 0 0 90px #e1464688}to{box-shadow:inset 0 0 0 transparent}}
 #eventcard{position:absolute;inset:0;background:rgba(5,6,12,.72);display:none;align-items:center;justify-content:center;z-index:4}
 #eventcard .box{background:var(--panel);border:1px solid var(--gold);border-radius:12px;padding:20px 24px;max-width:560px;box-shadow:0 0 40px #e8c35a22}
+#councilcard{position:absolute;inset:0;background:rgba(5,6,12,.82);display:none;align-items:center;justify-content:center;z-index:5;overflow:auto}
+#councilcard .box{background:var(--panel);border:1px solid var(--gold);border-radius:12px;padding:20px 24px;max-width:860px;box-shadow:0 0 50px #e8c35a22}
+#councilcard h3{margin:0 0 4px;font-size:20px;letter-spacing:.05em}#councilcard h4{margin:14px 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.1em;color:var(--dim)}
+#councilcard .opts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+#councilcard .opt{text-align:left;padding:10px 12px;white-space:normal;height:100%}#councilcard .opt b{display:block;margin-bottom:3px}#councilcard .opt span{font-size:12px;color:var(--dim)}
+#councilcard .opt.on{border-color:var(--gold);background:#2a2640;box-shadow:0 0 0 1px var(--gold)}
 #eventcard h3{margin:0 0 6px;font-size:19px}
 #eventcard .ch{display:block;width:100%;text-align:left;margin:8px 0 0;padding:9px 12px}
 #eventcard .ch b{display:block}#eventcard .ch span{font-size:12px;color:var(--dim)}
@@ -110,7 +116,7 @@ input[type=range]{width:150px;accent-color:var(--gold)}
   <div id="center">
     <div class="tabs" id="ctabs"></div>
     <div id="mapwrap">
-      <div id="eraline"></div><div id="banner"></div><div id="hud"></div><div id="eventcard"></div>
+      <div id="eraline"></div><div id="banner"></div><div id="hud"></div><div id="eventcard"></div><div id="councilcard"></div>
       <svg id="map" viewBox="-50 -30 1060 600" preserveAspectRatio="xMidYMid meet">
         <g id="edges"></g><g id="routes"></g><g id="systems"></g><g id="hives"></g><g id="fx"></g>
       </svg>
@@ -216,13 +222,16 @@ function render(){
   $('techwrap').style.display = ctab==='tech' ? '' : 'none';
   document.documentElement.style.setProperty('--ht', playing ? Math.max(0.25, SPEEDS[speed].delay/1000*0.9)+'s' : '1.1s');
   $('eraline').innerHTML = S.saga ? `<b>${S.era}</b>${esc(S.era_text)}` : '';
-  const bn = $('banner'); if (S.pause && !playing){ bn.style.display='block'; bn.textContent = S.pause==='dilemme' ? '⏸ Un système est tombé : décide dans « Ordres manuels », puis lance la manche.' : S.pause==='fin' ? '' : '⏸ ' + S.pause; } else bn.style.display='none';
-  renderMap(); renderTimeline(); renderHud(); renderEvent();
+  const bn = $('banner'); if (S.pause && !playing){ bn.style.display='block'; bn.textContent = ({dilemme:'⏸ Un système est tombé : décide dans « Ordres manuels », puis relance le temps.', conseil:'⏸ Conseil de siècle : choisis ta stratégie.', 'événement':'⏸ Un événement demande ta décision.', vague:'⏸ Une vague est annoncée. Ajuste ta doctrine si besoin, puis relance le temps.', fin:''})[S.pause] ?? '⏸ ' + S.pause; } else bn.style.display='none';
+  renderMap(); renderTimeline(); renderHud(); renderCouncil(); renderEvent();
   if (ctab==='tech') renderTech();
   renderPanel(); renderModal(); playFx();
 }
 
+let FLEET_UNIT = 10, FLEET_MAX = 10;
 function renderMap(){
+  FLEET_MAX = Math.max(10, ...S.systems.map(s=>s.ships));
+  const raw = FLEET_MAX/8; FLEET_UNIT = [1,2,5,10,20,50,100,200,500].find(v=>v>=raw) || 500;
   $('edges').innerHTML = S.edges.map(([a,b])=>{const A=sys(a).pos,B=sys(b).pos;
     return `<line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="#262b4a" stroke-width="2"/>`}).join('');
   $('routes').innerHTML = S.hives.filter(h=>!h.held).map(h=>{const T=sys(h.target).pos;
@@ -233,12 +242,16 @@ function renderMap(){
     if (dead) g += `<circle class="body" cx="${x}" cy="${y}" r="8" fill="none" stroke="${col}" stroke-width="2"/><path d="M${x-6} ${y-6}L${x+6} ${y+6}M${x+6} ${y-6}L${x-6} ${y+6}" stroke="${col}" stroke-width="2"/>`;
     else {
       g += `<circle class="body" cx="${x}" cy="${y}" r="${r}" fill="#0a0c16" stroke="${col}" stroke-width="5" opacity="${0.45+0.55*fill}"/>`;
-      const n = Math.min(Math.ceil(s.ships/ (s.ships>60?4:1)), 40);
-      for (let i=0;i<n;i++){const a=2*Math.PI*i/n; g += `<circle cx="${x+(r+8)*Math.cos(a)}" cy="${y+(r+8)*Math.sin(a)}" r="1.8" fill="#e1e4f0"/>`;}
+      const n = s.ships>0 ? Math.min(8, Math.max(1, Math.round(s.ships/FLEET_UNIT))) : 0;
+      for (let i=0;i<n;i++){ const a = -Math.PI/2 + 2*Math.PI*i/Math.max(n,1) + (n<8?Math.PI/n:0), rr = r+13, cx = x+rr*Math.cos(a), cy = y+rr*Math.sin(a), d = a*180/Math.PI+90, k = s.ships<FLEET_UNIT?.7:1;
+        g += `<polygon class="fleet" points="0,-6 4.5,5 0,2.5 -4.5,5" transform="translate(${cx.toFixed(1)} ${cy.toFixed(1)}) rotate(${d.toFixed(0)}) scale(${k})" fill="#cfe3ff" stroke="#5aa0e8" stroke-width="1"/>`; }
     }
     const add = orders.fortify[s.name]||0, dep = orders.deploy[s.name]||0;
     g += `<text x="${x}" y="${y+r+24}" text-anchor="middle" fill="#c5cae3" font-size="13">${esc(s.name)}</text>`;
     g += `<text x="${x}" y="${y+r+38}" text-anchor="middle" fill="#8a92b5" font-size="11">${dead?'détruit':`${s.pop} M · ${s.ships} vx`}</text>`;
+    if (!dead){ const pf = Math.max(0, Math.min(1, s.pop/s.pop0)), sf = Math.min(1, s.ships/Math.max(1, FLEET_MAX)), pc = pf>.6?'#58c48c':pf>.3?'#f0aa3c':'#e14646';
+      g += `<rect x="${x-28}" y="${y+r+43}" width="56" height="6" rx="3" fill="#1a1f3f"/><rect x="${x-28}" y="${y+r+43}" width="${56*pf}" height="6" rx="3" fill="${pc}"/>
+            <rect x="${x-28}" y="${y+r+51}" width="56" height="4" rx="2" fill="#1a1f3f"/><rect x="${x-28}" y="${y+r+51}" width="${56*sf}" height="4" rx="2" fill="#5aa0e8"/>`; }
     if (add) g += `<text x="${x}" y="${y+4}" text-anchor="middle" fill="#58c48c" font-size="13" font-weight="700">+${add}</text>`;
     if (dep) g += `<text x="${x}" y="${y-r-14}" text-anchor="middle" fill="#e8c35a" font-size="13" font-weight="700">◆ ${dep}</text>`;
     if (sel===s.name) g += `<circle cx="${x}" cy="${y}" r="${r+17}" fill="none" stroke="#e8c35a" stroke-width="2" stroke-dasharray="4 4"/>`;
@@ -272,13 +285,27 @@ function renderHud(){
     <div class="gauge"><i style="width:${100*P.defense/mx}%;background:#58c48c"></i></div>
     <div class="hrow"><span class="dim">Menace en approche</span><span style="font-variant-numeric:tabular-nums;color:#ff8aa0"><b>${th}</b></span></div>
     <div class="gauge"><i style="width:${100*th/mx}%;background:#e14646"></i></div>
-    <div class="hrow"><span class="dim">Depuis le début : ×${ratio.toFixed(1)}</span><span class="dim">${P.ships} vx · ${P.production} pts/manche</span></div>
+    <div class="hrow"><span class="dim">Flotte</span><span><b>${P.ships}</b> vx · <b style="color:var(--gold)">${S.janus_total}</b> Janus</span></div>
+    <div class="hrow small"><span class="dim">▲ = ${FLEET_UNIT} vx · bleu = flotte, vert = population</span><span class="dim">×${ratio.toFixed(1)} depuis le début</span></div>
+    ${S.century?`<div class="hrow"><span class="dim">Siècle en cours</span><span style="color:var(--gold)">${esc(S.century.name)} · ${S.century.left} manches</span></div>`:''}
     <div>${chips.map(c=>`<span class="chip">${c}</span>`).join('')}</div>${wv}`;
 }
 
+let cpick = {s:null, t:null, n:-1};
+function renderCouncil(){
+  const c = $('councilcard'), k = S.pending_council;
+  if (!k || S.finished){ c.style.display='none'; return; }
+  if (cpick.n !== k.n){ cpick = {s:null, t:null, n:k.n}; }
+  const ready = cpick.s && (cpick.t || !k.techs.length);
+  c.innerHTML = `<div class="box"><h3>Conseil de l'an ${k.year}</h3><p class="dim" style="margin:0">Cent ans à venir. Ta stratégie dure vingt manches ; la voie choisie ouvre une nouvelle piste dans l'arbre, les deux autres disparaissent pour cette partie.</p>
+    <h4>Stratégie du siècle</h4><div class="opts">${k.strategies.map(o=>`<button class="opt ${cpick.s===o.id?'on':''}" data-op="cpick" data-key="s:${o.id}"><b>${esc(o.name)}</b><span>${esc(o.desc)}</span></button>`).join('')}</div>
+    ${k.techs.length?`<h4>Voie de recherche</h4><div class="opts">${k.techs.map(o=>`<button class="opt ${cpick.t===o.id?'on':''}" data-op="cpick" data-key="t:${o.id}"><b style="color:${BR[o.branch]}">${esc(o.name)}</b><span>${esc(S.branches[o.branch])} · ${o.cost} pts<br>${esc(o.desc)}</span></button>`).join('')}</div>`:''}
+    <div class="btns" style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px"><button class="big" style="flex:0 0 auto" data-op="cvalid" ${ready?'':'disabled'}>Valider et lancer le siècle</button></div></div>`;
+  c.style.display='flex';
+}
 function renderEvent(){
   const c = $('eventcard'), e = S.pending_event;
-  if (!e || playing || S.finished){ c.style.display='none'; return; }
+  if (!e || playing || S.finished || S.pending_council){ c.style.display='none'; return; }
   c.innerHTML = `<div class="box"><h3>${esc(e.title)}</h3><p class="dim">${esc(e.text)}</p>` +
     e.choices.map(ch=>`<button class="ch" data-op="evchoice" data-key="${ch.id}"><b>${esc(ch.label)}<span class="tag2" style="background:${ch.style==='bold'?'#5a2a1a':'#1f3d33'}">${ch.style==='bold'?'audacieux':'prudent'}</span></b><span>${esc(ch.desc)}</span></button>`).join('') +
     `<p class="small dim" style="margin:10px 0 0">Si tu lances le temps sans choisir, ta doctrine tranche (${esc(S.catalog.event_styles[S.doctrine.event_style])}).</p></div>`;
@@ -354,7 +381,7 @@ function renderTech(){
     const fill = st==='done' ? c+'44' : st==='available' ? '#161a38' : '#0c0f20', stroke = st==='locked' ? '#2a3050' : c;
     const words = t.name.split(' '); let l1 = '', l2 = ''; words.forEach(w=>{ if ((l1+' '+w).trim().length<=17 && !l2) l1=(l1+' '+w).trim(); else l2=(l2+' '+w).trim(); });
     h += `<g class="tnode" data-op="tselect" data-key="${t.id}" opacity="${st==='locked'?.55:1}">
-      <rect class="box" x="${p.x}" y="${p.y}" width="120" height="54" rx="8" fill="${fill}" stroke="${t.active?'#e8c35a':stroke}" stroke-width="${t.active||selTech===t.id?3:1.5}"/>
+      <rect class="box" x="${p.x}" y="${p.y}" width="120" height="54" rx="8" fill="${fill}" stroke="${t.active?'#e8c35a':stroke}" stroke-width="${t.active||selTech===t.id?3:1.5}" ${t.path&&st!=='done'?'stroke-dasharray="5 3"':''}/>${t.path?`<text x="${p.x+110}" y="${p.y+14}" text-anchor="middle" fill="#e8c35a" font-size="12">★</text>`:''}
       <text x="${p.x+60}" y="${p.y+(l2?19:25)}" text-anchor="middle" fill="${st==='done'?'#e1e4f0':'#c5cae3'}" font-size="12" font-weight="${st==='done'?700:500}">${esc(l1)}</text>
       ${l2?`<text x="${p.x+60}" y="${p.y+33}" text-anchor="middle" fill="#c5cae3" font-size="12">${esc(l2)}</text>`:''}
       <text x="${p.x+60}" y="${p.y+48}" text-anchor="middle" fill="#8a92b5" font-size="10">${st==='done'?'✔ acquise':t.cost+' pts'}</text>
@@ -398,6 +425,7 @@ function doctrineHTML(){
   h += `<h2>Défense</h2><div class="card"><div class="row"><span>Répartition des vaisseaux</span><select data-dk="fortify_mode">${opts(C.fortify_modes,D.fortify_mode)}</select></div>
     <div class="row"><span>Système tombé</span><select data-dk="dilemma" style="max-width:230px">${opts(C.policies,D.dilemma)}</select></div>
     <div class="row"><span>Garnison minimale <span class="small dim">vx pour 100 M</span></span><input type="number" min="0" max="30" step="1" value="${D.garrison}" data-dk="garrison"></div>
+    <label class="row" style="justify-content:flex-start"><input type="checkbox" data-dk="pause_wave" ${D.pause_wave?'checked':''}> M'arrêter à chaque vague annoncée</label>
     <div class="row"><span>Événements</span><select data-dk="event_style" style="max-width:230px">${opts(C.event_styles,D.event_style)}</select></div>
     ${D.dilemma==='smart'?`<div class="row small"><span class="dim">Détruire si la ruche dépasse</span><input type="number" min="0" step="10" value="${D.purge_threshold}" data-dk="purge_threshold"></div>`:''}</div>`;
   h += `<h2>File de recherche</h2><div class="card">`;
@@ -507,6 +535,7 @@ function renderModal(){
     extra = `<div class="sections"><h4>Comment ça s'est passé</h4>${li(B.lines.map(esc))}
       ${B.milestones.length?`<h4>Jalons</h4>${li(B.milestones.map(esc))}`:''}
       ${B.rules.length?`<h4>Tes règles</h4>${li(B.rules.map(r=>`${esc(r.text)} <span class="dim">— ${r.turns?`active ${r.turns} manche${r.turns>1?'s':''}`:'jamais déclenchée'}</span>`))}`:''}
+      ${B.councils.length?`<h4>Tes conseils</h4>${li(B.councils.map(c=>`an ${c.year} · ${esc(c.strategy)}${c.tech?` · voie « ${esc(c.tech)} »`:''}`))}`:''}
       ${B.events.length?`<h4>Tes choix</h4>${li(B.events.map(e=>`an ${e.year} · ${esc(e.title)} : <b>${esc(e.choice)}</b>`))}`:''}
       ${B.falls.length?`<h4>Les pertes</h4>${li(B.falls.map(f=>`an ${f.year} · ${esc(f.text)}`))}`:''}</div>`;
   }
@@ -564,9 +593,11 @@ document.addEventListener('click', async e=>{
   const b = e.target.closest('[data-op]'); if (!b || b.tagName==='SELECT' || b.disabled) return;
   const op = b.dataset.op, key = b.dataset.key, d = +b.dataset.d || 0;
   const bump = (obj,k,v)=>{ const n = Math.max(0,(obj[k]||0)+v); if(n) obj[k]=n; else delete obj[k]; };
-  if (op==='play'){ playing = !playing; render(); if (playing){ S.pause=null; playLoop(); } return; }
+  if (op==='play'){ if (S.pending_council) return; playing = !playing; render(); if (playing){ S.pause=null; playLoop(); } return; }
   if (op==='speed'){ speed = +key; return render(); }
   if (op==='sound'){ sound = !sound; b.textContent = sound?'🔊':'🔇'; if (sound) audio(); return; }
+  if (op==='cpick'){ const [w,v] = key.split(':'); cpick[w] = v; return render(); }
+  if (op==='cvalid'){ playing=false; absorb(Object.assign(await api('/api/council', {strategy:cpick.s, tech:cpick.t}), {batch:[]})); toast('Conseil : '+S.century.name); return render(); }
   if (op==='evchoice'){ absorb(await api('/api/turn', {...fresh(), event_choice:key})); orders = fresh(); return render(); }
   if (b.dataset.op==='logmajor'){ logMajor = b.checked; return render(); }
   if (op==='ctab'){ ctab = key; return render(); }

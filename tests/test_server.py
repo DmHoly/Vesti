@@ -114,6 +114,27 @@ def test_full_campaign_via_api(url):
 
 
 # ------------------------------------------------------------------ saga
+def calm(url):
+    """Doctrine sans interruption sauf le conseil (à résoudre à part)."""
+    post(url, "/api/doctrine", {"doctrine": {"event_style": "safe", "pause_wave": False}})
+
+
+def run_all(url, turns, **kw):
+    """Joue `turns` manches en répondant aux conseils par le premier choix."""
+    s = None
+    for _ in range(80):
+        s = post(url, "/api/run", {"turns": turns})
+        if s["pause"] == "conseil":
+            s = post(url, "/api/council", {})
+        elif s["pause"] in kw.get("stop", ()) or s["finished"]:
+            return s
+        elif s["pause"] is None:
+            return s
+        else:
+            continue
+    return s
+
+
 def test_saga_state_shape(saga_url):
     s = get(saga_url, "/api/state")
     assert s["saga"] and s["max_turn"] == 200 and len(s["techs"]) >= 20
@@ -121,7 +142,18 @@ def test_saga_state_shape(saga_url):
     assert "doctrine" in s and "catalog" in s and s["era"]
 
 
+def test_run_blocks_until_council_is_answered(saga_url):
+    s = post(saga_url, "/api/run", {"turns": 10})
+    assert s["pause"] == "conseil" and s["turn"] == 0 and len(s["pending_council"]["strategies"]) == 3
+    assert len(s["pending_council"]["techs"]) == 3
+    tech = s["pending_council"]["techs"][1]["id"]
+    s = post(saga_url, "/api/council", {"strategy": s["pending_council"]["strategies"][0]["id"], "tech": tech})
+    assert s["pending_council"] is None and s["century"] and any(t["id"] == tech for t in s["techs"])
+
+
 def test_run_plays_turns_with_doctrine(saga_url):
+    calm(saga_url)
+    post(saga_url, "/api/council", {})
     s = post(saga_url, "/api/run", {"turns": 10})
     assert s["turn"] == 10 and s["year"] == 50
     assert len(s["series"]) == 11
@@ -141,21 +173,39 @@ def test_preset_changes_doctrine(saga_url):
 
 
 def test_run_stops_on_dilemma_when_asked(saga_url):
-    post(saga_url, "/api/doctrine", {"doctrine": {"dilemma": "ask", "budget": {"ships": 10, "janus": 0, "research": 90}}})
+    post(saga_url, "/api/doctrine", {"doctrine": {"dilemma": "ask", "event_style": "safe", "pause_wave": False,
+                                                 "budget": {"ships": 10, "janus": 0, "research": 90}}})
     reasons = []
-    for _ in range(30):
+    for _ in range(60):
         s = post(saga_url, "/api/run", {"turns": 40})
         reasons.append(s["pause"])
-        if s["pause"] == "dilemme":
+        if s["pause"] == "conseil":
+            post(saga_url, "/api/council", {})
+        elif s["pause"] == "dilemme":
             assert s["dilemmas"]
             break
     assert "dilemme" in reasons
 
 
-def test_saga_full_run_finishes(saga_url):
-    s = post(saga_url, "/api/new", {"seed": 2})
+def test_wave_pause(saga_url):
+    post(saga_url, "/api/council", {})
+    s = post(saga_url, "/api/doctrine", {"doctrine": {"event_style": "safe", "pause_wave": True}})
     for _ in range(10):
         s = post(saga_url, "/api/run", {"turns": 40})
+        if s["pause"] == "vague":
+            break
+        if s["pause"] == "conseil":
+            post(saga_url, "/api/council", {})
+    assert s["pause"] == "vague" and s["next_wave"] is not None or s["pause"] == "vague"
+
+
+def test_saga_full_run_finishes(saga_url):
+    s = post(saga_url, "/api/new", {"seed": 2})
+    calm(saga_url)
+    for _ in range(40):
+        s = post(saga_url, "/api/run", {"turns": 40})
+        if s["pause"] == "conseil":
+            post(saga_url, "/api/council", {})
         if s["finished"]:
             break
     assert s["finished"] and s["outcome"]["label"] and s["turn"] == 200

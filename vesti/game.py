@@ -12,6 +12,7 @@ from .mapgen import colony_name, generate_world, place_colony
 from .model import (CAMPAIGN_TURNS, CANVAS, COST_EVAC_PER_M, COST_JANUS, COST_SHIP, EDGES, ERA_TEXT,
                     HYBRID_MULT, JANUS_DELAY, JANUS_POWER, MAX_SYSTEMS, PRODUCTION_PER_M, RESEARCH_LEVELS,
                     SAGA_TURNS, SYSTEMS, TURN_YEARS, Hive, System, Turn, era_of)
+from .council import CENTURY_TURNS
 from .tech import ADD, BRANCHES, FEATURES, MULT, TECHS, effect_text
 
 N_HIVES = 12
@@ -19,7 +20,7 @@ APPROACH_TURNS = 3
 STRENGTH_BASE = 44.0
 STRENGTH_STEP = 22.0
 # saga : force d'une ruche arrivant à la manche t = SAGA_A + SAGA_B * t ** SAGA_P
-SAGA_A, SAGA_B, SAGA_P = 40.0, 0.6, 1.15
+SAGA_A, SAGA_B, SAGA_P = 40.0, 0.75, 1.15
 
 
 def default_mods() -> dict:
@@ -77,6 +78,10 @@ class Game:
         self.milestones_done: set[str] = set()
         self.timed: list[dict] = []           # effets temporaires {key, mult, until}
         self.pending_event: dict | None = None
+        self.pending_council: dict | None = None
+        self.council_log: list[dict] = []
+        self.century: dict | None = None
+        self.revealed: set[str] = set()
         self.recent_events: list[str] = []
         self.event_history: list[dict] = []
         self._event_rng = random.Random(seed * 7919 + 13)
@@ -88,12 +93,14 @@ class Game:
         self.threat_series: list[float] = []
         self._schedule = self._make_saga_schedule() if saga else self._make_schedule(n_hives)
         if saga:
-            t = 8
+            t = 6
             while t < self.turns - 3:
                 self._event_turns.append(t)
-                t += self._event_rng.randint(7, 13)
+                t += self._event_rng.randint(5, 9)
         self._next_id = 0
         self.power0 = self.total_defense() if saga else 0.0
+        if saga:
+            self._new_council()
         self._snapshot([])
 
     # ------------------------------------------------------------ préparation
@@ -255,7 +262,8 @@ class Game:
 
     # ------------------------------------------------------------ technologies
     def available_techs(self) -> list[str]:
-        return [t.id for t in TECHS.values() if t.id not in self.techs and all(r in self.techs for r in t.requires)]
+        return [t.id for t in TECHS.values() if t.id not in self.techs and (not t.hidden or t.id in self.revealed)
+                and all(r in self.techs for r in t.requires)]
 
     def _recompute_mods(self) -> None:
         m = default_mods()
@@ -309,6 +317,9 @@ class Game:
     def step(self, turn: Turn) -> None:
         if self.finished:
             return
+        if self.pending_council:        # bots, CLI : le premier choix proposé est pris
+            from .council import apply as _apply_council
+            _apply_council(self, None, None)
         self.turn += 1
         self.log = list(self.notes)
         self.notes = []
@@ -591,6 +602,8 @@ class Game:
             self._colonize()
         if self.saga and self.pending_event is None and self.turn in self._event_turns:
             self._new_event()
+        if self.saga and self.turn % CENTURY_TURNS == 0 and self.turn < self.turns - 2:
+            self._new_council()
 
     def _colonize(self) -> None:
         alive = [s for s in self.systems.values() if s.status in ("ok", "contaminated")]
@@ -611,6 +624,17 @@ class Game:
         self.battles.append({"type": "colony", "system": name, "outcome": "fondée", "mother": False})
 
     # ------------------------------------------------------------ événements et jalons
+    def _new_council(self) -> None:
+        from .council import offer
+        self.pending_council = offer(self)
+
+    def reveal(self, tid: str) -> str:
+        if tid in self.revealed or tid in self.techs:
+            return ""
+        self.revealed.add(tid)
+        self.chron("tech", f"Piste ouverte : {TECHS[tid].name}.")
+        return f" Nouvelle piste de recherche : {TECHS[tid].name}."
+
     def _new_event(self) -> None:
         from .events import pick_event
         ev = pick_event(self)
@@ -656,7 +680,7 @@ class Game:
         for tid, t in TECHS.items():
             pass
         for br in ("DEF", "JAN", "SAV", "SOC"):
-            ids = [t.id for t in TECHS.values() if t.branch == br]
+            ids = [t.id for t in TECHS.values() if t.branch == br and not t.hidden]
             checks.append((f"branch_{br}", f"Branche « {BRANCHES[br]} » complète", all(i in self.techs for i in ids)))
         for key, text, ok in checks:
             if ok and key not in self.milestones_done:

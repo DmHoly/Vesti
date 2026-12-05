@@ -39,7 +39,8 @@ DEFAULT = {
     "dilemma": "smart",
     "purge_threshold": 80,
     "garrison": 3,
-    "event_style": "safe",
+    "event_style": "ask",
+    "pause_wave": True,
     "research_queue": [],
     "auto_intercept": {"enabled": False, "min_estimate": 150, "janus": 3},
     "auto_evacuate": {"enabled": False, "ratio": 1.3},
@@ -106,7 +107,8 @@ def sanitize(raw: dict | None) -> dict:
         d["dilemma"] = raw["dilemma"]
     d["purge_threshold"] = _num(raw.get("purge_threshold"), 0, 5000, 80)
     d["garrison"] = _num(raw.get("garrison"), 0, 30, 3)
-    d["event_style"] = raw["event_style"] if raw.get("event_style") in EVENT_STYLES else "safe"
+    d["event_style"] = raw["event_style"] if raw.get("event_style") in EVENT_STYLES else "ask"
+    d["pause_wave"] = bool(raw.get("pause_wave", True))
     q = raw.get("research_queue")
     d["research_queue"] = [t for t in q if t in TECHS][:40] if isinstance(q, list) else []
     ai = raw.get("auto_intercept") if isinstance(raw.get("auto_intercept"), dict) else {}

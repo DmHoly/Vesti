@@ -39,7 +39,7 @@ def _artefact_study(g):
     if g._event_rng.random() < 0.7:
         pts = round(40 * _scale(g))
         g.add_research_points(pts)
-        return f"L'étude livre ses secrets : +{pts} points de recherche."
+        return f"L'étude livre ses secrets : +{pts} points de recherche." + g.reveal("ev_xenomap")
     s = g._event_rng.choice(_alive(g))
     s.status, s.status_age = "contaminated", 0
     s.pop *= 0.85
@@ -59,7 +59,7 @@ def _nothing(g):
 def _relats_grant(g):
     g.janus_ready += 4
     g.add_timed("production", 0.93, 10)
-    return "Quatre pilotes rejoignent les Janus. La production baisse de 7 % pendant 10 manches."
+    return "Quatre pilotes rejoignent les Janus. La production baisse de 7 % pendant 10 manches." + g.reveal("ev_relatarts")
 
 
 def _relats_refuse(g):
@@ -76,7 +76,7 @@ def _refugees_welcome(g):
     n = min(60.0, max(0.0, s.pop0 - s.pop))
     s.pop += n
     g.add_timed("production", 0.95, 5)
-    return f"{n:.0f} M de réfugiés s'installent à {s.name}. Production -5 % pendant 5 manches."
+    return f"{n:.0f} M de réfugiés s'installent à {s.name}. Production -5 % pendant 5 manches." + g.reveal("ev_exiles")
 
 
 def _refugees_refuse(g):
@@ -89,7 +89,7 @@ def _consortium_accept(g):
     top = max(_alive(g), key=lambda x: x.pop)
     top.ships += ships
     g.add_timed("production", 0.85, 6)
-    return f"{ships} vaisseaux sortent des chantiers à {top.name}. Production -15 % pendant 6 manches."
+    return f"{ships} vaisseaux sortent des chantiers à {top.name}. Production -15 % pendant 6 manches." + g.reveal("ev_partners")
 
 
 def _consortium_decline(g):
@@ -125,7 +125,7 @@ def _code_exploit(g):
     pts = round(70 * _scale(g))
     g.add_research_points(pts)
     g.memory["adaptation"] = min(1.0, g.memory["adaptation"] + 0.1)
-    return f"Le code est exploité : +{pts} points de recherche, mais les ruches s'adaptent un peu plus vite."
+    return f"Le code est exploité : +{pts} points de recherche, mais les ruches s'adaptent un peu plus vite." + g.reveal("ev_counter")
 
 
 def _code_archive(g):
@@ -165,7 +165,7 @@ def _hero_accept(g):
 
 def _hero_train(g):
     g.add_timed("janus_power", 1.1, 10)
-    return "Le pilote forme les autres : puissance des Janus +10 % pendant 10 manches."
+    return "Le pilote forme les autres : puissance des Janus +10 % pendant 10 manches." + g.reveal("ev_academy")
 
 
 EVENTS: tuple[EventDef, ...] = (

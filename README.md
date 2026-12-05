@@ -16,12 +16,21 @@ Une manche dure 5 ans, une partie 200 manches. La production dépend de la popul
 - **Janus**, chers et lents à produire mais mobiles et très puissants. Ils défendent, interceptent ou libèrent un système tombé.
 - **Recherche**, qui alimente l'arbre technologique.
 
-Les ruches arrivent en **vagues annoncées** : un panneau prévient de la prochaine (nombre, force, ruche-mère ou non), avec une marge d'erreur qui se réduit quand on en sait plus sur les Zhol. Entre deux vagues, des accalmies pour reconstruire. Chaque assaut se joue à l'écran (tirs, onde de choc, pertes) et le monde passe par quatre âges : *L'Éveil*, *La Convergence*, *L'Assaut*, *Le Fléau*. Il y a des éclaireurs, des essaims et, cinq fois dans la partie, une ruche-mère. Elles s'adaptent : celles qui arrivent après des Janus engagés apprennent à les viser, et celles qui ont buté sur un blocus assimilent plus vite.
+Les ruches arrivent en **vagues annoncées** : un panneau prévient de la prochaine (nombre, force, ruche-mère ou non), avec une marge d'erreur qui se réduit quand on en sait plus sur les Zhol. Entre deux vagues, des accalmies pour reconstruire. Chaque monde a sa barre de population et sa barre de flotte, avec les vaisseaux matérialisés en flottes autour de la planète. Chaque assaut se joue à l'écran (tirs, onde de choc, pertes) et le monde passe par quatre âges : *L'Éveil*, *La Convergence*, *L'Assaut*, *Le Fléau*. Il y a des éclaireurs, des essaims et, cinq fois dans la partie, une ruche-mère. Elles s'adaptent : celles qui arrivent après des Janus engagés apprennent à les viser, et celles qui ont buté sur un blocus assimilent plus vite.
 
 Quand le blocus d'un système s'effondre, il reste des survivants et il faut choisir :
 
 - **Tenir** : on tente de libérer le système avec des Janus. Sinon la ruche l'assimile et repart vers un voisin, avec un second front.
 - **Détruire** la planète à l'antimatière : plus de second front, mais les survivants meurent. Personne n'en parlera.
+
+## Les conseils de siècle
+
+Tous les cent ans (et au tout début), le temps s'arrête. Tu choisis :
+
+- une **stratégie du siècle** parmi trois tirées au sort (bouclier, lance, savoirs, économie de guerre, vigilance, union sacrée). Chacune a un bonus et un prix, pour vingt manches ;
+- une **voie de recherche** parmi trois : celle que tu prends ouvre de nouvelles technologies dans l'arbre (marquées ★), les deux autres n'existeront pas dans cette partie. Les événements ouvrent aussi des pistes (un fragment Zhol étudié, un code capturé, un pilote de légende…).
+
+Deux parties ne donnent donc pas le même arbre. Le temps s'arrête aussi à chaque vague annoncée (réglable) et à chaque événement.
 
 ## Ce qui se passe pendant que le temps file
 
@@ -49,7 +58,7 @@ Les automatismes et les règles ne sont pas disponibles au départ : ce sont des
 
 ![L'arbre technologique](docs/technologies.png)
 
-On ne peut pas tout débloquer : les choix de recherche et de budget décident de la partie. Sur 16 campagnes, la doctrine « science d'abord » sauve en moyenne 60 % de la population, « équilibrée » 27 % et « défensive » 18 %.
+On ne peut pas tout débloquer : les choix de recherche et de budget décident de la partie. Sur 16 campagnes (conseils pris au premier choix, donc sans aucun discernement), la doctrine « science d'abord » sauve en moyenne 50 % de la population, « équilibrée » 26 % et « défensive » 20 %.
 
 ## Lancer
 

@@ -189,9 +189,35 @@ def test_event_style_ask_pauses_run():
     from vesti.server import Session
     s = Session(5, saga=True)
     s.doctrine.data["event_style"] = "ask"
+    s.doctrine.data["pause_wave"] = False
     reason = None
-    for _ in range(10):
+    for _ in range(30):
         reason, _b = s.run(40)
+        if reason == "conseil":
+            from vesti.council import apply
+            apply(s.game, None, None)
         if reason == "événement":
             break
     assert reason == "événement" and s.game.pending_event
+
+
+def test_council_reveals_path_tech_and_applies_strategy():
+    from vesti.council import apply
+    from vesti.game import Game
+    g = Game(1, saga=True)
+    c = g.pending_council
+    assert c and len(c["strategies"]) == 3 and len(c["techs"]) == 3
+    pick = c["techs"][2]["id"]
+    assert pick not in g.available_techs()
+    apply(g, c["strategies"][0]["id"], pick)
+    assert pick in g.available_techs() and g.century and g.timed
+    others = [t["id"] for t in c["techs"] if t["id"] != pick]
+    assert not any(o in g.available_techs() for o in others)
+
+
+def test_event_reveals_new_tech():
+    from vesti.game import Game
+    g = Game(1, saga=True)
+    assert "ev_academy" not in g.available_techs()
+    g.reveal("ev_academy")
+    assert "ev_academy" in g.available_techs()

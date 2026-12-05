@@ -27,6 +27,8 @@ class Tech:
     effects: dict = field(default_factory=dict)
     unlocks: tuple = ()
     desc: str = ""
+    hidden: bool = False     # n'apparaît dans l'arbre que si un conseil ou un événement la révèle
+    group: str = ""          # groupe de choix exclusif (voies) ou origine (événement)
 
 
 def _t(*a, **k) -> Tech:
@@ -100,6 +102,43 @@ FEATURES = {
 
 def describe(t: Tech) -> str:
     return t.desc
+
+
+def _h(id, name, branch, tier, cost, effects, desc, group):
+    return Tech(id, name, branch, tier, cost, (), effects, (), desc, True, group)
+
+
+# Technologies cachées. Les « voies » sont proposées par groupes de trois aux conseils : on en choisit une,
+# les deux autres ne seront jamais disponibles dans cette partie. Les « fruits » viennent des événements.
+HIDDEN = [
+    _h("path_bastions", "Cités-bastions", "DEF", 1, 45, {"defense_mult": 1.08, "ship_cost": 0.95}, "Les villes sont pensées comme des forteresses : défense +8 %, vaisseaux -5 %.", "V1"),
+    _h("path_aces", "Escadrons d'élite", "JAN", 1, 45, {"janus_power": 1.1, "janus_cost": 0.92}, "Les meilleurs pilotes forment des escadrons : Janus +10 % et -8 % de coût.", "V1"),
+    _h("path_archives", "Archives ouvertes", "SAV", 1, 45, {"research_mult": 1.15}, "Tout le savoir circule : recherche +15 %.", "V1"),
+    _h("path_chain", "Chaînes de montage", "SOC", 2, 80, {"production": 1.1, "ship_cost": 0.92}, "Production +10 %, vaisseaux -8 %.", "V2"),
+    _h("path_net", "Réseau de veille", "SAV", 2, 80, {"fog": 1, "intercept": 1.25}, "Des sentinelles partout : estimations plus fiables, interceptions +25 %.", "V2"),
+    _h("path_relay", "Relais PRL", "JAN", 2, 80, {"janus_delay": -1, "janus_loss": 0.85}, "Les Janus sont prêts plus vite et perdent moins de pilotes.", "V2"),
+    _h("path_swarm", "Contre-essaim", "DEF", 3, 120, {"ship_power": 1.25}, "Des tactiques taillées contre les essaims : vaisseaux +25 %.", "V3"),
+    _h("path_hunt", "Chasseurs de ruches", "JAN", 3, 120, {"janus_power": 1.2, "intercept": 1.2}, "Janus +20 %, interceptions +20 %.", "V3"),
+    _h("path_xeno", "Xénobiologie", "SAV", 3, 120, {"adapt": 0.7}, "On comprend comment les ruches apprennent : adaptation -30 %.", "V3"),
+    _h("path_rings", "Anneaux orbitaux", "DEF", 4, 170, {"defense_mult": 1.15}, "Défense globale +15 %.", "V4"),
+    _h("path_clones", "Cuves de pilotes", "JAN", 4, 170, {"janus_cost": 0.8, "janus_loss": 0.8}, "Janus -20 % de coût, pertes -20 %. Les Relats n'aiment pas ça.", "V4"),
+    _h("path_diaspora", "Diaspora", "SOC", 4, 170, {"evac_cap": 1.5, "purge_saved": 0.2}, "Évacuations +50 %, 20 % des survivants sauvés en secret.", "V4"),
+    _h("path_ai", "IA de coordination", "SAV", 5, 230, {"research_mult": 1.25, "defense_mult": 1.05}, "Recherche +25 %, défense +5 %.", "V5"),
+    _h("path_forge", "Forges stellaires", "SOC", 5, 230, {"production": 1.2}, "Production +20 %.", "V5"),
+    _h("path_veil", "Voile antimatière", "DEF", 5, 230, {"ship_power": 1.2, "defense_mult": 1.05}, "Vaisseaux +20 %, défense +5 %.", "V5"),
+    _h("path_inverse", "Esprit de ruche inversé", "SAV", 5, 280, {"liberate": 0.6, "adapt": 0.8}, "Libérer un système coûte 40 % de Janus en moins.", "V6"),
+    _h("path_titans", "Titans Janus", "JAN", 5, 280, {"janus_power": 1.35}, "Janus +35 %.", "V6"),
+    _h("path_citadel", "Citadelle mondiale", "DEF", 5, 280, {"defense_mult": 1.2}, "Défense globale +20 %.", "V6"),
+    # ---- fruits d'événements
+    _h("ev_xenomap", "Cartographie Zhol", "SAV", 2, 60, {"adapt": 0.75, "fog": 1}, "Né d'un fragment étudié : les ruches s'adaptent moins vite, estimations plus fiables.", "event"),
+    _h("ev_counter", "Contre-code", "SAV", 3, 90, {"ship_power": 1.12, "intercept": 1.25}, "Né d'un code capturé : vaisseaux +12 %, interceptions +25 %.", "event"),
+    _h("ev_relatarts", "Arts Relats", "JAN", 2, 60, {"janus_power": 1.15, "janus_loss": 0.85}, "Les Relats partagent leurs traditions : Janus +15 %, pertes -15 %.", "event"),
+    _h("ev_academy", "Académie du héros", "JAN", 3, 90, {"janus_cost": 0.9, "janus_power": 1.1}, "Un pilote de légende forme la suite : Janus -10 % de coût, +10 % de puissance.", "event"),
+    _h("ev_partners", "Chantiers partenaires", "SOC", 2, 60, {"production": 1.12}, "Le consortium s'installe : production +12 %.", "event"),
+    _h("ev_exiles", "Savoirs des réfugiés", "SOC", 2, 60, {"research_mult": 1.15, "evac_cap": 1.2}, "Les réfugiés apportent leurs savoirs : recherche +15 %, évacuations +20 %.", "event"),
+]
+TECHS.update({t.id: t for t in HIDDEN})
+PATH_GROUPS = ["V1", "V2", "V3", "V4", "V5", "V6"]
 
 
 _EFFECT_TEXT = {
