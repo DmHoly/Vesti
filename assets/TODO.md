@@ -3,11 +3,7 @@
 Liste complète de ce qu'il manque. Le jeu charge déjà tout ce qui est marqué « branché » : tant qu'un fichier est absent, l'interface se rabat sur le rendu vectoriel ou sur un asset existant, donc rien ne casse. Règles : PNG, dimensions exactes (ou multiple entier de même ratio), fond transparent si indiqué. Les autres assets (planètes, carte, icônes, portraits, factions, écrans) existent déjà en version prototype : voir `README.md` et `manifest.json` pour leur liste et leurs tailles.
 
 ## 1. Menu principal (branché)
-| Fichier | Taille | Transparent | Description |
-|---|---|---|---|
-| `ui/logo_vesti.png` | 1040x260 | oui | Logo « VESTI », lettres espacées, sobre, lisible sur fond sombre. Remplace le titre texte. |
-| `screens/title_screen.png` | 1920x1080 | non | Fond du menu (existe en prototype). Affiché assombri et flouté : prévoir un centre calme, le texte passe dessus. |
-| `ui/menu_planet.png` | 512x512 | oui | Planète qui tourne au centre du menu (optionnel : aujourd'hui dessinée en vectoriel). |
+L'écran-titre `screens/title_screen.png` (1672x941, ratio 16:9) contient le logo, la baseline et les 7 boutons du menu. Le jeu l'affiche en plein écran et pose des zones cliquables **exactement sur les boutons dessinés** (Nouvelle partie, Charger/Reprendre, Options, Encyclopédie, Succès, Crédits, Quitter). Si tu changes l'image, garde les boutons au même endroit (colonne de gauche, centres à y = 421, 480, 537, 594, 651, 708, 765 px sur 941) ou dis-le moi pour recaler. Sans images (🖼 désactivé), le menu vectoriel d'origine s'affiche.
 
 ## 2. Introduction : 5 panneaux au lancement (branché)
 `story/story_1.png` à `story/story_5.png` : 960x300, non transparent. Un bandeau par page :

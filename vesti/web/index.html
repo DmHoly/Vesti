@@ -145,6 +145,16 @@ input[type=range]{width:150px;accent-color:var(--gold)}
 #menu .page p{line-height:1.6;color:#cfd3e8;margin:10px 0}#menu .page li{line-height:1.55;margin:6px 0;color:#cfd3e8}#menu .page b{color:#fff}
 #menu .nav{display:flex;justify-content:space-between;align-items:center;margin-top:16px;gap:10px}#menu .dots{display:flex;gap:6px}#menu .dots i{width:8px;height:8px;border-radius:50%;background:#2c3463}#menu .dots i.on{background:var(--gold)}
 #menu .stage{position:relative;height:230px;margin:-6px auto 6px;width:230px}#menu .stage svg{overflow:visible}
+#menu.title{background:#05060c;overflow:hidden}
+.tstage{position:relative;width:min(100vw,calc(100vh*1.7766));aspect-ratio:1672/941;margin:auto;background:url(/assets/screens/title_screen.png) center/100% 100% no-repeat;container-type:inline-size}
+.tstage .hot{position:absolute;left:3.5%;width:15.4%;height:5.3%;background:transparent;border:1px solid transparent;border-radius:7px;padding:0;cursor:pointer;transition:all .18s}
+.tstage .hot:hover,.tstage .hot:focus-visible{background:#e8b84a1f;border-color:#f0c96a;box-shadow:0 0 18px #f0c96a66,inset 0 0 14px #f0c96a22;outline:none}
+.tstage .hot.off{cursor:default}.tstage .hot.off:hover{background:transparent;border-color:transparent;box-shadow:none}
+.tstage .qt{position:absolute;left:50%;bottom:2.2%;transform:translateX(-50%);width:60%;text-align:center;font-size:clamp(11px,1.35cqw,17px);color:#f6e7c1;text-shadow:0 1px 6px #000,0 0 14px #000;letter-spacing:.02em;font-style:italic}
+.tstage .tp{position:absolute;left:26%;top:40%;width:46%;max-height:54%;overflow:auto;background:#0b0f26f5;border:1px solid #b8923a;border-radius:12px;padding:18px 22px;box-shadow:0 10px 50px #000c;font-size:clamp(12px,1.25cqw,15px)}
+.tstage .tp h3{margin:0 0 10px;color:#f0c96a;letter-spacing:.08em;font-size:1.3em}.tstage .tp .row2{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0}.tstage .tp .back{float:right}
+.tstage .tp p{color:#cfd3e8;line-height:1.55;margin:6px 0}.tstage .tp .bd img{width:100%;height:100%;object-fit:contain;border-radius:8px}
+#menu.title .badges{grid-template-columns:repeat(auto-fill,minmax(54px,1fr))}
 #menu .bgart{position:fixed;inset:0;background-size:cover;background-position:center;opacity:.42;filter:blur(2px) saturate(.8);transform:scale(1.04);pointer-events:none}#menu .bgart::after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 40%,#07080fcc 0,#07080ff2 70%)}
 #menu .logo{display:block;max-width:min(520px,80vw);max-height:130px;margin:0 auto 6px}#menu .emb{display:flex;gap:26px;justify-content:center;margin:26px 0 0;opacity:.8}#menu .emb img{height:46px;filter:drop-shadow(0 0 8px #000)}
 .banner img{width:100%;max-height:170px;object-fit:cover;border-radius:10px;display:block;margin-bottom:12px}
@@ -474,6 +484,23 @@ function renderMenu(){
   const runs = loadRuns(), best = runs.slice().sort((a,b)=>b.score-a.score).slice(0,5), worst = runs.length>5 ? runs.slice().sort((a,b)=>a.score-b.score).slice(0,3) : [];
   const row = r => `<div class="run"><span>${esc(r.label)} · <b>${r.saved} %</b></span><em>graine ${r.seed} · ${esc(r.date)}</em></div>`;
   const got = loadAch();
+  m.classList.toggle('title', useAssets);
+  if (useAssets){
+    const ys = [421,480,537,594,651,708,765], ops = ['newgame2','mresume','options','ency','succes','credits','mquit'], lab = ['Nouvelle partie','Reprendre la partie','Options','Encyclopédie','Succès et classement','Crédits','Quitter'];
+    const opOf = (o)=> o==='newgame2' ? (started?'newgame':'mclose') : o==='mresume' ? 'mclose' : (o==='mquit' ? 'mquit' : 'msub');
+    const hot = ys.map((y,i)=>`<button class="hot ${ops[i]==='mresume'&&!started?'off':''}" style="top:${(100*(y-25)/941).toFixed(2)}%" data-op="${opOf(ops[i])}" data-key="${ops[i]}" title="${lab[i]}" aria-label="${lab[i]}" ${ops[i]==='mresume'&&!started?'tabindex="-1"':''}></button>`).join('');
+    let sub = '';
+    const back = '<button class="back" data-op="msub" data-key="">← Retour</button>';
+    if (msub==='options') sub = `<h3>Options ${back}</h3><div class="row2"><button data-op="sound">Sons : ${sound?'activés':'désactivés'}</button><button data-op="assets">Images : ${useAssets?'activées':'désactivées (rendu vectoriel)'}</button></div><p class="dim">Les images désactivées affichent la carte en vectoriel, plus léger.</p>`;
+    if (msub==='ency') sub = `<h3>Encyclopédie ${back}</h3><div class="row2"><button data-op="mstory">L'histoire des Zhol</button><button data-op="mtuto">Tutoriel en jeu (partie guidée)</button></div>
+      <p><b>Vesti</b> : ceux qui dirigent l'effort de guerre. <b>Relats</b> : flottes conventionnelles et pilotes de Janus. <b>Janus</b> : vaisseaux à saut instantané, rares. <b>Zhol</b> : ruches organo-mécaniques, insaisissables, qui s'adaptent.</p>
+      <p>Tu écris une doctrine, tu tranches aux grands moments, tu regardes l'histoire se dérouler. Mille ans, 200 manches, cent mondes.</p>`;
+    if (msub==='succes') sub = `<h3>Succès · ${Object.keys(got).length}/${ACH.length} ${back}</h3><div class="badges">${ACH.map(a=>`<div class="bd ${got[a.id]?'on':''}" title="${esc(a.name)} : ${esc(a.desc)}${got[a.id]?'':' (verrouillé)'}">${got[a.id]?`<img src="/assets/ui/achievement_${a.id}.png" alt="" onerror="this.replaceWith(document.createTextNode('${a.icon}'))">`:'🔒'}</div>`).join('')}</div>
+      <h3 style="margin-top:14px">Classement</h3>${best.length?best.map(row).join('')+(worst.length?`<div class="dim small" style="margin:8px 0 2px">Pires parties</div>${worst.map(row).join('')}`:''):'<p class="dim">Aucune partie terminée pour l\'instant.</p>'}`;
+    if (msub==='credits') sub = `<h3>Crédits ${back}</h3><p>Vesti est un jeu de stratégie écrit en Python, dans l'univers de Kelora.</p><p>Les visuels sont des prototypes ; le jeu a été construit avec l'aide d'une IA.</p>`;
+    m.innerHTML = `<div class="tstage">${hot}<div class="qt">« ${window.__menuQuote.replace(/^[«"\s]+|[»"\s]+$/g,'')} »</div>${sub?`<div class="tp">${sub}</div>`:''}</div>`;
+    return;
+  }
   m.innerHTML = (useAssets ? `<div class="bgart" style="background-image:url(/assets/screens/title_screen.png)"></div>` : '') + `<div class="stars">${window.__menuStars}</div><div class="mb"><div class="stage">${window.__menuPlanet}<div class="orb"><b></b></div><div class="orb2"><b></b></div></div>
     ${useAssets?`<img class="logo" src="/assets/ui/logo_vesti.png" alt="VESTI" onerror="this.outerHTML='<h1>VESTI</h1>'">`:'<h1>VESTI</h1>'}<p class="quote">${window.__menuQuote}</p><p class="sub">Mille ans de guerre contre les ruches Zhol · univers de Kelora</p>${useAssets?'<div class="emb">'+['vesti','relats','zhol'].map(f=>`<img src="/assets/factions/emblem_${f}.png" alt="${f}" title="${f}" onerror="this.remove()">`).join('')+'</div>':''}
     <button class="mbtn primary" data-op="mclose">${started?'▶ Reprendre la partie':'▶ Jouer'}</button>
@@ -485,7 +512,8 @@ function renderMenu(){
     <div class="panel2"><h4>Succès · ${Object.keys(got).length}/${ACH.length}</h4><div class="badges">${ACH.map(a=>`<div class="bd ${got[a.id]?'on':''}" title="${esc(a.name)} : ${esc(a.desc)}${got[a.id]?'':' (verrouillé)'}">${got[a.id]?a.icon:'🔒'}</div>`).join('')}</div>
     <div class="dim small" style="margin-top:8px">Survole un badge pour le détail.</div></div></div></div>`;
 }
-function openMenu(v='main'){ playing = false; mview = v; mpage = 0; renderMenu(); }
+let msub = '';
+function openMenu(v='main'){ playing = false; mview = v; mpage = 0; msub = ''; renderMenu(); }
 function resumePlay(){ if (!resumeAfter || S.finished || S.research_ask || S.pending_council || S.pending_age || S.pending_event || (S.dilemmas&&S.dilemmas.some(d=>d.new)&&S.doctrine.dilemma==='ask')) return; resumeAfter = false; playing = true; S.pause = null; render(); playLoop(); }
 function setVB(){ ZM = 740/VB[2]; $('map').setAttribute('viewBox', VB.join(' ')); }
 (function(){
@@ -1123,6 +1151,8 @@ document.addEventListener('click', async e=>{
   const bump = (obj,k,v)=>{ const n = Math.max(0,(obj[k]||0)+v); if(n) obj[k]=n; else delete obj[k]; };
   if (op==='menu') return openMenu();
   if (op==='mclose'){ mview='closed'; localStorage.setItem('vesti_seen','1'); renderMenu(); if (!localStorage.getItem('vesti_story') && S.turn===0) startStory(); return; }
+  if (op==='msub'){ msub = (msub===key ? '' : (key==='options'||key==='ency'||key==='succes'||key==='credits') ? key : ''); return renderMenu(); }
+  if (op==='mquit'){ window.close(); toast('Ferme simplement l\'onglet pour quitter.'); return; }
   if (op==='mstory'){ mview='closed'; renderMenu(); return startStory(); }
   if (op==='mtuto'){ mview='closed'; localStorage.setItem('vesti_seen','1'); localStorage.setItem('vesti_story','1'); renderMenu(); playing=false; logAll=[]; absorb(await api('/api/new', {seed: Math.floor(Math.random()*100000), saga:true})); orders=fresh(); sel=null; ptab='situ'; ctab='map'; tuto=0; return render(); }
   if (op==='tnext'){ if (TSTEPS[tuto] && TSTEPS[tuto].last) localStorage.setItem('vesti_tuto_done','1'); tuto++; return coachRender(); }
