@@ -26,6 +26,8 @@ import specs as S  # noqa: E402
 HERE = Path(__file__).resolve().parent
 for _k in ("PYTORCH_ALLOC_CONF", "PYTORCH_HIP_ALLOC_CONF"):   # moins de fragmentation de la mémoire vidéo
     os.environ.setdefault(_k, "expandable_segments:True")
+if os.environ.get("ASSETLAB_ATTN", "1") != "0":   # attention optimisée sur AMD (AOTriton, expérimental) ; ASSETLAB_ATTN=0 pour désactiver
+    os.environ.setdefault("TORCH_ROCM_AOTRITON_ENABLE_EXPERIMENTAL", "1")
 OUT = HERE / "out"
 STATE = HERE / "state.json"
 CFG_FILE = HERE / "config.json"
@@ -176,8 +178,10 @@ def worker(sid: str, prompt: str, seed: int | None, count: int) -> None:
         base = seed if seed is not None else random.randrange(1 << 30)
         for i in range(count):
             s = base + i
-            log(f"image {i + 1}/{count} (seed {s}, {gw}x{gh})")
+            log(f"image {i + 1}/{count} (seed {s}, {gw}x{gh}, {steps} pas)")
+            t0 = time.time()
             im = BE["obj"].generate(full, cfg["negative"], gw, gh, s, steps, guid)
+            log(f"image {i + 1} faite en {time.time() - t0:.0f} s")
             name = f"{sid.replace('/', '__')[:-4]}__{int(time.time())}_{s}.png"
             im.save(d / name)
             JOB["files"].append({"name": name, "seed": s})
