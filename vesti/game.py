@@ -29,6 +29,9 @@ ZONE_WEIGHTS = [{"confins": 1.0, "couronne": 0.06, "coeur": 0.0}, {"confins": 1.
                 {"confins": 0.8, "couronne": 1.0, "coeur": 0.25}, {"confins": 0.6, "couronne": 1.0, "coeur": 0.7}]
 FLEET_POWER = 1.3      # les flottes mobiles frappent plus fort que les vaisseaux orbitaux
 SYN_DEF = 2.2
+PURGE_COST = 0.8        # fraction d'une manche de production immobilisée par l'arme antimatière
+LIBERATE_TURNS = 2     # manches de préparation avant qu'une libération puisse aboutir
+LIBERATE_SHIPS = 0.12  # vaisseaux perdus (proportion de la force de la ruche) pour libérer un monde
 BASE_RAID_EVERY = 5
 BASE_RAID_POWER = 0.25
 SYN_EXP = 2.0
@@ -87,6 +90,7 @@ class Game:
         self._deployed: dict[str, int] = {}
         # --- suivi pour raconter la partie
         self.battles: list[dict] = []
+        self.industry_debt = 0.0           # production immobilisée (arme antimatière)
         self.asked: set[str] = set()      # mondes tombés déjà soumis au joueur
         self.stats = {k: 0 for k in ("repelled", "close", "breach", "fallen", "liberated", "mothers_repelled",
                                      "mothers_total", "ships_built", "ships_lost", "janus_built", "janus_lost",
@@ -372,6 +376,14 @@ class Game:
         return [h for h in self.hives.values()
                 if h.held is None and h.target == system and h.arrival_turn > self.turn]
 
+    def purge_cost(self) -> tuple[float, int]:
+        """Coût d'une destruction : de la production, pas de vaisseaux. Renvoie (points, équivalent en vaisseaux)."""
+        pts = PURGE_COST * self.budget
+        return pts, int(pts / self.cost_ship)
+
+    def liberate_ship_cost(self, hive: Hive | None) -> int:
+        return max(5, int(LIBERATE_SHIPS * (self.estimate(hive) if hive else 0)))
+
     def new_dilemmas(self) -> list[str]:
         return [n for n in self.pending_dilemmas() if n not in self.asked]
 
@@ -559,6 +571,8 @@ class Game:
     def _purge(self, name: str) -> None:
         s = self.systems[name]
         hive = self.hives.get(s.pending_hive)
+        if self.saga:
+            self.industry_debt += self.purge_cost()[0]
         saved = s.pop * self.mods["purge_saved"]
         self.hidden_survivors += s.pop - saved
         self.purges += 1
@@ -577,7 +591,8 @@ class Game:
             self.hives.pop(hive.id, None)
 
     def _apply_actions(self, t: Turn) -> None:
-        budget = self.budget
+        budget = max(0.0, self.budget - self.industry_debt)
+        self.industry_debt = max(0.0, self.industry_debt - self.budget)
 
         def pay(cost: float) -> bool:
             nonlocal budget
@@ -780,6 +795,19 @@ class Game:
         res["sent"] = sent
         return res
 
+    def _drain_ships(self, origin: System, n: int) -> None:
+        """Le prix d'une libération : des vaisseaux perdus, pris autour du monde libéré en commençant par les plus proches."""
+        for name in sorted((x for x, v in self.systems.items() if v.status in ("ok", "contaminated")),
+                           key=lambda x: self.distance(origin.name, x)):
+            if n <= 0:
+                break
+            v = self.systems[name]
+            have = v.ships + self.stationed(name)
+            take = min(n, have)
+            if take:
+                self._lose_ships(v, math.ceil(take / max(self.mods["ship_loss"], 0.05)))
+                n -= take
+
     def _lose_ships(self, s: System, n: int) -> None:
         """Pertes réparties entre les vaisseaux orbitaux et les flottes stationnées."""
         fl = [f for f in self.fleets.values() if f.at == s.name]
@@ -801,6 +829,8 @@ class Game:
         if not n:
             return False
         mult = HYBRID_MULT if self.hybrids else 1.0
+        if self.saga and hive.held_turns < LIBERATE_TURNS:
+            return False                                           # les Janus se préparent : ça prend du temps
         if JANUS_POWER * self.mods["janus_power"] * n * mult >= 0.6 * hive.strength * hive.intercepted * self.mods["liberate"]:
             self.log.append(f"{s.name} est libérée : les Janus détruisent la ruche. Les survivants vivent.")
             s.status, s.status_age, s.pending_hive = "contaminated", 0, None
@@ -809,6 +839,8 @@ class Game:
             self.janus_ready = max(0, self.janus_ready - lost_l)
             self.stats["janus_lost"] += lost_l
             self.stats["liberated"] += 1
+            if self.saga:
+                self._drain_ships(s, self.liberate_ship_cost(hive))
             self.battles.append({"type": "liberation", "system": s.name, "outcome": "libérée", "janus": n,
                                  "janus_lost": lost_l, "mother": False})
             self.chron("liberation", f"{s.name} libérée par les Janus.")

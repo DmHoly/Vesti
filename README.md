@@ -26,8 +26,10 @@ Les ruches arrivent en **vagues annoncées** : un panneau prévient de la procha
 
 Quand le blocus d'un système s'effondre, il reste des survivants. Les Zhol ne détruisent pas le monde : ils s'en servent comme **base** et un raid en part toutes les quelques manches vers ses voisins. Tu choisis :
 
-- **Tenir** : tes Janus tentent de libérer le monde. Tant qu'ils n'y arrivent pas, la base continue de lancer des raids.
-- **Détruire** la planète à l'antimatière : plus de base, mais les survivants meurent. Personne n'en parlera. Tu peux le décider à tout moment depuis la fiche du monde.
+- **Libérer** : des Janus préparent l'assaut (2 manches au moins) puis détruisent la ruche. Ça coûte du **temps**, des **Janus** et des **vaisseaux** perdus. En attendant, la base continue ses raids.
+- **Détruire** à l'antimatière : **aucun vaisseau**, mais une part de ta **production** est immobilisée (environ 0,8 manche de production, soit autant de vaisseaux non construits), et le monde est perdu avec ses survivants et son bonus. Tu peux le décider à tout moment depuis la fiche du monde.
+
+Le dilemme : dépenser des vaisseaux pour sauver un monde, ou de l'industrie pour le sacrifier.
 
 ## La bulle
 

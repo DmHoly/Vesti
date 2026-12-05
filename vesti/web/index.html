@@ -288,7 +288,7 @@ function render(){
   $('chartwrap').style.display = ctab==='charts' ? 'grid' : 'none';
   document.documentElement.style.setProperty('--ht', playing ? Math.max(0.25, SPEEDS[speed].delay/1000*0.9)+'s' : '1.1s');
   $('eraline').innerHTML = S.saga ? `<b>${S.era}</b>${esc(S.era_text)}<div id="sysinfo"></div>` : '';
-  const bn = $('banner'); if (S.pause && !playing){ bn.style.display='block'; bn.textContent = ({dilemme:'⏸ Un système est tombé : choisis : tenir ou détruire.', conseil:'⏸ Conseil de siècle : choisis ta stratégie.', 'âge':'⏸ Un nouvel âge commence : choisis ta posture.', 'événement':'⏸ Un événement demande ta décision.', vague:'⏸ Une vague est annoncée. Ajuste ta doctrine si besoin, puis relance le temps.', fin:''})[S.pause] ?? '⏸ ' + S.pause; } else bn.style.display='none';
+  const bn = $('banner'); if (S.pause && !playing){ bn.style.display='block'; bn.textContent = ({dilemme:'⏸ Un système est tombé : libérer ou détruire ?', conseil:'⏸ Conseil de siècle : choisis ta stratégie.', 'âge':'⏸ Un nouvel âge commence : choisis ta posture.', 'événement':'⏸ Un événement demande ta décision.', vague:'⏸ Une vague est annoncée. Ajuste ta doctrine si besoin, puis relance le temps.', fin:''})[S.pause] ?? '⏸ ' + S.pause; } else bn.style.display='none';
   renderMap(); renderTimeline(); ensureDefs(); renderBubble(); renderFleets(); renderSyn(); renderHud(); renderCouncil(); renderAge(); renderEvent();
   if (ctab==='tech') renderTech();
   if (ctab==='charts') renderCharts();
@@ -611,7 +611,7 @@ function worldHTML(){
   h += `<h2>Ce que ce monde apporte</h2><div class="card"><b style="color:var(--gold)">${esc(s.bonus_text||'—')}</b><div class="small">${bon}</div>
     <p class="small dim" style="margin:6px 0 0">Si ce monde tombe, l'humanité perd ce bonus en plus de ses habitants. Plus il est peuplé, plus son bonus pèse.</p></div>`;
   h += `<h2>Notice</h2><div class="card small dim" style="line-height:1.5">${esc(s.desc||'')} ${esc(zone)==='Confins'?'Situé aux confins, il est en première ligne.':esc(zone)==='Cœur'?'Au cœur de la bulle, il est loin du front et proche de tous.':'Entre le cœur et les confins, il voit passer les convois.'}</div>`;
-  if (s.status==='fallen') h += `<h2>Base zhol</h2><div class="card"><p class="small" style="margin:0 0 6px;color:#ff9ab0">Les Zhol ne détruisent pas ce monde : ils s'en servent. Toutes les quelques manches, un raid part d'ici vers les mondes voisins, et les survivants s'éteignent peu à peu.</p><p class="small dim" style="margin:0 0 8px">Deux issues : des Janus engagés par ta doctrine finissent par le libérer, ou tu le détruis à l'antimatière (les survivants meurent).</p><button class="danger" data-op="purge" data-key="${esc(s.name)}">Détruire ${esc(s.name)}</button></div>`;
+  if (s.status==='fallen') h += `<h2>Base zhol</h2><div class="card"><p class="small" style="margin:0 0 8px;color:#ff9ab0">Un raid part d'ici toutes les quelques manches. Elle tombe si tes Janus la libèrent ou si tu la détruis.</p><button class="danger" data-op="purge" data-key="${esc(s.name)}">Détruire (antimatière : 0 vaisseau, coûte de la production)</button></div>`;
   h += `<h2>Menaces</h2><div class="card small">` + (hv.length ? hv.map(x=>`${x.held?'<b style="color:var(--fall)">Assiégé</b>':`Attaque dans <b>${x.eta*S.constants.turn_years} ans</b>`} · ruche ≈${x.estimate} (${x.kind})`).join('<br>') : 'Aucune attaque connue.') +
     ((s.incoming&&s.incoming.length) ? `<br><span style="color:#9fe6da">Renforts en route : arrivée dans ${s.incoming.join(', ')} ans</span>` : '') + `</div>`;
   if (S.saga && alive(s)){
@@ -637,14 +637,12 @@ function renderDilemma(){
   const c = $('dilcard');
   if (!S.saga || !S.dilemmas.some(d=>d.new) || !(S.pause==='dilemme' || S.doctrine.dilemma==='ask') || playing || S.pending_council || S.pending_age || S.finished){ c.style.display='none'; return; }
   const arche = S.techs.find(t=>t.id==='soc_arche'&&t.status==='done');
-  c.innerHTML = `<div class="box"><h3 style="margin:0 0 4px;color:var(--fall)">Un blocus s'est effondré</h3><p class="dim small" style="margin:0">Il reste des survivants. La ruche ne détruira pas ce monde : elle s'en servira de <b>base</b> pour lancer de nouveaux raids. À toi de trancher.</p>` +
+  c.innerHTML = `<div class="box"><h3 style="margin:0 0 4px;color:var(--fall)">Un monde est tombé</h3><p class="dim small" style="margin:0">Les Zhol en font une base : elle lancera des raids tant qu'elle existe.</p>` +
     S.dilemmas.filter(d=>d.new).map(d=>{ const v = dpick[d.system] || 'hold';
-      return `<div class="sysc"><b>${esc(d.system)}</b> <span class="dim small">· ${d.pop} M de survivants · ruche ≈${d.estimate} (${esc(S.fog)})</span>
-      <p class="small dim" style="margin:6px 0">Pour la détruire : environ <b>${d.janus_needed} Janus</b> (tu en as ${S.janus_total}). Sans libération, le monde devient une base zhol : un raid en part toutes les quelques manches vers ses voisins, jusqu'à ce que tu le libères ou le détruises (tu pourras le faire plus tard depuis sa fiche).</p>
-      <div class="row"><button class="${v==='hold'?'sel':''}" data-op="dpick" data-key="${esc(d.system)}" data-v="hold">Tenir et libérer</button>
-      <button class="danger ${v==='purge'?'sel':''}" data-op="dpick" data-key="${esc(d.system)}" data-v="purge">Détruire la planète</button></div>
-      ${v==='purge'?`<p class="small dim" style="margin:4px 0 0">Plus de second front, mais les survivants meurent.${arche?' Les Arches en évacuent 30 % en secret.':' Personne n\'en parlera.'}</p>`:''}</div>`; }).join('') +
-    `<div class="row" style="justify-content:flex-end;margin-top:8px"><button class="big" style="flex:0 0 auto" data-op="dvalid">Valider et poursuivre</button></div></div>`;
+      return `<div class="sysc"><b>${esc(d.system)}</b> <span class="dim small">· ${d.pop} M de survivants</span>
+      <div class="row" style="align-items:stretch;gap:8px;margin-top:8px"><button class="${v==='hold'?'sel':''}" style="flex:1;text-align:left" data-op="dpick" data-key="${esc(d.system)}" data-v="hold"><b>Libérer</b><br><span class="small dim">⏱ 2 manches<br>◆ ≈${d.janus_needed} Janus<br>▲ ≈${d.lib_ships} vaisseaux perdus</span></button>
+      <button class="danger ${v==='purge'?'sel':''}" style="flex:1;text-align:left" data-op="dpick" data-key="${esc(d.system)}" data-v="purge"><b>Détruire</b><br><span class="small dim">☄ Antimatière : 0 vaisseau<br>⚙ −${d.purge_cost} de production (≈${d.purge_ships} vaisseaux)<br>✖ survivants et bonus perdus</span></button></div></div>`; }).join('') +
+    `<div class="row" style="justify-content:flex-end;margin-top:10px"><button class="big" style="flex:0 0 auto" data-op="dvalid">Valider</button></div></div>`;
   c.style.display = 'flex';
 }
 
@@ -1032,7 +1030,7 @@ document.addEventListener('click', async e=>{
   if (op==='play'){ if (S.pending_council || S.pending_age) return; resumeAfter = false; playing = !playing; render(); if (playing){ S.pause=null; playLoop(); } return; }
   if (op==='speed'){ speed = +key; return render(); }
   if (op==='gosys'){ sel = key; ptab = 'world'; return render(); }
-  if (op==='purge'){ if (!confirm('Détruire '+key+' à l\'antimatière ? Les survivants meurent.')) return; absorb(Object.assign(await api('/api/purge', {system:key}), {batch:[]})); toast(key+' détruite'); return render(); }
+  if (op==='purge'){ if (!confirm('Détruire '+key+' ? Coût : de la production, aucun vaisseau. Survivants et bonus du monde perdus.')) return; absorb(Object.assign(await api('/api/purge', {system:key}), {batch:[]})); toast(key+' détruite'); return render(); }
   if (op==='assets'){ useAssets = !useAssets; localStorage.setItem('vesti_assets', useAssets?'1':'0'); return render(); }
   if (op==='sound'){ sound = !sound; localStorage.setItem('vesti_sound', sound?'1':'0'); $('sndbtn').textContent = sound?'🔊':'🔇'; if (sound) audio(); if (mview!=='closed') renderMenu(); return; }
   if (op==='agepick'){ playing=false; absorb(Object.assign(await api('/api/posture', {id:key}), {batch:[]})); toast('Posture : '+S.catalog.postures[key].name); render(); return resumePlay(); }

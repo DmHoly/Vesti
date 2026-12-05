@@ -196,7 +196,7 @@ def state(g: Game, doctrine: Doctrine | None = None, pause: str | None = None, b
         s = g.systems[name]
         h = g.hives.get(s.pending_hive)
         est = g.estimate(h) if h else 0
-        dilemmas.append({"system": name, "new": name not in g.asked, "pop": round(s.pop), "hive_id": s.pending_hive, "estimate": round(est),
+        dilemmas.append({"system": name, "new": name not in g.asked, "pop": round(s.pop), "purge_cost": round(g.purge_cost()[0]), "purge_ships": g.purge_cost()[1], "lib_ships": g.liberate_ship_cost(h), "hive_id": s.pending_hive, "estimate": round(est),
                          "janus_needed": g.janus_needed(est)})
     out = {
         "seed": g.seed, "saga": g.saga, "turn": g.turn, "year": g.year, "finished": g.finished,
