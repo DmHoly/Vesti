@@ -28,7 +28,7 @@ SPAWN_R_AL = 68.0
 ZONE_WEIGHTS = [{"confins": 1.0, "couronne": 0.06, "coeur": 0.0}, {"confins": 1.0, "couronne": 0.4, "coeur": 0.02},
                 {"confins": 0.8, "couronne": 1.0, "coeur": 0.25}, {"confins": 0.6, "couronne": 1.0, "coeur": 0.7}]
 FLEET_POWER = 1.3      # les flottes mobiles frappent plus fort que les vaisseaux orbitaux
-SYN_DEF = 1.0
+SYN_DEF = 2.2
 SAGA_A, SAGA_B, SAGA_P = 40.0, 40.0, 1.15
 
 

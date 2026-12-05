@@ -325,7 +325,7 @@ function renderMap(){
 
 const AIMG = (path, x, y, w, h, extra='') => `<image href="/assets/${path}" x="${x}" y="${y}" width="${w}" height="${h}" ${extra}/>`;
 function miniPlanet(s, x, y, r, col, fill){
-  const ring = `<circle class="body" cx="${x}" cy="${y}" r="${r+2}" fill="none" stroke="${col}" stroke-width="2.5"/>`;
+  const ring = `<circle class="body" cx="${x}" cy="${y}" r="${r+(S.systems.length>40?1:2)}" fill="none" stroke="${col}" stroke-width="${S.systems.length>40?1:2.5}" stroke-opacity=".8"/>`;
   if (!s.kind) return `<circle class="body" cx="${x}" cy="${y}" r="${r}" fill="#0a0c16" stroke="${col}" stroke-width="5" opacity="${0.45+0.55*fill}"/>`;
   const op = 0.5+0.5*fill;
   if (useAssets) return `<g opacity="${op}">${AIMG('planets/mini_'+s.kind+'.png', x-r, y-r, 2*r, 2*r)}</g>` + ring;

@@ -94,7 +94,7 @@ Les automatismes et les règles ne sont pas disponibles au départ : ce sont des
 
 ![La fiche d'un monde](docs/monde.png)
 
-On ne peut pas tout débloquer : les choix de recherche et de budget décident de la partie. Un joueur automatique qui choisit au hasard sauve en moyenne environ 53 % de la population ; un joueur qui connaît les besoins de chaque âge en sauve environ 65 % (mesuré sur 12 parties). Avec 100 mondes la partie est plus indulgente et l'écart entre les deux s'est réduit : l'équilibrage est à refaire (`python -m vesti saga --bot informed`).
+On ne peut pas tout débloquer : les choix de recherche et de budget décident de la partie. Un joueur automatique qui choisit au hasard sauve en moyenne environ 61 % de la population ; un joueur qui connaît les besoins de chaque âge en sauve environ 77 % et obtient la victoire totale dans une partie sur trois (mesuré sur 12 parties) (`python -m vesti saga --bot informed`).
 
 ## Lancer
 
