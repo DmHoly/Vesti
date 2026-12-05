@@ -68,4 +68,7 @@ def kind_for(name: str, seed: int) -> str:
 
 def bonus_scale(pop0: float) -> float:
     """Les petits mondes pèsent moins dans l'économie commune."""
-    return 0.6 + 0.4 * min(1.0, pop0 / 600)
+    return 0.1 + 0.45 * min(1.0, pop0 / 600)
+
+
+BONUS_SCALE_MAX = 0.55

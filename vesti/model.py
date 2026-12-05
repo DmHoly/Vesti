@@ -129,7 +129,7 @@ class Turn:
 
 # --------------------------------------------------------------- mode saga (1000 ans)
 SAGA_TURNS = 200
-MAX_SYSTEMS = 34
+MAX_SYSTEMS = 140
 ERAS = [(0, "L'Éveil"), (150, "La Convergence"), (400, "L'Assaut"), (700, "Le Fléau")]
 ERA_TEXT = {
     "L'Éveil": "Les premières ruches se réveillent. L'humanité apprend à les voir.",

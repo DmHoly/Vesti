@@ -37,7 +37,7 @@ La doctrine règle la part de production en flottes Relats et leur comportement 
 
 ## Les mondes
 
-La bulle compte 24 mondes au départ (5 au cœur, 8 en couronne, 11 aux confins) et la carte s'agrandit avec les colonies. Cliquer sur un monde ouvre sa fiche : une image, une courte notice, ce qu'il apporte à toute l'humanité, les attaques connues et l'envoi de renforts.
+La bulle compte 100 mondes au départ, répartis de façon inégale : 45 au cœur, 35 en couronne, 20 aux confins, avec des amas et des vides. La molette zoome, le glisser déplace la carte, le double clic recentre ; les noms n'apparaissent qu'en zoomant ou sur le monde sélectionné. Cliquer sur un monde ouvre sa fiche : une image, une courte notice, ce qu'il apporte à toute l'humanité, les attaques connues et l'envoi de renforts.
 
 Chaque monde a un type (monde d'archives, minier, océan, glacé, observatoire, forteresse…) et donne un **bonus** à tant qu'il tient : production, recherche, coût des vaisseaux ou des Janus, évacuations, interceptions. Perdre un monde fait donc perdre sa population **et** son bonus. Un indicateur au-dessus de chaque monde annonce la prochaine attaque connue en années (« ⚠ 15 ans »), ou « assiégé », et l'arrivée des renforts (« 🛡 20 ans »).
 
@@ -94,7 +94,7 @@ Les automatismes et les règles ne sont pas disponibles au départ : ce sont des
 
 ![La fiche d'un monde](docs/monde.png)
 
-On ne peut pas tout débloquer : les choix de recherche et de budget décident de la partie. Un joueur automatique qui choisit au hasard sauve en moyenne 41 % de la population sur 16 parties ; un joueur qui connaît les besoins de chaque âge en sauve 73 % et atteint parfois la victoire totale (`python -m vesti saga --bot informed`).
+On ne peut pas tout débloquer : les choix de recherche et de budget décident de la partie. Un joueur automatique qui choisit au hasard sauve en moyenne environ 53 % de la population ; un joueur qui connaît les besoins de chaque âge en sauve environ 65 % (mesuré sur 12 parties). Avec 100 mondes la partie est plus indulgente et l'écart entre les deux s'est réduit : l'équilibrage est à refaire (`python -m vesti saga --bot informed`).
 
 ## Lancer
 

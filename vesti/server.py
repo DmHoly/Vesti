@@ -12,7 +12,7 @@ from .bots import HeuristicBot
 from .doctrine import (ACTIONS, CONDITIONS, DEFAULT, DILEMMA_POLICIES, EVENT_STYLES, FORTIFY_MODES, MOBILE_MODES,
                        PRESETS, Doctrine, apply_posture, describe_rule, sanitize)
 from .model import BUBBLE_R_AL, CENTER, PX_PER_AL, ZONE_NAMES, ZONES, zone_of
-from .planets import TYPES, bonus_scale
+from .planets import BONUS_SCALE_MAX, TYPES, bonus_scale
 from .synergy import NEED_TEXT, POSTURES, TAG_COLORS, TAGS, age_index
 from .game import Game
 from .model import (COST_EVAC_PER_M, ERAS, ERA_TEXT, HYBRID_MULT, JANUS_POWER, RESEARCH_LEVELS, RESEARCH_NAMES,
@@ -143,7 +143,8 @@ def _system_json(g: Game, s) -> dict:
     if g.saga and s.kind:
         t = TYPES[s.kind]
         d.update({"kind": s.kind, "kind_name": t["name"], "desc": t["desc"], "bonus_text": t["bonus_text"],
-                  "colors": t["colors"], "bonus_active": round(g.planet_factor(s) * bonus_scale(s.pop0), 2),
+                  "colors": t["colors"], "bonus_active": round(g.planet_factor(s), 2),
+                  "bonus_weight": round(bonus_scale(s.pop0) / BONUS_SCALE_MAX, 2),
                   "stationed": g.stationed(s.name), "attack_in": g.attack_in(s.name)})
         inc = [max(0, (f.arrive - g.turn) * TURN_YEARS) for f in g.fleets.values() if f.at is None and f.dst == s.name]
         d["incoming"] = sorted(inc)

@@ -158,6 +158,7 @@ const STATUS_FR = {ok:'intact', contaminated:'contaminé', fallen:'tombé', dest
 const BR = {DEF:'#5aa0e8', JAN:'#e8c35a', SAV:'#b07ae8', SOC:'#58c48c'};
 const SPEEDS = [{l:'×1',turns:1,delay:650},{l:'×3',turns:1,delay:220},{l:'×10',turns:5,delay:380},{l:'×40',turns:20,delay:380}];
 let S=null, orders=fresh(), sel=null, ctab='map', ptab='doctrine', playing=false, speed=1, logAll=[], selTech=null, saveTimer=null;
+let ZM = 1, VB = [110,5,740,530];
 let useAssets = localStorage.getItem('vesti_assets')==='1';
 let sound=true, pendingFx=[], logMajor=false, tween={};
 const MAJOR = new Set(['mother','tombé','tech','era','milestone','wave','purge','liberation','event']);
@@ -258,6 +259,19 @@ function render(){
 }
 
 let FLEET_UNIT = 10, FLEET_MAX = 10;
+function setVB(){ ZM = 740/VB[2]; $('map').setAttribute('viewBox', VB.join(' ')); }
+(function(){
+  const m = $('map'); let drag = null, moved = false;
+  const pt = e => { const r = m.getBoundingClientRect(), k = Math.max(VB[2]/r.width, VB[3]/r.height); return [VB[0]+(e.clientX-r.left-(r.width-VB[2]/k)/2)*k, VB[1]+(e.clientY-r.top-(r.height-VB[3]/k)/2)*k, k]; };
+  m.addEventListener('wheel', e=>{ e.preventDefault(); const [px,py] = pt(e), f = e.deltaY<0 ? .8 : 1.25, w = Math.min(740, Math.max(110, VB[2]*f)), q = w/VB[2];
+    VB = [px-(px-VB[0])*q, py-(py-VB[1])*q, w, VB[3]*q]; if (w>=740) VB=[110,5,740,530]; setVB(); render(); }, {passive:false});
+  m.addEventListener('mousedown', e=>{ drag = {x:e.clientX, y:e.clientY, vb:VB.slice()}; moved = false; });
+  addEventListener('mousemove', e=>{ if (!drag) return; const dx = e.clientX-drag.x, dy = e.clientY-drag.y; if (Math.abs(dx)+Math.abs(dy)>4) moved = true; if (!moved || ZM<=1) return;
+    const k = Math.max(drag.vb[2]/m.clientWidth, drag.vb[3]/m.clientHeight); VB = [drag.vb[0]-dx*k, drag.vb[1]-dy*k, drag.vb[2], drag.vb[3]]; $('map').setAttribute('viewBox', VB.join(' ')); });
+  addEventListener('mouseup', ()=>{ if (drag && moved) setTimeout(()=>{ moved = false; }, 0); drag = null; });
+  m.addEventListener('click', e=>{ if (moved) e.stopImmediatePropagation(); }, true);
+  m.addEventListener('dblclick', ()=>{ VB=[110,5,740,530]; setVB(); render(); });
+})();
 function renderMap(){
   FLEET_MAX = Math.max(10, ...S.systems.map(s=>s.ships));
   const raw = FLEET_MAX/8; FLEET_UNIT = [1,2,5,10,20,50,100,200,500].find(v=>v>=raw) || 500;
@@ -266,19 +280,20 @@ function renderMap(){
   $('routes').innerHTML = S.hives.filter(h=>!h.held).map(h=>{const T=sys(h.target).pos;
     return `<line x1="${h.spawn[0]}" y1="${h.spawn[1]}" x2="${T[0]}" y2="${T[1]}" stroke="#5a1e32" stroke-width="1.5" stroke-dasharray="5 5"/>`}).join('');
   $('systems').innerHTML = S.systems.map(s=>{
-    const [x,y]=s.pos, r = 9+9*Math.sqrt(s.pop0/900), fill = Math.max(0.15, s.pop/s.pop0), col=COL[s.status], dead = s.status==='destroyed';
+    const [x,y]=s.pos, r = (S.systems.length>40?4.5:9)+(S.systems.length>40?4.5:9)*Math.sqrt(s.pop0/900), fill = Math.max(0.15, s.pop/s.pop0), col=COL[s.status], dead = s.status==='destroyed';
     let g = `<g class="sys" data-sys="${esc(s.name)}"><circle cx="${x}" cy="${y}" r="${r+14}" fill="transparent"/>`;
     if (dead) g += `<circle class="body" cx="${x}" cy="${y}" r="8" fill="none" stroke="${col}" stroke-width="2"/><path d="M${x-6} ${y-6}L${x+6} ${y+6}M${x+6} ${y-6}L${x-6} ${y+6}" stroke="${col}" stroke-width="2"/>`;
     else {
       g += miniPlanet(s, x, y, r, col, fill);
       const n = s.ships>0 ? Math.min(8, Math.max(1, Math.round(s.ships/FLEET_UNIT))) : 0;
-      for (let i=0;i<n;i++){ const a = -Math.PI/2 + 2*Math.PI*i/Math.max(n,1) + (n<8?Math.PI/n:0), rr = r+10, cx = x+rr*Math.cos(a), cy = y+rr*Math.sin(a), d = a*180/Math.PI+90, k = (s.ships<FLEET_UNIT?.7:1)*.5;
+      for (let i=0;i<n;i++){ const a = -Math.PI/2 + 2*Math.PI*i/Math.max(n,1) + (n<8?Math.PI/n:0), rr = r+(S.systems.length>40?6:10), cx = x+rr*Math.cos(a), cy = y+rr*Math.sin(a), d = a*180/Math.PI+90, k = (s.ships<FLEET_UNIT?.7:1)*.5;
         g += `<polygon class="fleet" points="0,-6 4.5,5 0,2.5 -4.5,5" transform="translate(${cx.toFixed(1)} ${cy.toFixed(1)}) rotate(${d.toFixed(0)}) scale(${k})" fill="#cfe3ff" stroke="#5aa0e8" stroke-width="1"/>`; }
     }
     const add = orders.fortify[s.name]||0, dep = orders.deploy[s.name]||0;
     const focus = sel===s.name || (s.attack_in!=null && s.attack_in<=40);
-    g += `<text x="${x}" y="${y+r+18}" text-anchor="middle" fill="#c5cae3" font-size="${focus?12:11}">${esc(s.name)}</text>`;
-    if (focus) g += `<text x="${x}" y="${y+r+30}" text-anchor="middle" fill="#8a92b5" font-size="10">${dead?'détruit':`${s.pop} M · ${s.ships} vx`}</text>`;
+    const big = S.systems.length>40, showName = !big || focus || ZM>=2.2, bw = big ? Math.max(14, 2*r+4) : 40, o1 = big?4:22, o2 = focus?34:22;
+    if (showName) g += `<text x="${x}" y="${y+r+(big?13:18)}" text-anchor="middle" fill="#c5cae3" font-size="${(focus?12:11)/(big?Math.sqrt(ZM):1)}">${esc(s.name)}</text>`;
+    if (focus) g += `<text x="${x}" y="${y+r+(big?25:30)}" text-anchor="middle" fill="#8a92b5" font-size="10">${dead?'détruit':`${s.pop} M · ${s.ships} vx`}</text>`;
     if (S.saga && !dead){
       const pills = [];
       if (s.attack_in!=null) pills.push(s.attack_in===0 ? ['assiégé','#7a1830','#ffb0c0'] : [`⚠ ${s.attack_in} ans`, s.attack_in<=15?'#8a1c34':'#4a1c2c', '#ffb0c0']);
@@ -286,8 +301,9 @@ function renderMap(){
       pills.forEach(([t,bg,fg],i)=>{ const w = 7*t.length+8, py = y-r-20-i*16; g += `<rect x="${x-w/2}" y="${py}" width="${w}" height="14" rx="7" fill="${bg}" stroke="${fg}" stroke-opacity=".4"/><text x="${x}" y="${py+10.5}" text-anchor="middle" fill="${fg}" font-size="10" font-weight="700">${t}</text>`; });
     }
     if (!dead){ const pf = Math.max(0, Math.min(1, s.pop/s.pop0)), sf = Math.min(1, s.ships/Math.max(1, FLEET_MAX)), pc = pf>.6?'#58c48c':pf>.3?'#f0aa3c':'#e14646';
-      g += `<rect x="${x-20}" y="${y+r+(focus?34:22)}" width="40" height="5" rx="2.5" fill="#1a1f3f"/><rect x="${x-20}" y="${y+r+(focus?34:22)}" width="${40*pf}" height="5" rx="2.5" fill="${pc}"/>
-            <rect x="${x-20}" y="${y+r+(focus?41:29)}" width="40" height="3" rx="1.5" fill="#1a1f3f"/><rect x="${x-20}" y="${y+r+(focus?41:29)}" width="${40*sf}" height="3" rx="1.5" fill="#5aa0e8"/>`; }
+      const by = y+r+(big?(showName?(focus?31:16):4):(focus?34:22));
+      g += `<rect x="${x-bw/2}" y="${by}" width="${bw}" height="${big?3:5}" rx="1.5" fill="#1a1f3f"/><rect x="${x-bw/2}" y="${by}" width="${bw*pf}" height="${big?3:5}" rx="1.5" fill="${pc}"/>
+            <rect x="${x-bw/2}" y="${by+(big?4:7)}" width="${bw}" height="2" rx="1" fill="#1a1f3f"/><rect x="${x-bw/2}" y="${by+(big?4:7)}" width="${bw*sf}" height="2" rx="1" fill="#5aa0e8"/>`; }
     if (add) g += `<text x="${x}" y="${y+4}" text-anchor="middle" fill="#58c48c" font-size="13" font-weight="700">+${add}</text>`;
     if (dep) g += `<text x="${x}" y="${y-r-14}" text-anchor="middle" fill="#e8c35a" font-size="13" font-weight="700">◆ ${dep}</text>`;
     if (sel===s.name) g += `<circle cx="${x}" cy="${y}" r="${r+17}" fill="none" stroke="#e8c35a" stroke-width="2" stroke-dasharray="4 4"/>`;
@@ -346,7 +362,7 @@ function renderBubble(){
 function renderFleets(){
   const L = $('fleets'), seen = new Set(); let stat = '';
   for (const f of S.fleets){
-    if (f.at){ const s = sys(f.at); if (!s) continue; const [x,y] = s.pos, r = 9+9*Math.sqrt(s.pop0/900), a = -0.6, rr = r+30, fx = x+rr*Math.cos(a), fy = y+rr*Math.sin(a);
+    if (f.at){ const s = sys(f.at); if (!s) continue; const [x,y] = s.pos, r = (S.systems.length>40?4.5:9)+(S.systems.length>40?4.5:9)*Math.sqrt(s.pop0/900), a = -0.6, rr = r+30, fx = x+rr*Math.cos(a), fy = y+rr*Math.sin(a);
       stat += `<g>${useAssets?AIMG('map/ship_relat_fleet.png', fx-7, fy-7, 14, 14):`<polygon points="0,-7 8,6 0,2.5 -8,6" transform="translate(${fx.toFixed(1)} ${fy.toFixed(1)}) scale(.6)" fill="#5fd0c0" stroke="#0a0c16" stroke-width="1.5"/>`}<text x="${(fx+8).toFixed(1)}" y="${(fy+3.5).toFixed(1)}" fill="#5fd0c0" font-size="10" font-weight="700">${f.ships}</text></g>`; continue; }
     const a = sys(f.src), b = sys(f.dst); if (!a||!b) continue;
     stat += `<line x1="${a.pos[0]}" y1="${a.pos[1]}" x2="${b.pos[0]}" y2="${b.pos[1]}" stroke="#5fd0c0" stroke-opacity=".5" stroke-dasharray="2 6" stroke-width="1.5"/>`;
@@ -438,7 +454,7 @@ function worldHTML(){
 
 function renderSysInfo(){
   const el = $('sysinfo'); if (!el) return; const s = sel && sys(sel);
-  if (!s){ el.innerHTML = 'Clique sur un monde pour le détailler.'; return; }
+  if (!s){ el.innerHTML = 'Clique sur un monde pour le détailler · molette : zoom · glisser : déplacer · double clic : recentrer'; return; }
   const h = S.hives.filter(x=>x.target===s.name);
   el.innerHTML = `<b style="color:${COL[s.status]}">${esc(s.name)}</b> · ${STATUS_FR[s.status]} · ${s.pop} M sur ${s.pop0} M · ${s.ships} vaisseaux` + (h.length ? `<br>Ruches visées : ${h.map(x=>`≈${x.estimate}${x.held?' (sur place)':` dans ${x.eta} m.`}`).join(', ')}` : '');
 }

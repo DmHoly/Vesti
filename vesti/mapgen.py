@@ -40,7 +40,9 @@ def _connect(pos: dict[str, tuple[float, float]], k: int = 2) -> list[tuple[str,
 
 
 ZONE_COUNTS = (("coeur", 3, (3.0, 14.0), 1.2), ("couronne", 4, (20.0, 31.0), 1.0), ("confins", 5, (36.0, 47.0), 0.85))
-ZONE_COUNTS_BIG = (("coeur", 5, (3.0, 14.0), 1.2), ("couronne", 8, (19.0, 31.0), 1.0), ("confins", 11, (35.0, 47.5), 0.85))
+# (zone, nombre, (rayon min, rayon max) en AL, multiplicateur de population, distance minimale en AL, concentration vers le centre)
+ZONE_COUNTS_BIG = (("coeur", 45, (2.0, 16.5), 1.2, 3.4, 0.75), ("couronne", 35, (18.0, 32.5), 1.0, 4.6, 1.0),
+                   ("confins", 20, (35.0, 48.0), 0.85, 6.0, 1.0))
 
 
 def _polar(r_al: float, ang: float) -> tuple[float, float]:
@@ -49,7 +51,8 @@ def _polar(r_al: float, ang: float) -> tuple[float, float]:
 
 def generate_world(rng: random.Random, big: bool = False):
     """Mondes de l'univers de Kelora répartis en bulle : cœur, couronne, confins.
-    En grand format, une douzaine de mondes plus modestes complètent les mondes canoniques."""
+    En grand format, une centaine de mondes : très denses au cœur, de plus en plus clairsemés vers les confins,
+    avec des amas pour que la répartition ne soit pas uniforme."""
     zones = ZONE_COUNTS_BIG if big else ZONE_COUNTS
     names = list(SYSTEMS)
     extra = {}
@@ -57,29 +60,39 @@ def generate_world(rng: random.Random, big: bool = False):
         for _ in range(sum(z[1] for z in zones) - len(names)):
             n = colony_name(rng, set(names))
             names.append(n)
-            extra[n] = rng.uniform(150, 330)
+            extra[n] = rng.uniform(25, 105)
     rng.shuffle(names)
     systems, pts, k = {}, [], 0
-    for zone, count, (r0, r1), pm in zones:
+    for z in zones:
+        zone, count, (r0, r1), pm = z[:4]
+        dmin, conc = (z[4], z[5]) if big else (12.5, 1.0)
+        clusters = [rng.uniform(0, 2 * math.pi) for _ in range(3)] if big else []
+        min_d = dmin * PX_PER_AL
         a0 = rng.uniform(0, 2 * math.pi)
         for i in range(count):
-            best, min_d = None, (9.0 if big else 12.5) * PX_PER_AL
-            for attempt in range(200):
-                ang = a0 + 2 * math.pi * i / count + rng.uniform(-0.35, 0.35)
-                p = _polar(rng.uniform(r0, r1), ang)
+            best = None
+            for attempt in range(300):
+                if big:
+                    ang = rng.gauss(rng.choice(clusters), 0.55) if rng.random() < 0.5 else rng.uniform(0, 2 * math.pi)
+                    r = math.sqrt(rng.uniform(r0 ** 2, r1 ** 2)) ** 1.0
+                    r = r0 + (r - r0) * (rng.random() ** (conc - 0.3) if conc < 1 else 1.0)
+                    p = _polar(r, ang)
+                else:
+                    ang = a0 + 2 * math.pi * i / count + rng.uniform(-0.35, 0.35)
+                    p = _polar(rng.uniform(r0, r1), ang)
                 if all(_dist(p, q) >= min_d for q in pts):
                     best = p
                     break
-                if attempt % 50 == 49:
-                    min_d *= 0.85
-            best = best or _polar(rng.uniform(r0, r1), a0 + 2 * math.pi * i / count)
+                if attempt % 60 == 59:
+                    min_d *= 0.88
+            best = best or _polar(rng.uniform(r0, r1), rng.uniform(0, 2 * math.pi))
             pts.append(best)
             name = names[k]
             k += 1
-            base = extra[name] if name in extra else SYSTEMS[name][2] * (0.8 if big else 1.0)
+            base = extra[name] if name in extra else SYSTEMS[name][2] * (0.55 if big else 1.0)
             pop = round(base * pm * rng.uniform(0.8, 1.2))
-            systems[name] = (round(best[0]), round(best[1]), pop, max(6, int(pop / 25 * rng.uniform(0.8, 1.2))))
-    edges = _connect({n: (v[0], v[1]) for n, v in systems.items()})
+            systems[name] = (round(best[0]), round(best[1]), pop, max(3 if big else 6, int(pop / 25 * rng.uniform(0.8, 1.2))))
+    edges = _connect({n: (v[0], v[1]) for n, v in systems.items()}, k=2)
     return systems, edges
 
 
@@ -97,12 +110,12 @@ def place_colony(rng: random.Random, pos: dict[str, tuple[float, float]], anchor
     ax, ay = pos[anchor]
     best, best_d = None, -1.0
     for _ in range(120):
-        a, r = rng.uniform(0, 2 * math.pi), rng.uniform(9, 20) * PX_PER_AL
+        a, r = rng.uniform(0, 2 * math.pi), rng.uniform(4, 12) * PX_PER_AL
         p = (ax + r * math.cos(a), ay + r * math.sin(a))
         if math.hypot(p[0] - CENTER[0], p[1] - CENTER[1]) > 47.5 * PX_PER_AL:
             continue
         d = min(_dist(p, q) for q in pos.values())
-        if d >= 9 * PX_PER_AL:
+        if d >= 3.5 * PX_PER_AL:
             best = p
             break
         if d > best_d:
