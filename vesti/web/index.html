@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Vesti</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--bg:#0a0c16;--panel:#11142a;--line:#262b4a;--text:#e1e4f0;--dim:#8a92b5;--ok:#58c48c;--cont:#f0aa3c;--fall:#e14646;--dead:#464650;--hive:#eb3c5a;--gold:#e8c35a;--cyan:#5ad0e8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 system-ui,"Segoe UI",sans-serif;height:100vh;display:grid;grid-template-rows:auto 1fr;overflow:hidden}
+header{display:flex;gap:28px;align-items:center;padding:10px 20px;border-bottom:1px solid var(--line);background:var(--panel)}
+header h1{margin:0;font-size:20px;letter-spacing:.12em}
+.stat{display:flex;flex-direction:column}.stat b{font-size:17px}.stat span{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.06em}
+.grow{flex:1}
+main{display:grid;grid-template-columns:1fr 400px;min-height:0}
+#mapwrap{position:relative;min-height:0}
+svg{width:100%;height:100%;display:block}
+aside{background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+#panelbody{flex:1;overflow-y:auto;padding:14px 16px}
+#endbar{padding:12px 16px;border-top:1px solid var(--line);background:var(--panel)}
+#panelbody h2{font-size:12px;text-transform:uppercase;letter-spacing:.1em;color:var(--dim);margin:18px 0 8px;font-weight:600}
+#panelbody h2:first-child{margin-top:0}
+.card{background:#0d1026;border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:8px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0}
+.dim{color:var(--dim)}.small{font-size:12px}
+.stepper{display:flex;align-items:center;gap:6px}
+.stepper b{min-width:34px;text-align:center}
+button{background:#1a1f3f;color:var(--text);border:1px solid var(--line);border-radius:6px;padding:4px 10px;font:inherit;cursor:pointer}
+button:hover:not(:disabled){background:#252b57}
+button:disabled{opacity:.35;cursor:not-allowed}
+button.pm{width:28px;padding:2px 0}
+button.big{width:100%;padding:11px;font-size:15px;font-weight:600;background:#2a5d46;border-color:#3b8a68}
+button.big:hover:not(:disabled){background:#33735a}
+button.danger{background:#5a2330;border-color:#8a3346}
+button.sel{outline:2px solid var(--gold)}
+select{background:#1a1f3f;color:var(--text);border:1px solid var(--line);border-radius:6px;padding:3px 6px;font:inherit}
+.bar{height:8px;background:#1a1f3f;border-radius:4px;overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;background:var(--ok)}.bar.over i{background:var(--fall)}
+.tag{display:inline-block;border-radius:10px;padding:0 8px;font-size:11px;color:#06080f}
+.log p{margin:3px 0;font-size:13px}
+.sys{cursor:pointer}.sys:hover circle.body{filter:brightness(1.3)}
+.hive{transition:transform 1.1s ease-in-out}
+.pulse{animation:pulse 1.2s infinite}@keyframes pulse{50%{opacity:.35}}
+#modal{position:fixed;inset:0;background:rgba(5,6,12,.86);display:none;align-items:center;justify-content:center;z-index:10}
+#modal .box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:30px 36px;max-width:520px;text-align:center}
+#modal h2{margin:0 0 6px;font-size:26px;letter-spacing:.06em}
+#modal .btns{display:flex;gap:10px;justify-content:center;margin-top:18px}
+</style>
+</head>
+<body>
+<header>
+  <h1>VESTI</h1>
+  <div class="stat"><b id="h-year">-</b><span>Année</span></div>
+  <div class="stat"><b id="h-pop">-</b><span>Population sauvée</span></div>
+  <div class="stat"><b id="h-budget">-</b><span>Production</span></div>
+  <div class="stat"><b id="h-janus">-</b><span>Janus prêts</span></div>
+  <div class="stat"><b id="h-research">-</b><span>Ce que l'on croit des Zhol</span></div>
+  <div class="grow"></div>
+  <button data-op="newgame">Nouvelle partie</button>
+</header>
+<main>
+  <div id="mapwrap">
+    <svg id="map" viewBox="-50 -30 1060 600" preserveAspectRatio="xMidYMid meet">
+      <g id="edges"></g><g id="routes"></g><g id="systems"></g><g id="hives"></g>
+    </svg>
+  </div>
+  <aside><div id="panelbody"></div><div id="endbar"></div></aside>
+</main>
+<div id="modal"><div class="box" id="modalbox"></div></div>
+
+<script>
+const COL = {ok:'#58c48c', contaminated:'#f0aa3c', fallen:'#e14646', destroyed:'#464650'};
+const STATUS_FR = {ok:'intact', contaminated:'contaminé', fallen:'tombé', destroyed:'détruit'};
+let S = null, orders = fresh(), sel = null;
+
+function fresh(){ return {fortify:{}, janus:0, research:0, evacuate:[], deploy:{}, intercept:{}, decisions:{}}; }
+const sum = o => Object.values(o).reduce((a,b)=>a+b,0);
+const $ = id => document.getElementById(id);
+const sys = n => S.systems.find(s => s.name === n);
+
+async function api(path, body){
+  const r = await fetch(path, body === undefined ? {} : {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)});
+  return r.json();
+}
+
+function cost(){
+  const c = S.constants;
+  return sum(orders.fortify)*c.cost_ship + orders.janus*c.cost_janus + orders.research +
+         orders.evacuate.reduce((a,e)=>a+e.amount,0)*c.cost_evac;
+}
+const remaining = () => S.budget - cost();
+const janusFree = () => S.janus_next - sum(orders.deploy) - sum(orders.intercept);
+function alive(s){ return s.status==='ok' || s.status==='contaminated'; }
+
+/* ------------------------------------------------------------------ rendu */
+function render(){
+  const pct = Math.round(100*S.population/S.population0);
+  $('h-year').textContent = `${S.year} / ${S.constants.turn_years*S.constants.campaign_turns}`;
+  $('h-pop').textContent = pct + ' %';
+  $('h-pop').style.color = pct>50 ? 'var(--ok)' : pct>25 ? 'var(--cont)' : 'var(--fall)';
+  $('h-budget').textContent = S.budget.toFixed(0) + ' pts';
+  $('h-janus').textContent = S.janus_ready + (S.janus_next>S.janus_ready ? ` (+${S.janus_next-S.janus_ready})` : '');
+  $('h-research').textContent = S.research_names[S.research_level];
+  renderMap(); renderPanel(); renderModal();
+}
+
+function renderMap(){
+  $('edges').innerHTML = S.edges.map(([a,b])=>{const A=sys(a).pos,B=sys(b).pos;
+    return `<line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="#262b4a" stroke-width="2"/>`}).join('');
+  $('routes').innerHTML = S.hives.filter(h=>!h.held).map(h=>{const T=sys(h.target).pos;
+    return `<line x1="${h.spawn[0]}" y1="${h.spawn[1]}" x2="${T[0]}" y2="${T[1]}" stroke="#5a1e32" stroke-width="1.5" stroke-dasharray="5 5"/>`}).join('');
+  $('systems').innerHTML = S.systems.map(s=>{
+    const [x,y]=s.pos, r = 10+17*Math.sqrt(s.pop/900), col=COL[s.status];
+    const dead = s.status==='destroyed';
+    let g = `<g class="sys" data-sys="${s.name}">`;
+    g += `<circle cx="${x}" cy="${y}" r="${r+14}" fill="transparent"/>`;
+    if (dead) g += `<circle class="body" cx="${x}" cy="${y}" r="8" fill="none" stroke="${col}" stroke-width="2"/><path d="M${x-6} ${y-6}L${x+6} ${y+6}M${x+6} ${y-6}L${x-6} ${y+6}" stroke="${col}" stroke-width="2"/>`;
+    else {
+      g += `<circle class="body" cx="${x}" cy="${y}" r="${r}" fill="#0a0c16" stroke="${col}" stroke-width="5"/>`;
+      const n = Math.min(s.ships, 40);
+      for (let i=0;i<n;i++){const a=2*Math.PI*i/n; g += `<circle cx="${x+(r+8)*Math.cos(a)}" cy="${y+(r+8)*Math.sin(a)}" r="1.8" fill="#e1e4f0"/>`;}
+    }
+    const add = orders.fortify[s.name]||0, dep = orders.deploy[s.name]||0;
+    g += `<text x="${x}" y="${y+r+24}" text-anchor="middle" fill="#c5cae3" font-size="13">${s.name}</text>`;
+    g += `<text x="${x}" y="${y+r+38}" text-anchor="middle" fill="#8a92b5" font-size="11">${dead?'détruit':`${s.pop} M · ${s.ships} vx`}</text>`;
+    if (add) g += `<text x="${x}" y="${y+4}" text-anchor="middle" fill="#58c48c" font-size="13" font-weight="700">+${add}</text>`;
+    if (dep) g += `<text x="${x}" y="${y-r-14}" text-anchor="middle" fill="#e8c35a" font-size="13" font-weight="700">◆ ${dep}</text>`;
+    if (sel===s.name) g += `<circle cx="${x}" cy="${y}" r="${r+17}" fill="none" stroke="#e8c35a" stroke-width="2" stroke-dasharray="4 4"/>`;
+    return g + '</g>';
+  }).join('');
+  // ruches : éléments persistants pour que le déplacement soit animé
+  const layer = $('hives'), seen = new Set();
+  for (const h of S.hives){
+    seen.add('h'+h.id);
+    let el = $('h'+h.id);
+    if (!el){
+      el = document.createElementNS('http://www.w3.org/2000/svg','g'); el.id='h'+h.id; el.setAttribute('class','hive');
+      el.style.transform = `translate(${h.pos[0]}px,${h.pos[1]}px)`;
+      layer.appendChild(el);
+    }
+    el.innerHTML = `<polygon class="${h.held?'pulse':''}" points="0,-11 9,0 0,11 -9,0" fill="#eb3c5a" stroke="#0a0c16" stroke-width="2"/>` +
+      `<text y="${h.held?-30:-16}" text-anchor="middle" fill="#ff8aa0" font-size="11">≈${h.estimate}${h.held?'':` · ${h.eta} m.`}</text>`;
+    requestAnimationFrame(()=>{ el.style.transform = `translate(${h.pos[0]}px,${h.pos[1]}px)`; });
+  }
+  [...layer.children].forEach(el=>{ if(!seen.has(el.id)) el.remove(); });
+}
+
+function stepper(op, key, val, minusOk, plusOk, d=1, unit=''){
+  return `<span class="stepper"><button class="pm" data-op="${op}" data-key="${key}" data-d="${-d}" ${minusOk?'':'disabled'}>−</button><b>${val}${unit}</b><button class="pm" data-op="${op}" data-key="${key}" data-d="${d}" ${plusOk?'':'disabled'}>+</button></span>`;
+}
+
+function renderPanel(){
+  const c = S.constants, rem = remaining(), over = rem < -1e-6;
+  let h = '';
+  if (S.dilemmas.length){
+    h += '<h2>Décisions</h2>';
+    for (const d of S.dilemmas){
+      const dec = orders.decisions[d.system] || 'hold', dep = orders.deploy[d.system]||0;
+      h += `<div class="card"><b style="color:var(--fall)">${d.system} est tombé</b> <span class="dim small">· ${d.pop} M de survivants</span>
+        <p class="small dim" style="margin:6px 0">Une ruche (≈${d.estimate}, ${S.fog}) tient le système. Pour la détruire il faudrait environ <b>${d.janus_needed} Janus</b>. Sans libération, elle l'assimile dans 2 manches et repart vers un voisin.</p>
+        <div class="row"><button data-op="decide" data-key="${d.system}" data-v="hold" class="${dec==='hold'?'sel':''}">Tenir</button>
+        <button class="danger ${dec==='purge'?'sel':''}" data-op="decide" data-key="${d.system}" data-v="purge">Détruire la planète</button></div>
+        ${dec==='hold' ? `<div class="row small"><span>Janus envoyés</span>${stepper('deploy',d.system,dep,dep>0,janusFree()>0)}</div>` :
+        `<p class="small dim" style="margin:4px 0 0">Plus de second front, mais les survivants meurent. Personne n'en parlera.</p>`}</div>`;
+    }
+  }
+  h += `<h2>Ordres de la manche</h2><div class="card">
+    <div class="row"><span>Production dépensée</span><b style="color:${over?'var(--fall)':'inherit'}">${cost().toFixed(1)} / ${S.budget.toFixed(0)}</b></div>
+    <div class="bar ${over?'over':''}"><i style="width:${Math.min(100,100*cost()/Math.max(S.budget,1))}%"></i></div>
+    <div class="row"><span>Construire des Janus <span class="dim small">(${c.cost_janus} pts, prêts dans 3 manches)</span></span>${stepper('janus','',orders.janus,orders.janus>0,rem>=c.cost_janus)}</div>
+    <div class="row"><span>Recherche <span class="dim small">${S.research_next?`${S.research.toFixed(0)}/${S.research_next}`:'terminée'}</span></span>${stepper('research','',orders.research,orders.research>0,rem>=5&&S.research+orders.research<(S.research_next||1e9)+0,5)}</div>
+    <div class="row" style="margin-top:8px"><button data-op="advice">Conseil du bot</button><button data-op="reset">Tout effacer</button></div></div>`;
+  if (S.janus_queue.length) h += `<p class="small dim">En construction : ${S.janus_queue.map(q=>`${q.n} (dans ${q.in} m.)`).join(', ')}</p>`;
+
+  const fl = S.hives.filter(x=>!x.held);
+  h += `<h2>Ruches en approche · brouillard ${S.fog}</h2>`;
+  if (!fl.length) h += '<p class="small dim">Rien en approche.</p>';
+  for (const x of fl){
+    const n = orders.intercept[x.id]||0;
+    h += `<div class="card"><div class="row"><span><b>→ ${x.target}</b> <span class="dim small">dans ${x.eta} manche${x.eta>1?'s':''}</span></span><b style="color:#ff8aa0">≈ ${x.estimate}</b></div>
+      <div class="row small"><span class="dim">Intercepter (1 Janus perdu sur 3)</span>${stepper('intercept',x.id,n,n>0,janusFree()>0)}</div></div>`;
+  }
+
+  const s = sel && sys(sel);
+  h += '<h2>Système sélectionné</h2>';
+  if (!s) h += '<p class="small dim">Clique sur un système de la carte.</p>';
+  else {
+    const incoming = S.hives.filter(x=>x.target===s.name&&!x.held);
+    const power = s.ships + c.janus_power*(orders.deploy[s.name]||0) + (orders.fortify[s.name]||0);
+    h += `<div class="card"><div class="row"><b>${s.name}</b><span class="tag" style="background:${COL[s.status]}">${STATUS_FR[s.status]}</span></div>
+      <div class="row small"><span class="dim">Population</span><span>${s.pop} M / ${s.pop0} M</span></div>
+      <div class="row small"><span class="dim">Vaisseaux</span><span>${s.ships}${orders.fortify[s.name]?` <b style="color:var(--ok)">+${orders.fortify[s.name]}</b>`:''}</span></div>
+      <div class="row small"><span class="dim">Défense totale</span><span>${power.toFixed(0)}${incoming.length?` · menace ≈ ${incoming.reduce((a,x)=>a+x.estimate,0)}`:''}</span></div>`;
+    if (alive(s)){
+      h += `<div class="row"><span>Renforcer <span class="dim small">(1 pt/vaisseau)</span></span>${stepper('fortify',s.name,orders.fortify[s.name]||0,(orders.fortify[s.name]||0)>0,rem>=5,5)}</div>
+        <div class="row"><span>Déployer des Janus</span>${stepper('deploy',s.name,orders.deploy[s.name]||0,(orders.deploy[s.name]||0)>0,janusFree()>0)}</div>`;
+      const ev = orders.evacuate.find(e=>e.from===s.name);
+      const dests = S.systems.filter(t=>t.name!==s.name&&alive(t));
+      h += `<div class="row"><span>Évacuer vers</span><select data-op="evacdest" data-key="${s.name}"><option value="">—</option>${dests.map(t=>`<option ${ev&&ev.to===t.name?'selected':''}>${t.name}</option>`).join('')}</select></div>`;
+      if (ev){ const max = Math.floor(s.pop*0.15);
+        h += `<div class="row small"><span class="dim">Millions (max ${max})</span>${stepper('evac',s.name,ev.amount,ev.amount>0,ev.amount+10<=max&&rem>=10*c.cost_evac,10)}</div>`; }
+    }
+    h += '</div>';
+  }
+  h += '<h2>Journal</h2><div class="log">' + (S.events.length ? S.events.map(e=>`<p>${e}</p>`).join('') : '<p class="dim small">La campagne commence. 5 ans par manche.</p>') + '</div>';
+  const body = $('panelbody'), top = body.scrollTop;
+  body.innerHTML = h; body.scrollTop = top;
+  $('endbar').innerHTML = `<button class="big" data-op="end" ${over||S.finished?'disabled':''}>${over?'Budget dépassé':`Manche suivante (+${c.turn_years} ans)`}</button>`;
+}
+
+function renderModal(){
+  const m = $('modal');
+  if (!S.finished){ m.style.display='none'; return; }
+  const o = S.outcome, pct = Math.round(100*o.saved);
+  const txt = {'victoire':"L'humanité tient la fenêtre. Les ruches reculent.",
+    'victoire amère':"L'humanité tient, mais le prix a été lourd.", 'survie':"Il reste des survivants, dispersés et exsangues.",
+    'défaite':"Le blocus est tombé partout. Il ne reste presque rien."}[o.label];
+  $('modalbox').innerHTML = `<h2>${o.label.charAt(0).toUpperCase()+o.label.slice(1)}</h2><p>${txt}</p>
+    <p class="dim">${pct} % de la population sauvée · ${o.purges} planète${o.purges>1?'s':''} détruite${o.purges>1?'s':''}${o.purges?` (${Math.round(o.hidden_survivors)} M de survivants cachés)`:''}</p>
+    <div class="btns"><button data-op="restart">Rejouer la même graine</button><button class="big" style="width:auto" data-op="newgame">Nouvelle partie</button></div>`;
+  m.style.display = 'flex';
+}
+
+/* ------------------------------------------------------------ interactions */
+document.addEventListener('click', async e=>{
+  const sysEl = e.target.closest('.sys');
+  if (sysEl){ sel = sysEl.dataset.sys; return render(); }
+  const b = e.target.closest('[data-op]'); if (!b || b.tagName==='SELECT' || b.disabled) return;
+  const op = b.dataset.op, key = b.dataset.key, d = +b.dataset.d || 0;
+  const bump = (obj,k,v)=>{ const n = Math.max(0,(obj[k]||0)+v); if(n) obj[k]=n; else delete obj[k]; };
+  if (op==='fortify') bump(orders.fortify,key,d);
+  else if (op==='janus') orders.janus = Math.max(0, orders.janus+d);
+  else if (op==='research') orders.research = Math.max(0, orders.research+d);
+  else if (op==='deploy') bump(orders.deploy,key,d);
+  else if (op==='intercept') bump(orders.intercept,key,d);
+  else if (op==='evac'){ const ev = orders.evacuate.find(x=>x.from===key); if(ev) ev.amount = Math.max(0,ev.amount+d); }
+  else if (op==='decide'){ orders.decisions[key]=b.dataset.v; if (b.dataset.v==='purge') delete orders.deploy[key]; }
+  else if (op==='reset') orders = fresh();
+  else if (op==='advice'){ const a = await api('/api/advice'); orders = Object.assign(fresh(), a, {evacuate:[], intercept:{}}); }
+  else if (op==='end'){ S = await api('/api/turn', {...orders, evacuate:orders.evacuate.filter(x=>x.amount>0)}); orders = fresh(); }
+  else if (op==='newgame'){ S = await api('/api/new', {seed: Math.floor(Math.random()*100000)}); orders = fresh(); sel = null; }
+  else if (op==='restart'){ S = await api('/api/new', {seed: S.seed}); orders = fresh(); sel = null; }
+  render();
+});
+document.addEventListener('change', e=>{
+  const t = e.target; if (t.dataset.op!=='evacdest') return;
+  orders.evacuate = orders.evacuate.filter(x=>x.from!==t.dataset.key);
+  if (t.value) orders.evacuate.push({from:t.dataset.key, to:t.value, amount:10});
+  render();
+});
+
+(async()=>{ S = await api('/api/state'); const m = location.hash.match(/sel=([^&]+)/); if (m) sel = decodeURIComponent(m[1]); render(); })();
+</script>
+</body>
+</html>

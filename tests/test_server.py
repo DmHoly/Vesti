@@ -1,0 +1,100 @@
+import json
+import threading
+import urllib.error
+import urllib.request
+from http.server import ThreadingHTTPServer
+
+import pytest
+
+from vesti import Game
+from vesti.server import Session, make_handler, parse_orders, state
+
+
+@pytest.fixture
+def url():
+    session = Session(seed=7)
+    httpd = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(session))
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    yield f"http://127.0.0.1:{httpd.server_address[1]}"
+    httpd.shutdown()
+    httpd.server_close()
+
+
+def get(url, path):
+    with urllib.request.urlopen(url + path) as r:
+        return json.loads(r.read())
+
+
+def post(url, path, body):
+    req = urllib.request.Request(url + path, json.dumps(body).encode(), {"Content-Type": "application/json"})
+    with urllib.request.urlopen(req) as r:
+        return json.loads(r.read())
+
+
+def test_index_is_served(url):
+    with urllib.request.urlopen(url + "/") as r:
+        assert b"VESTI" in r.read()
+
+
+def test_state_hides_true_hive_strength():
+    g = Game(7)
+    for _ in range(6):
+        g.step(__import__("vesti").Turn())
+    s = state(g)
+    assert s["hives"], "il devrait y avoir une ruche en vol"
+    assert all("strength" not in h and "traits" not in h for h in s["hives"])
+    assert "estimate" in s["hives"][0]
+
+
+def test_play_turn_through_api(url):
+    s0 = get(url, "/api/state")
+    s1 = post(url, "/api/turn", {"fortify": {"Anselm": 10}})
+    assert s1["turn"] == s0["turn"] + 1
+    assert next(x for x in s1["systems"] if x["name"] == "Anselm")["ships"] >= 36 + 10 - 1
+
+
+def test_new_game_and_warmup(url):
+    s = post(url, "/api/new", {"seed": 3, "warmup": 5})
+    assert s["seed"] == 3 and s["turn"] == 5
+
+
+def test_advice_is_cached_per_turn(url):
+    assert get(url, "/api/advice") == get(url, "/api/advice")
+
+
+def test_bad_requests(url):
+    with pytest.raises(urllib.error.HTTPError) as e:
+        post(url, "/api/nope", {})
+    assert e.value.code == 404
+    req = urllib.request.Request(url + "/api/turn", b"pas du json", {"Content-Type": "application/json"})
+    with pytest.raises(urllib.error.HTTPError) as e:
+        urllib.request.urlopen(req)
+    assert e.value.code == 400
+
+
+def test_static_path_traversal_is_refused(url):
+    with pytest.raises(urllib.error.HTTPError) as e:
+        get(url, "/../game.py")
+    assert e.value.code == 404
+
+
+def test_parse_orders_sanitizes():
+    g = Game(0)
+    t = parse_orders(g, {"fortify": {"Anselm": -5, "Inconnu": 9, "Archive": "x"}, "janus": "abc", "research": -3,
+                         "evacuate": [{"from": "Anselm", "to": "Anselm", "amount": 5},
+                                      {"from": "Anselm", "to": "Archive", "amount": 12}],
+                         "decisions": {"Anselm": "n'importe quoi", "Archive": "purge"}})
+    assert t.fortify == {"Anselm": 0, "Archive": 0}
+    assert t.janus == 0 and t.research == 0
+    assert t.evacuate == [("Anselm", "Archive", 12.0)]
+    assert t.decisions == {"Archive": "purge"}
+
+
+def test_full_campaign_via_api(url):
+    s = get(url, "/api/state")
+    n = 0
+    while not s["finished"]:
+        s = post(url, "/api/turn", get(url, "/api/advice"))
+        n += 1
+    assert n == 40 and s["outcome"]["label"]
+    assert post(url, "/api/turn", {})["turn"] == 40   # ne bouge plus une fois finie

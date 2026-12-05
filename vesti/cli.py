@@ -25,9 +25,17 @@ def main(argv=None) -> None:
     b = sub.add_parser("bench", help="statistiques sur plusieurs campagnes")
     b.add_argument("--bot", choices=list(BOTS), default="heuristic")
     b.add_argument("--games", type=int, default=100)
+    v = sub.add_parser("serve", help="lance l'interface dans le navigateur")
+    v.add_argument("--port", type=int, default=8000)
+    v.add_argument("--seed", type=int, default=0)
+    v.add_argument("--warmup", type=int, default=0, help="manches jouées par le bot avant de commencer (démo)")
+    v.add_argument("--open", action="store_true", help="ouvre le navigateur")
     a = ap.parse_args(argv)
 
-    if a.cmd == "run":
+    if a.cmd == "serve":
+        from .server import serve
+        serve(a.port, a.seed, a.warmup, a.open)
+    elif a.cmd == "run":
         g = play(a.bot, a.seed)
         for snap in g.history:
             for e in snap["events"]:

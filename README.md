@@ -24,7 +24,20 @@ Quand le blocus d'un système s'effondre, il reste des survivants et il faut cho
 
 Les ruches apprennent au fil de la campagne : celles qui arrivent après des Janus engagés apprennent à les viser, et celles qui ont buté sur un blocus assimilent plus vite.
 
-## Lancer
+## Jouer
+
+```bash
+pip install -e .
+python -m vesti serve --open      # ouvre le jeu dans le navigateur
+```
+
+![L'interface de jeu](docs/interface.png)
+
+La carte montre l'état de chaque système, les ruches en approche (avec une estimation de leur force, d'autant plus fiable que la recherche avance) et les ordres que tu as donnés. À droite : les décisions urgentes, les ordres de la manche, les ruches, le système sélectionné et le journal. Le bouton **Conseil du bot** remplit les ordres avec ce que ferait le bot heuristique, ce qui aide pour apprendre. Le serveur n'écoute que sur `127.0.0.1`.
+
+Pour un défi reproductible, `python -m vesti serve --seed 7` rejoue la même campagne.
+
+## Bots et statistiques
 
 ```bash
 pip install -e '.[dev]'
@@ -37,6 +50,6 @@ Les bots disponibles sont `random` et `heuristic`. Sur 150 campagnes, le premier
 
 ## Où en est le projet
 
-C'est un prototype. Le moteur, les bots, les tests et le rendu GIF fonctionnent, mais il n'y a pas encore d'interface pour jouer soi-même. L'équilibrage est un premier jet. Les noms viennent de l'univers de Kelora, tous les chiffres sont inventés pour le jeu.
+C'est un prototype jouable. Le moteur, les bots, l'interface web, les tests et le rendu GIF fonctionnent. L'équilibrage est un premier jet, et l'interface dessine tout en vectoriel : les visuels de `assets/` ne sont pas encore branchés. Les noms viennent de l'univers de Kelora, tous les chiffres sont inventés pour le jeu.
 
-À venir : une interface web pour jouer, des ruches dont les stratégies évoluent d'une campagne à l'autre, et un bot plus malin.
+À venir : brancher les vrais visuels, des ruches dont les stratégies évoluent d'une campagne à l'autre, et un bot plus malin.
