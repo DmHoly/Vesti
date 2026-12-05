@@ -183,7 +183,7 @@ def state(g: Game, doctrine: Doctrine | None = None, pause: str | None = None, b
                   "production": round(g.budget, 1), "ships": sum(s.ships for s in g.systems.values()),
                   "mods": {k: round(v, 3) for k, v in g.mods.items() if k in ("production", "ship_power", "janus_power", "defense_mult")}},
         "power_series": [round(x) for x in g.power_series], "threat_series": [round(x) for x in g.threat_series],
-        "chronicle": g.chronicle[-80:],
+        "chronicle": g.chronicle[-80:], "metrics": g.metrics,
     }
     if g.finished:
         out["bilan"] = bilan(g, doctrine)

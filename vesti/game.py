@@ -89,6 +89,7 @@ class Game:
         self.waves: list[dict] = []
         self._wave_seen: set[int] = set()
         self._wave_focus: dict[int, str] = {}
+        self.metrics: list[dict] = []
         self.power_series: list[float] = []
         self.threat_series: list[float] = []
         self._schedule = self._make_saga_schedule() if saga else self._make_schedule(n_hives)
@@ -323,6 +324,7 @@ class Game:
         self.turn += 1
         self.log = list(self.notes)
         self.notes = []
+        st0, r0 = dict(self.stats), self.research
         self.battles = []
         if self.timed:
             self._recompute_mods()
@@ -341,6 +343,17 @@ class Game:
             self._milestones()
             self.power_series.append(self.total_defense())
             self.threat_series.append(self.threat_now())
+            st = self.stats
+            ships = sum(x.ships for x in self.systems.values() if x.status in ("ok", "contaminated"))
+            self.metrics.append({
+                "year": self.year, "pop": round(100 * self.population / max(self.population0, 1), 1),
+                "ships": ships, "janus": self.janus_ready,
+                "ships_built": st["ships_built"] - st0["ships_built"], "janus_built": st["janus_built"] - st0["janus_built"],
+                "ships_lost": st["ships_lost"] - st0["ships_lost"], "janus_lost": st["janus_lost"] - st0["janus_lost"],
+                "production": round(self.budget, 1), "research": round(self.research - r0, 1),
+                "defense": round(self.power_series[-1]), "threat": round(self.threat_series[-1]),
+                "techs": len(self.techs), "systems": sum(1 for x in self.systems.values() if x.status in ("ok", "contaminated")),
+                "battles": len([b for b in self.battles if b["type"] == "battle"])})
         if self.turn >= self.turns:
             self.finished = True
         self._snapshot(self.log)

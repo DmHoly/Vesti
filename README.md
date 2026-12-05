@@ -23,6 +23,10 @@ Quand le blocus d'un système s'effondre, il reste des survivants et il faut cho
 - **Tenir** : on tente de libérer le système avec des Janus. Sinon la ruche l'assimile et repart vers un voisin, avec un second front.
 - **Détruire** la planète à l'antimatière : plus de second front, mais les survivants meurent. Personne n'en parlera.
 
+## Tout passe par la doctrine
+
+Dans le mode saga il n'y a aucun ordre manuel : vaisseaux, Janus, recherche, interceptions et évacuations sont décidés par ta doctrine (budget, mode de répartition, garnison, automatismes, règles) et par tes choix (conseils, événements, systèmes tombés). L'onglet **Graphiques** trace, manche après manche, la population, la défense contre la menace, la production de vaisseaux et de pilotes Janus, la flotte disponible, les pertes, l'économie et les technologies. Les ordres manuels n'existent plus que dans le mode classique (`--classic`).
+
 ## Les conseils de siècle
 
 Tous les cent ans (et au tout début), le temps s'arrête. Tu choisis :
@@ -57,6 +61,8 @@ Les automatismes et les règles ne sont pas disponibles au départ : ce sont des
 24 technologies en quatre branches : **Défense**, **Janus et Relats**, **Savoir Zhol** et **Société et logistique**. Elles améliorent la production, le coût et la puissance des vaisseaux et des Janus, la précision des estimations sur les ruches (le brouillard se dissipe : *civilisation ? essaim ? virus ? intelligence ?*), la capacité d'évacuation, ou permettent d'évacuer en secret des survivants quand on détruit une planète. Une branche mène au programme d'hybridation, très puissant mais à l'alignement incertain. Les colonies se fondent toutes seules une fois les bonnes technologies acquises, et la carte grandit.
 
 ![L'arbre technologique](docs/technologies.png)
+
+![Les graphiques de la partie](docs/graphiques.png)
 
 On ne peut pas tout débloquer : les choix de recherche et de budget décident de la partie. Sur 16 campagnes (conseils pris au premier choix, donc sans aucun discernement), la doctrine « science d'abord » sauve en moyenne 50 % de la population, « équilibrée » 26 % et « défensive » 20 %.
 

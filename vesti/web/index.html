@@ -19,6 +19,15 @@ main{display:grid;grid-template-columns:1fr 420px;min-height:0}
 .tabs{display:flex;gap:4px;padding:8px 12px 0;border-bottom:1px solid var(--line);background:var(--panel2)}
 .tabs button{border:none;border-bottom:2px solid transparent;border-radius:0;background:none;padding:6px 14px;color:var(--dim)}
 .tabs button.on{color:var(--text);border-color:var(--gold)}
+#chartwrap{overflow:auto;padding:14px 16px;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-content:start}
+#chartwrap .ch{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+#chartwrap h5{margin:0 0 2px;font-size:13px;font-weight:600}#chartwrap .sub{font-size:11px;color:var(--dim);margin-bottom:2px}
+#chartwrap .lg{display:flex;gap:12px;font-size:11px;color:var(--dim);flex-wrap:wrap;margin-top:2px}#chartwrap .lg i{display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:4px;vertical-align:middle}
+#chartwrap svg{width:100%;height:auto;display:block}
+#dilcard{position:absolute;inset:0;background:rgba(5,6,12,.78);display:none;align-items:center;justify-content:center;z-index:4;overflow:auto}
+#dilcard .box{background:var(--panel);border:1px solid var(--fall);border-radius:12px;padding:18px 22px;max-width:620px;max-height:92%;overflow:auto}
+#dilcard .sysc{border-top:1px solid var(--line);padding:10px 0}
+#sysinfo{margin-top:8px;font-size:12px;color:var(--dim);max-width:420px}
 #mapwrap,#techwrap{position:relative;min-height:0;min-width:0}
 svg{width:100%;height:100%;display:block}
 #banner{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:#3a2a0a;border:1px solid var(--cont);color:#ffd98a;padding:6px 14px;border-radius:8px;display:none;z-index:3}
@@ -116,11 +125,12 @@ input[type=range]{width:150px;accent-color:var(--gold)}
   <div id="center">
     <div class="tabs" id="ctabs"></div>
     <div id="mapwrap">
-      <div id="eraline"></div><div id="banner"></div><div id="hud"></div><div id="eventcard"></div><div id="councilcard"></div>
+      <div id="eraline"></div><div id="banner"></div><div id="hud"></div><div id="eventcard"></div><div id="councilcard"></div><div id="dilcard"></div>
       <svg id="map" viewBox="-50 -30 1060 600" preserveAspectRatio="xMidYMid meet">
         <g id="edges"></g><g id="routes"></g><g id="systems"></g><g id="hives"></g><g id="fx"></g>
       </svg>
     </div>
+    <div id="chartwrap" style="display:none"></div>
     <div id="techwrap" style="display:none"><svg id="tech" viewBox="0 0 1300 640" preserveAspectRatio="xMidYMid meet"></svg><div id="detail"></div></div>
     <svg id="timeline" viewBox="0 0 1000 110" preserveAspectRatio="none" style="border-top:1px solid var(--line);background:var(--panel2)"></svg>
   </div>
@@ -215,16 +225,20 @@ function render(){
     SPEEDS.map((s,i)=>`<button data-op="speed" data-key="${i}" class="${i===speed?'sel':''}">${s.l}</button>`).join('') +
     `<button data-op="end" ${S.finished||playing?'disabled':''}>Manche +${S.constants.turn_years} ans</button>`;
   $('ctabs').innerHTML = `<button data-op="ctab" data-key="map" class="${ctab==='map'?'on':''}">Carte</button>` +
-    (S.saga ? `<button data-op="ctab" data-key="tech" class="${ctab==='tech'?'on':''}">Technologies</button>` : '');
+    (S.saga ? `<button data-op="ctab" data-key="tech" class="${ctab==='tech'?'on':''}">Technologies</button><button data-op="ctab" data-key="charts" class="${ctab==='charts'?'on':''}">Graphiques</button>` : '');
+  if (S.saga && ptab==='manual') ptab = 'doctrine';
   $('ptabs').innerHTML = (S.saga ? `<button data-op="ptab" data-key="doctrine" class="${ptab==='doctrine'?'on':''}">Doctrine</button>` : '') +
-    `<button data-op="ptab" data-key="manual" class="${ptab==='manual'?'on':''}">Ordres manuels</button><button data-op="ptab" data-key="log" class="${ptab==='log'?'on':''}">Journal</button>`;
+    (S.saga ? '' : `<button data-op="ptab" data-key="manual" class="${ptab==='manual'?'on':''}">Ordres manuels</button>`) + `<button data-op="ptab" data-key="log" class="${ptab==='log'?'on':''}">Journal</button>`;
   $('mapwrap').style.display = ctab==='map' ? '' : 'none';
   $('techwrap').style.display = ctab==='tech' ? '' : 'none';
+  $('chartwrap').style.display = ctab==='charts' ? 'grid' : 'none';
   document.documentElement.style.setProperty('--ht', playing ? Math.max(0.25, SPEEDS[speed].delay/1000*0.9)+'s' : '1.1s');
-  $('eraline').innerHTML = S.saga ? `<b>${S.era}</b>${esc(S.era_text)}` : '';
+  $('eraline').innerHTML = S.saga ? `<b>${S.era}</b>${esc(S.era_text)}<div id="sysinfo"></div>` : '';
   const bn = $('banner'); if (S.pause && !playing){ bn.style.display='block'; bn.textContent = ({dilemme:'⏸ Un système est tombé : décide dans « Ordres manuels », puis relance le temps.', conseil:'⏸ Conseil de siècle : choisis ta stratégie.', 'événement':'⏸ Un événement demande ta décision.', vague:'⏸ Une vague est annoncée. Ajuste ta doctrine si besoin, puis relance le temps.', fin:''})[S.pause] ?? '⏸ ' + S.pause; } else bn.style.display='none';
   renderMap(); renderTimeline(); renderHud(); renderCouncil(); renderEvent();
   if (ctab==='tech') renderTech();
+  if (ctab==='charts') renderCharts();
+  renderDilemma(); renderSysInfo();
   renderPanel(); renderModal(); playFx();
 }
 
@@ -269,6 +283,69 @@ function renderMap(){
     requestAnimationFrame(()=>{ el.style.transform = `translate(${h.pos[0]}px,${h.pos[1]}px)`; });
   }
   [...layer.children].forEach(el=>{ if(!seen.has(el.id)) el.remove(); });
+}
+
+function renderSysInfo(){
+  const el = $('sysinfo'); if (!el) return; const s = sel && sys(sel);
+  if (!s){ el.innerHTML = 'Clique sur un monde pour le détailler.'; return; }
+  const h = S.hives.filter(x=>x.target===s.name);
+  el.innerHTML = `<b style="color:${COL[s.status]}">${esc(s.name)}</b> · ${STATUS_FR[s.status]} · ${s.pop} M sur ${s.pop0} M · ${s.ships} vaisseaux` + (h.length ? `<br>Ruches visées : ${h.map(x=>`≈${x.estimate}${x.held?' (sur place)':` dans ${x.eta} m.`}`).join(', ')}` : '');
+}
+
+let dpick = {};
+function renderDilemma(){
+  const c = $('dilcard');
+  if (!S.saga || !S.dilemmas.length || !(S.pause==='dilemme' || S.doctrine.dilemma==='ask') || playing || S.pending_council || S.finished){ c.style.display='none'; return; }
+  const arche = S.techs.find(t=>t.id==='soc_arche'&&t.status==='done');
+  c.innerHTML = `<div class="box"><h3 style="margin:0 0 4px;color:var(--fall)">Un blocus s'est effondré</h3><p class="dim small" style="margin:0">Il reste des survivants. Ta doctrine te demande de trancher.</p>` +
+    S.dilemmas.map(d=>{ const v = dpick[d.system] || 'hold';
+      return `<div class="sysc"><b>${esc(d.system)}</b> <span class="dim small">· ${d.pop} M de survivants · ruche ≈${d.estimate} (${esc(S.fog)})</span>
+      <p class="small dim" style="margin:6px 0">Pour la détruire : environ <b>${d.janus_needed} Janus</b> (tu en as ${S.janus_total}). Sans libération, la ruche assimile le monde dans 2 manches puis repart vers un voisin.</p>
+      <div class="row"><button class="${v==='hold'?'sel':''}" data-op="dpick" data-key="${esc(d.system)}" data-v="hold">Tenir et libérer</button>
+      <button class="danger ${v==='purge'?'sel':''}" data-op="dpick" data-key="${esc(d.system)}" data-v="purge">Détruire la planète</button></div>
+      ${v==='purge'?`<p class="small dim" style="margin:4px 0 0">Plus de second front, mais les survivants meurent.${arche?' Les Arches en évacuent 30 % en secret.':' Personne n\'en parlera.'}</p>`:''}</div>`; }).join('') +
+    `<div class="row" style="justify-content:flex-end;margin-top:8px"><button class="big" style="flex:0 0 auto" data-op="dvalid">Valider et poursuivre</button></div></div>`;
+  c.style.display = 'flex';
+}
+
+/* ---------------------------------------------------------------- graphiques */
+function chartSVG(o){
+  const M = S.metrics, W = 520, H = 170, L = 40, R = 10, T = 10, B = 22, n = S.max_turn;
+  const x = i => L + (W-L-R)*i/Math.max(1,n-1);
+  const all = o.series.flatMap(s=>M.map(m=>m[s.key])); let ymax = o.max ?? Math.max(1, ...all); ymax = niceMax(ymax);
+  const y = v => H-B - (H-B-T)*v/ymax;
+  let h = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.title)}">`;
+  S.eras.forEach(([yr,name],i)=>{ const t0 = yr/S.constants.turn_years, t1 = i+1<S.eras.length ? S.eras[i+1][0]/S.constants.turn_years : n;
+    h += `<rect x="${x(t0)}" y="${T}" width="${Math.max(0,x(Math.min(t1,n-1))-x(t0))}" height="${H-B-T}" fill="${['#151a36','#181633','#1d1530','#231429'][i%4]}"/>`; });
+  for (let k=0;k<=4;k++){ const v = ymax*k/4; h += `<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="#222847"/><text x="${L-5}" y="${y(v)+3}" text-anchor="end" fill="#6a7299" font-size="9">${fmt(v)}</text>`; }
+  [0,250,500,750,1000].forEach(yr=>{ const i = yr/S.constants.turn_years; h += `<text x="${x(Math.min(i,n-1))}" y="${H-7}" text-anchor="${yr===0?'start':yr===1000?'end':'middle'}" fill="#6a7299" font-size="9">${yr}</text>`; });
+  for (const s of o.series){
+    const pts = M.map((m,i)=>[x(i), y(m[s.key])]);
+    if (s.bars){ const bw = Math.max(1, (W-L-R)/n*0.8); h += pts.map(([px,py])=>`<rect x="${px-bw/2}" y="${py}" width="${bw}" height="${Math.max(0,H-B-py)}" fill="${s.color}" opacity=".85"/>`).join(''); }
+    else if (pts.length>1) h += `<polyline fill="none" stroke="${s.color}" stroke-width="1.8" ${s.dash?'stroke-dasharray="4 3"':''} stroke-linejoin="round" points="${pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')}"/>`;
+  }
+  if (M.length) h += `<line x1="${x(M.length-1)}" x2="${x(M.length-1)}" y1="${T}" y2="${H-B}" stroke="#e8c35a" stroke-width="1" stroke-dasharray="2 3"/>`;
+  h += '</svg>';
+  const last = M[M.length-1];
+  const lg = o.series.map(s=>`<span><i style="background:${s.color}"></i>${esc(s.name)}${last?` <b style="color:#c5cae3">${fmt(last[s.key])}</b>`:''}</span>`).join('');
+  return `<div class="ch"><h5>${esc(o.title)}</h5><div class="sub">${esc(o.sub||'')}</div>${h}<div class="lg">${lg}</div></div>`;
+}
+function niceMax(v){ if (v<=0) return 1; const p = Math.pow(10, Math.floor(Math.log10(v))), f = v/p; return (f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*p; }
+function fmt(v){ return v>=1000 ? (v/1000).toFixed(v>=10000?0:1)+' k' : Number.isInteger(v) ? String(v) : v.toFixed(1); }
+function renderCharts(){
+  const el = $('chartwrap');
+  if (!S.metrics.length){ el.innerHTML = '<p class="dim" style="grid-column:1/-1">Lance le temps : les courbes se tracent au fil des manches.</p>'; return; }
+  const C = {pop:'#58c48c', ship:'#5aa0e8', janus:'#e8c35a', threat:'#e14646', rech:'#b07ae8', prod:'#f0aa3c'};
+  el.innerHTML = [
+    chartSVG({title:'Population sauvée', sub:'en % de la population de départ', max:100, series:[{key:'pop',name:'population',color:C.pop}]}),
+    chartSVG({title:'Défense contre menace', sub:'puissance totale de la défense, force des ruches en approche', series:[{key:'defense',name:'défense',color:C.ship},{key:'threat',name:'menace',color:C.threat}]}),
+    chartSVG({title:'Production de vaisseaux', sub:'vaisseaux construits par manche', series:[{key:'ships_built',name:'construits',color:C.ship,bars:true}]}),
+    chartSVG({title:'Production de pilotes Janus', sub:'Janus lancés en construction par manche', series:[{key:'janus_built',name:'lancés',color:C.janus,bars:true}]}),
+    chartSVG({title:'Flotte disponible', sub:'vaisseaux de défense et Janus prêts', series:[{key:'ships',name:'vaisseaux',color:C.ship},{key:'janus',name:'Janus prêts',color:C.janus}]}),
+    chartSVG({title:'Pertes par manche', sub:'ce que les assauts coûtent', series:[{key:'ships_lost',name:'vaisseaux perdus',color:C.threat},{key:'janus_lost',name:'Janus perdus',color:C.janus}]}),
+    chartSVG({title:'Économie', sub:'production disponible et points de recherche investis par manche', series:[{key:'production',name:'production',color:C.prod},{key:'research',name:'recherche',color:C.rech}]}),
+    chartSVG({title:'Technologies et mondes', sub:'technologies acquises, mondes encore debout', series:[{key:'techs',name:'technologies',color:C.rech},{key:'systems',name:'mondes',color:C.pop}]}),
+  ].join('');
 }
 
 function renderHud(){
@@ -589,13 +666,15 @@ document.addEventListener('change', async e=>{
 
 document.addEventListener('click', async e=>{
   const sysEl = e.target.closest('.sys');
-  if (sysEl){ sel = sysEl.dataset.sys; ptab = 'manual'; return render(); }
+  if (sysEl){ sel = sysEl.dataset.sys; if (!S.saga) ptab = 'manual'; return render(); }
   const b = e.target.closest('[data-op]'); if (!b || b.tagName==='SELECT' || b.disabled) return;
   const op = b.dataset.op, key = b.dataset.key, d = +b.dataset.d || 0;
   const bump = (obj,k,v)=>{ const n = Math.max(0,(obj[k]||0)+v); if(n) obj[k]=n; else delete obj[k]; };
   if (op==='play'){ if (S.pending_council) return; playing = !playing; render(); if (playing){ S.pause=null; playLoop(); } return; }
   if (op==='speed'){ speed = +key; return render(); }
   if (op==='sound'){ sound = !sound; b.textContent = sound?'🔊':'🔇'; if (sound) audio(); return; }
+  if (op==='dpick'){ dpick[key] = b.dataset.v; return render(); }
+  if (op==='dvalid'){ const dec = {}; S.dilemmas.forEach(d=>dec[d.system] = dpick[d.system]||'hold'); dpick = {}; absorb(await api('/api/turn', {...fresh(), decisions:dec})); return render(); }
   if (op==='cpick'){ const [w,v] = key.split(':'); cpick[w] = v; return render(); }
   if (op==='cvalid'){ playing=false; absorb(Object.assign(await api('/api/council', {strategy:cpick.s, tech:cpick.t}), {batch:[]})); toast('Conseil : '+S.century.name); return render(); }
   if (op==='evchoice'){ absorb(await api('/api/turn', {...fresh(), event_choice:key})); orders = fresh(); return render(); }

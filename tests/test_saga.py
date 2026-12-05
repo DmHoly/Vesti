@@ -221,3 +221,16 @@ def test_event_reveals_new_tech():
     assert "ev_academy" not in g.available_techs()
     g.reveal("ev_academy")
     assert "ev_academy" in g.available_techs()
+
+
+def test_metrics_cover_every_turn():
+    from vesti.doctrine import PRESETS, Doctrine
+    from vesti.game import Game
+    g = Game(2, saga=True)
+    d = Doctrine(PRESETS["science"]["doctrine"])
+    for _ in range(40):
+        g.step(d.decide(g))
+    assert len(g.metrics) == 40
+    m = g.metrics[-1]
+    assert {"pop", "ships", "janus", "ships_built", "janus_built", "production", "research", "defense", "threat"} <= set(m)
+    assert sum(x["ships_built"] for x in g.metrics) == g.stats["ships_built"]
