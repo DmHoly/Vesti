@@ -355,3 +355,22 @@ def test_fallen_world_becomes_a_base_that_launches_raids_until_destroyed():
     assert raided                                                   # ... ils s'en servent pour lancer des raids
     assert g.purge_system(name) and g.systems[name].status == "destroyed"
     assert not g.purge_system(name)
+
+
+def test_auto_dilemma_policy_destroys_beyond_the_limit_and_frees_when_strong():
+    from vesti.doctrine import Doctrine, DEFAULT
+    from vesti import Game
+    from vesti.model import Hive
+    g = Game(3, saga=True)
+    g.pending_council = None
+    names = list(g.systems)[:3]
+    for i, n in enumerate(names):
+        s = g.systems[n]
+        h = Hive(800 + i, n, g.turn, g.turn, s.pos, 300.0, {"janus_hunting": 0.0, "assimilation": 0.5}, 0.0)
+        g.hives[h.id] = h
+        s.status, s.pending_hive = "fallen", h.id
+        h.held, h.held_turns = n, 0
+    d = Doctrine({**DEFAULT, "dilemma": "auto", "max_bases": 1, "lib_min_ships": 10 ** 6, "auto_else": "hold"})
+    t = d.decide(g)
+    assert sorted(t.decisions.values()).count("purge") == 2       # au-delà de 1 base, on détruit
+    assert sorted(t.decisions.values()).count("hold") == 1        # pas assez de vaisseaux : on tient

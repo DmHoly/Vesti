@@ -6,6 +6,7 @@ Deux modes : le mode classique (40 manches, carte fixe, sans technologies) et le
 from __future__ import annotations
 
 import math
+from collections import Counter
 import random
 
 from .mapgen import colony_name, generate_world, place_colony
@@ -25,8 +26,8 @@ STRENGTH_STEP = 22.0
 FLEET_SPEED = 5 * PX_PER_AL   # 1 AL par an, soit 5 AL par manche : traverser la bulle prend un siècle
 SPAWN_R_AL = 68.0
 # où les ruches frappent selon l'âge : d'abord les confins, puis de plus en plus près du cœur
-ZONE_WEIGHTS = [{"confins": 1.0, "couronne": 0.06, "coeur": 0.0}, {"confins": 1.0, "couronne": 0.4, "coeur": 0.02},
-                {"confins": 0.8, "couronne": 1.0, "coeur": 0.25}, {"confins": 0.6, "couronne": 1.0, "coeur": 0.7}]
+ZONE_WEIGHTS = [{"confins": 1.0, "couronne": 0.08, "coeur": 0.0}, {"confins": 0.7, "couronne": 1.0, "coeur": 0.08},
+                {"confins": 0.35, "couronne": 1.0, "coeur": 0.6}, {"confins": 0.2, "couronne": 0.6, "coeur": 1.0}]
 FLEET_POWER = 1.3      # les flottes mobiles frappent plus fort que les vaisseaux orbitaux
 SYN_DEF = 2.2
 PURGE_COST = 0.8        # fraction d'une manche de production immobilisée par l'arme antimatière
@@ -531,8 +532,9 @@ class Game:
                     ang = self.rng.uniform(0, 2 * math.pi)       # les ruches viennent de toutes les directions
                     sp0 = (CENTER[0] + SPAWN_R_AL * PX_PER_AL * math.cos(ang), CENTER[1] + SPAWN_R_AL * PX_PER_AL * math.sin(ang))
                     zw = ZONE_WEIGHTS[age_index(self)] if self.saga else ZONE_WEIGHTS[1]
-                    ws = [zw[zone_of(t.pos)] * math.exp(-math.hypot(t.pos[0] - sp0[0], t.pos[1] - sp0[1]) / (25 * PX_PER_AL)) + 1e-6
-                          for t in targets]
+                    per_zone = Counter(zone_of(t.pos) for t in targets)       # le poids est par zone, pas par monde
+                    ws = [zw[zone_of(t.pos)] / per_zone[zone_of(t.pos)]
+                          * math.exp(-math.hypot(t.pos[0] - sp0[0], t.pos[1] - sp0[1]) / (60 * PX_PER_AL)) + 1e-9 for t in targets]
                     target = self.rng.choices(targets, weights=ws)[0]
                     if wave is not None and wave not in self._wave_focus:
                         self._wave_focus[wave] = target.name

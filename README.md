@@ -31,9 +31,11 @@ Quand le blocus d'un système s'effondre, il reste des survivants. Les Zhol ne d
 
 Le dilemme : dépenser des vaisseaux pour sauver un monde, ou de l'industrie pour le sacrifier.
 
+Pour ne pas être interrompu à chaque chute, la doctrine propose une politique **automatique** : détruire s'il y a plus de N mondes tombés, sinon libérer si tu as au moins N vaisseaux disponibles et assez de Janus, sinon détruire (ou tenir). Un bouton « Automatiser » dans la fenêtre de choix l'active.
+
 ## La bulle
 
-Les mondes humains forment une bulle de 100 années-lumière de diamètre : un **cœur**, une **couronne** et des **confins**. Les ruches viennent de toutes les directions et frappent d'abord les confins ; au fil des âges le front se rapproche du cœur.
+Les mondes humains forment une bulle de 100 années-lumière de diamètre : un **cœur**, une **couronne** et des **confins**. Les ruches viennent de toutes les directions et frappent d'abord les confins ; au fil des âges le front se rapproche du cœur : environ 70 % des attaques visent les confins à l'âge 1, plus de 40 % le cœur à l'âge 4.
 
 Trois sortes de forces, trois rythmes :
 

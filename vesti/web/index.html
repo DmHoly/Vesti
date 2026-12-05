@@ -642,7 +642,7 @@ function renderDilemma(){
       return `<div class="sysc"><b>${esc(d.system)}</b> <span class="dim small">· ${d.pop} M de survivants</span>
       <div class="row" style="align-items:stretch;gap:8px;margin-top:8px"><button class="${v==='hold'?'sel':''}" style="flex:1;text-align:left" data-op="dpick" data-key="${esc(d.system)}" data-v="hold"><b>Libérer</b><br><span class="small dim">⏱ 2 manches<br>◆ ≈${d.janus_needed} Janus<br>▲ ≈${d.lib_ships} vaisseaux perdus</span></button>
       <button class="danger ${v==='purge'?'sel':''}" style="flex:1;text-align:left" data-op="dpick" data-key="${esc(d.system)}" data-v="purge"><b>Détruire</b><br><span class="small dim">☄ Antimatière : 0 vaisseau<br>⚙ −${d.purge_cost} de production (≈${d.purge_ships} vaisseaux)<br>✖ survivants et bonus perdus</span></button></div></div>`; }).join('') +
-    `<div class="row" style="justify-content:flex-end;margin-top:10px"><button class="big" style="flex:0 0 auto" data-op="dvalid">Valider</button></div></div>`;
+    `<div class="row" style="justify-content:space-between;margin-top:10px"><button data-op="dauto" title="Plus de fenêtre : ta doctrine décide (réglable dans Doctrine)">Automatiser (mes seuils)</button><button class="big" style="flex:0 0 auto" data-op="dvalid">Valider</button></div></div>`;
   c.style.display = 'flex';
 }
 
@@ -845,6 +845,10 @@ function doctrineHTML(){
     <div class="row"><span>Posture <span class="small dim">(changer : 2 manches de réorganisation)</span></span><select data-op="posturesel" style="max-width:200px">${Object.entries(C.postures).map(([k,v])=>`<option value="${k}" ${S.synergy.posture===k?'selected':''}>${esc(v.name)}</option>`).join('')}</select></div>
     <label class="row" style="justify-content:flex-start"><input type="checkbox" data-dk="pause_wave" ${D.pause_wave?'checked':''}> M'arrêter à chaque vague annoncée</label>
     <div class="row"><span>Événements</span><select data-dk="event_style" style="max-width:230px">${opts(C.event_styles,D.event_style)}</select></div>
+    ${D.dilemma==='auto'?`<div class="small dim" style="margin:6px 0 2px">Pour chaque monde tombé :</div>
+      <div class="row small"><span>Détruire s'il y a plus de</span><span><input type="number" min="0" max="100" value="${D.max_bases}" data-dk="max_bases"> mondes tombés</span></div>
+      <div class="row small"><span>Sinon libérer si j'ai au moins</span><span><input type="number" min="0" step="10" value="${D.lib_min_ships}" data-dk="lib_min_ships"> vaisseaux</span></div>
+      <div class="row small"><span>et assez de Janus. Sinon</span><select data-dk="auto_else"><option value="purge" ${D.auto_else==='purge'?'selected':''}>détruire</option><option value="hold" ${D.auto_else==='hold'?'selected':''}>tenir</option></select></div>`:''}
     ${D.dilemma==='smart'?`<div class="row small"><span class="dim">Détruire si la ruche dépasse</span><input type="number" min="0" step="10" value="${D.purge_threshold}" data-dk="purge_threshold"></div>`:''}</div>`;
   h += `<h2>Flottes</h2><div class="card"><p class="small dim" style="margin:0 0 6px">Les vaisseaux orbitaux ne bougent pas. Les flottes Relats traversent la bulle à ${S.fleet_speed_al} AL par an : il faut les envoyer avant l'attaque. Les Janus, eux, sautent instantanément.</p>
     <div class="row"><span>Part de la production en flottes Relats</span><span class="stepper"><input type="range" min="0" max="100" value="${D.mobile_share}" data-dk="mobile_share"><b>${Math.round(D.mobile_share)} %</b></span></div>
@@ -1026,7 +1030,8 @@ document.addEventListener('click', async e=>{
   if (op==='tquit'){ tuto=-1; return coachRender(); }
   if (op==='snext'){ story++; return storyRender(); }
   if (op==='sskip'){ story=INTRO.length; return storyRender(); }
-  if (op==='newgame' && mview!=='closed'){ mview='closed'; renderMenu(); }
+  const fromMenu = mview!=='closed';
+  if (op==='newgame' && fromMenu){ mview='closed'; renderMenu(); }
   if (op==='play'){ if (S.pending_council || S.pending_age) return; resumeAfter = false; playing = !playing; render(); if (playing){ S.pause=null; playLoop(); } return; }
   if (op==='speed'){ speed = +key; return render(); }
   if (op==='gosys'){ sel = key; ptab = 'world'; return render(); }
@@ -1038,6 +1043,7 @@ document.addEventListener('click', async e=>{
   if (op==='rforb'){ rf.orbital = b.checked; rf.key=''; return render(); }
   if (op==='rfsend'){ const r = await api('/api/reinforce', {system:sel, ships:rf.n, orbital:rf.orbital}); const b0 = S.batch; absorb(Object.assign(r,{batch:[]})); toast(`${r.reinforce.sent} vaisseaux en route vers ${sel}`); rf.key=''; return render(); }
   if (op==='dpick'){ dpick[key] = b.dataset.v; return render(); }
+  if (op==='dauto'){ S.doctrine.dilemma='auto'; ptab='doctrine'; await saveDoctrine(); toast('Monde tombé : automatique (réglable dans Doctrine)'); const dec = {}; S.dilemmas.filter(d=>d.new).forEach(d=>dec[d.system]='hold'); absorb(await api('/api/turn', {...fresh(), decisions:dec})); render(); return resumePlay(); }
   if (op==='dvalid'){ const dec = {}; S.dilemmas.filter(d=>d.new).forEach(d=>dec[d.system] = dpick[d.system]||'hold'); dpick = {}; absorb(await api('/api/turn', {...fresh(), decisions:dec})); render(); return resumePlay(); }
   if (op==='cpick'){ const [w,v] = key.split(':'); cpick[w] = v; return render(); }
   if (op==='cvalid'){ playing=false; absorb(Object.assign(await api('/api/council', {strategy:cpick.s, tech:cpick.t}), {batch:[]})); toast('Conseil : '+S.century.name); render(); return resumePlay(); }
@@ -1066,6 +1072,7 @@ document.addEventListener('click', async e=>{
   else if (op==='newgame'){ playing=false; logAll=[]; absorb(await api('/api/new', {seed: Math.floor(Math.random()*100000), saga: S.saga})); orders = fresh(); sel = null; }
   else if (op==='restart'){ playing=false; logAll=[]; absorb(await api('/api/new', {seed: S.seed, saga: S.saga})); orders = fresh(); sel = null; }
   render();
+  if ((op==='newgame' || op==='restart') && !fromMenu) openMenu();
 });
 
 (async()=>{

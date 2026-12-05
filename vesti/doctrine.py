@@ -14,6 +14,7 @@ DILEMMA_POLICIES = {
     "hold": "Toujours tenir",
     "purge": "Toujours détruire",
     "ask": "Me demander (la partie s'arrête)",
+    "auto": "Automatique selon mes seuils",
 }
 CONDITIONS = {
     "year_gte": "l'année est au moins",
@@ -41,6 +42,9 @@ DEFAULT = {
     "fortify_mode": "threat",
     "dilemma": "ask",
     "purge_threshold": 80,
+    "lib_min_ships": 150,
+    "max_bases": 3,
+    "auto_else": "purge",
     "garrison": 3,
     "mobile_share": 30,
     "mobile_mode": "spread",
@@ -123,6 +127,9 @@ def sanitize(raw: dict | None) -> dict:
     if raw.get("dilemma") in DILEMMA_POLICIES:
         d["dilemma"] = raw["dilemma"]
     d["purge_threshold"] = _num(raw.get("purge_threshold"), 0, 5000, 80)
+    d["lib_min_ships"] = int(_num(raw.get("lib_min_ships"), 0, 100000, 150))
+    d["max_bases"] = int(_num(raw.get("max_bases"), 0, 100, 3))
+    d["auto_else"] = raw["auto_else"] if raw.get("auto_else") in ("purge", "hold") else "purge"
     d["garrison"] = _num(raw.get("garrison"), 0, 30, 3)
     d["mobile_share"] = _num(raw.get("mobile_share"), 0, 100, 30)
     d["mobile_mode"] = raw["mobile_mode"] if raw.get("mobile_mode") in MOBILE_MODES else "spread"
@@ -310,11 +317,25 @@ class Doctrine:
         # 1) dilemmes
         janus_left = g.janus_ready
         mult_pol = eff["dilemma"]
+        bases_left = len(g.pending_dilemmas())
+        avail = sum(s.ships for s in g.systems.values() if s.status in ("ok", "contaminated")) + sum(f.ships for f in g.fleets.values() if f.at)
         for name in g.pending_dilemmas():
             hive = g.hives.get(g.systems[name].pending_hive)
             est = g.estimate(hive) if hive else 0
             need = g.janus_needed(est)
-            if mult_pol == "purge":
+            if mult_pol == "auto":
+                if bases_left > eff["max_bases"]:
+                    t.decisions[name] = "purge"
+                    bases_left -= 1
+                elif avail >= eff["lib_min_ships"] and hive and need <= janus_left:
+                    t.decisions[name] = "hold"
+                    t.deploy[name] = need
+                    janus_left -= need
+                else:
+                    t.decisions[name] = eff["auto_else"]
+                    if eff["auto_else"] == "purge":
+                        bases_left -= 1
+            elif mult_pol == "purge":
                 t.decisions[name] = "purge"
             elif mult_pol in ("hold", "smart", "ask") and hive and need <= janus_left:
                 t.decisions[name] = "hold"
