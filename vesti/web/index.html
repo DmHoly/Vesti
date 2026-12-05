@@ -239,7 +239,7 @@ function render(){
   $('ctabs').innerHTML = `<button data-op="ctab" data-key="map" class="${ctab==='map'?'on':''}">Carte</button>` +
     (S.saga ? `<button data-op="ctab" data-key="tech" class="${ctab==='tech'?'on':''}">Technologies</button><button data-op="ctab" data-key="charts" class="${ctab==='charts'?'on':''}">Graphiques</button>` : '');
   if (S.saga && ptab==='manual') ptab = 'doctrine';
-  $('ptabs').innerHTML = (S.saga ? `<button data-op="ptab" data-key="doctrine" class="${ptab==='doctrine'?'on':''}">Doctrine</button>` : '') +
+  $('ptabs').innerHTML = (S.saga ? `<button data-op="ptab" data-key="doctrine" class="${ptab==='doctrine'?'on':''}">Doctrine</button><button data-op="ptab" data-key="world" class="${ptab==='world'?'on':''}">Monde</button>` : '') +
     (S.saga ? '' : `<button data-op="ptab" data-key="manual" class="${ptab==='manual'?'on':''}">Ordres manuels</button>`) + `<button data-op="ptab" data-key="log" class="${ptab==='log'?'on':''}">Journal</button>`;
   $('mapwrap').style.display = ctab==='map' ? '' : 'none';
   $('techwrap').style.display = ctab==='tech' ? '' : 'none';
@@ -251,7 +251,7 @@ function render(){
   if (ctab==='tech') renderTech();
   if (ctab==='charts') renderCharts();
   renderDilemma(); renderSysInfo();
-  renderPanel(); renderModal(); playFx();
+  renderPanel(); renderModal(); playFx(); loadPlan();
 }
 
 let FLEET_UNIT = 10, FLEET_MAX = 10;
@@ -263,21 +263,28 @@ function renderMap(){
   $('routes').innerHTML = S.hives.filter(h=>!h.held).map(h=>{const T=sys(h.target).pos;
     return `<line x1="${h.spawn[0]}" y1="${h.spawn[1]}" x2="${T[0]}" y2="${T[1]}" stroke="#5a1e32" stroke-width="1.5" stroke-dasharray="5 5"/>`}).join('');
   $('systems').innerHTML = S.systems.map(s=>{
-    const [x,y]=s.pos, r = 7+11*Math.sqrt(s.pop0/900), fill = Math.max(0.15, s.pop/s.pop0), col=COL[s.status], dead = s.status==='destroyed';
+    const [x,y]=s.pos, r = 6+8*Math.sqrt(s.pop0/900), fill = Math.max(0.15, s.pop/s.pop0), col=COL[s.status], dead = s.status==='destroyed';
     let g = `<g class="sys" data-sys="${esc(s.name)}"><circle cx="${x}" cy="${y}" r="${r+14}" fill="transparent"/>`;
     if (dead) g += `<circle class="body" cx="${x}" cy="${y}" r="8" fill="none" stroke="${col}" stroke-width="2"/><path d="M${x-6} ${y-6}L${x+6} ${y+6}M${x+6} ${y-6}L${x-6} ${y+6}" stroke="${col}" stroke-width="2"/>`;
     else {
       g += `<circle class="body" cx="${x}" cy="${y}" r="${r}" fill="#0a0c16" stroke="${col}" stroke-width="5" opacity="${0.45+0.55*fill}"/>`;
       const n = s.ships>0 ? Math.min(8, Math.max(1, Math.round(s.ships/FLEET_UNIT))) : 0;
-      for (let i=0;i<n;i++){ const a = -Math.PI/2 + 2*Math.PI*i/Math.max(n,1) + (n<8?Math.PI/n:0), rr = r+13, cx = x+rr*Math.cos(a), cy = y+rr*Math.sin(a), d = a*180/Math.PI+90, k = s.ships<FLEET_UNIT?.7:1;
+      for (let i=0;i<n;i++){ const a = -Math.PI/2 + 2*Math.PI*i/Math.max(n,1) + (n<8?Math.PI/n:0), rr = r+10, cx = x+rr*Math.cos(a), cy = y+rr*Math.sin(a), d = a*180/Math.PI+90, k = s.ships<FLEET_UNIT?.7:1;
         g += `<polygon class="fleet" points="0,-6 4.5,5 0,2.5 -4.5,5" transform="translate(${cx.toFixed(1)} ${cy.toFixed(1)}) rotate(${d.toFixed(0)}) scale(${k})" fill="#cfe3ff" stroke="#5aa0e8" stroke-width="1"/>`; }
     }
     const add = orders.fortify[s.name]||0, dep = orders.deploy[s.name]||0;
-    g += `<text x="${x}" y="${y+r+24}" text-anchor="middle" fill="#c5cae3" font-size="13">${esc(s.name)}</text>`;
-    g += `<text x="${x}" y="${y+r+38}" text-anchor="middle" fill="#8a92b5" font-size="11">${dead?'détruit':`${s.pop} M · ${s.ships} vx`}</text>`;
+    const focus = sel===s.name || (s.attack_in!=null && s.attack_in<=40);
+    g += `<text x="${x}" y="${y+r+18}" text-anchor="middle" fill="#c5cae3" font-size="${focus?12:11}">${esc(s.name)}</text>`;
+    if (focus) g += `<text x="${x}" y="${y+r+30}" text-anchor="middle" fill="#8a92b5" font-size="10">${dead?'détruit':`${s.pop} M · ${s.ships} vx`}</text>`;
+    if (S.saga && !dead){
+      const pills = [];
+      if (s.attack_in!=null) pills.push(s.attack_in===0 ? ['assiégé','#7a1830','#ffb0c0'] : [`⚠ ${s.attack_in} ans`, s.attack_in<=15?'#8a1c34':'#4a1c2c', '#ffb0c0']);
+      if (s.incoming && s.incoming.length) pills.push([`🛡 ${s.incoming[0]} ans`, '#1c4a46', '#9fe6da']);
+      pills.forEach(([t,bg,fg],i)=>{ const w = 7*t.length+8, py = y-r-20-i*16; g += `<rect x="${x-w/2}" y="${py}" width="${w}" height="14" rx="7" fill="${bg}" stroke="${fg}" stroke-opacity=".4"/><text x="${x}" y="${py+10.5}" text-anchor="middle" fill="${fg}" font-size="10" font-weight="700">${t}</text>`; });
+    }
     if (!dead){ const pf = Math.max(0, Math.min(1, s.pop/s.pop0)), sf = Math.min(1, s.ships/Math.max(1, FLEET_MAX)), pc = pf>.6?'#58c48c':pf>.3?'#f0aa3c':'#e14646';
-      g += `<rect x="${x-28}" y="${y+r+43}" width="56" height="6" rx="3" fill="#1a1f3f"/><rect x="${x-28}" y="${y+r+43}" width="${56*pf}" height="6" rx="3" fill="${pc}"/>
-            <rect x="${x-28}" y="${y+r+51}" width="56" height="4" rx="2" fill="#1a1f3f"/><rect x="${x-28}" y="${y+r+51}" width="${56*sf}" height="4" rx="2" fill="#5aa0e8"/>`; }
+      g += `<rect x="${x-20}" y="${y+r+(focus?34:22)}" width="40" height="5" rx="2.5" fill="#1a1f3f"/><rect x="${x-20}" y="${y+r+(focus?34:22)}" width="${40*pf}" height="5" rx="2.5" fill="${pc}"/>
+            <rect x="${x-20}" y="${y+r+(focus?41:29)}" width="40" height="3" rx="1.5" fill="#1a1f3f"/><rect x="${x-20}" y="${y+r+(focus?41:29)}" width="${40*sf}" height="3" rx="1.5" fill="#5aa0e8"/>`; }
     if (add) g += `<text x="${x}" y="${y+4}" text-anchor="middle" fill="#58c48c" font-size="13" font-weight="700">+${add}</text>`;
     if (dep) g += `<text x="${x}" y="${y-r-14}" text-anchor="middle" fill="#e8c35a" font-size="13" font-weight="700">◆ ${dep}</text>`;
     if (sel===s.name) g += `<circle cx="${x}" cy="${y}" r="${r+17}" fill="none" stroke="#e8c35a" stroke-width="2" stroke-dasharray="4 4"/>`;
@@ -304,8 +311,10 @@ function renderBubble(){
   const B = S.bubble, [cx,cy] = B.center, k = B.px_per_al, el = $('bubble'); if (!B) return;
   const R = B.radius_al*k, z = B.zones;
   let h = `<circle cx="${cx}" cy="${cy}" r="${R}" fill="url(#bub)" stroke="#2c3463" stroke-width="2"/>`;
+  const ring = (a,b,col)=>`<path d="M${cx-b} ${cy} a${b} ${b} 0 1 0 ${2*b} 0 a${b} ${b} 0 1 0 ${-2*b} 0 Z M${cx-a} ${cy} a${a} ${a} 0 1 1 ${2*a} 0 a${a} ${a} 0 1 1 ${-2*a} 0 Z" fill="${col}" fill-rule="evenodd"/>`;
+  h += ring(z[2].from*k, R, 'rgba(225,70,100,.07)') + ring(z[1].from*k, z[2].from*k, 'rgba(232,195,90,.05)') + `<circle cx="${cx}" cy="${cy}" r="${z[1].from*k}" fill="rgba(90,160,232,.07)"/>`;
   h += `<circle cx="${cx}" cy="${cy}" r="${z[2].from*k}" fill="none" stroke="#2c3463" stroke-dasharray="3 7"/><circle cx="${cx}" cy="${cy}" r="${z[1].from*k}" fill="none" stroke="#2c3463" stroke-dasharray="3 7"/>`;
-  z.forEach(zz=>{ h += `<text x="${cx}" y="${cy - ((zz.from+zz.to)/2)*k + (zz.id==='coeur'?4:0)}" text-anchor="middle" fill="#3b4478" font-size="12" letter-spacing="4">${esc(zz.name.toUpperCase())}</text>`; });
+  z.forEach(zz=>{ h += `<text x="${cx}" y="${cy - ((zz.from+zz.to)/2)*k + (zz.id==='coeur'?4:0)}" text-anchor="middle" fill="#56609a" font-size="12" letter-spacing="4">${esc(zz.name.toUpperCase())}</text>`; });
   h += `<line x1="${cx-R+10}" x2="${cx-R+10+10*k}" y1="${cy+R-6}" y2="${cy+R-6}" stroke="#8a92b5" stroke-width="2"/><text x="${cx-R+10}" y="${cy+R-12}" fill="#8a92b5" font-size="11">10 années-lumière</text>`;
   h += `<text x="${cx+R-10}" y="${cy+R-8}" text-anchor="end" fill="#6a7299" font-size="11">une flotte Relat parcourt 1 AL par an</text>`;
   el.innerHTML = h;
@@ -313,14 +322,14 @@ function renderBubble(){
 function renderFleets(){
   const L = $('fleets'), seen = new Set(); let stat = '';
   for (const f of S.fleets){
-    if (f.at){ const s = sys(f.at); if (!s) continue; const [x,y] = s.pos, r = 7+11*Math.sqrt(s.pop0/900), a = -0.6, rr = r+30, fx = x+rr*Math.cos(a), fy = y+rr*Math.sin(a);
+    if (f.at){ const s = sys(f.at); if (!s) continue; const [x,y] = s.pos, r = 6+8*Math.sqrt(s.pop0/900), a = -0.6, rr = r+30, fx = x+rr*Math.cos(a), fy = y+rr*Math.sin(a);
       stat += `<g><polygon points="0,-7 8,6 0,2.5 -8,6" transform="translate(${fx.toFixed(1)} ${fy.toFixed(1)})" fill="#5fd0c0" stroke="#0a0c16" stroke-width="1.5"/><text x="${(fx+11).toFixed(1)}" y="${(fy+4).toFixed(1)}" fill="#5fd0c0" font-size="11" font-weight="700">${f.ships}</text></g>`; continue; }
     const a = sys(f.src), b = sys(f.dst); if (!a||!b) continue;
     stat += `<line x1="${a.pos[0]}" y1="${a.pos[1]}" x2="${b.pos[0]}" y2="${b.pos[1]}" stroke="#5fd0c0" stroke-opacity=".5" stroke-dasharray="2 6" stroke-width="1.5"/>`;
     seen.add('f'+f.id); let el = $('f'+f.id);
     if (!el){ el = document.createElementNS('http://www.w3.org/2000/svg','g'); el.id='f'+f.id; el.setAttribute('class','hive'); el.style.transform = `translate(${f.pos[0]}px,${f.pos[1]}px)`; L.appendChild(el); }
     const ang = Math.atan2(b.pos[1]-a.pos[1], b.pos[0]-a.pos[0])*180/Math.PI+90;
-    el.innerHTML = `<polygon points="0,-8 9,7 0,3 -9,7" transform="rotate(${ang.toFixed(0)})" fill="#5fd0c0" stroke="#0a0c16" stroke-width="1.5"/>${f.ships>=12?`<text y="-13" text-anchor="middle" fill="#9fe6da" font-size="11">${f.ships} vx · ${f.eta_years} ans</text>`:''}`;
+    el.innerHTML = `<polygon points="0,-8 9,7 0,3 -9,7" transform="rotate(${ang.toFixed(0)})" fill="#5fd0c0" stroke="#0a0c16" stroke-width="1.5"/>${f.ships>=25?`<text y="-13" text-anchor="middle" fill="#9fe6da" font-size="11">${f.ships} vx · ${f.eta_years} ans</text>`:''}`;
     requestAnimationFrame(()=>{ el.style.transform = `translate(${f.pos[0]}px,${f.pos[1]}px)`; });
   }
   [...L.querySelectorAll('.hive')].forEach(el=>{ if(!seen.has(el.id)) el.remove(); });
@@ -347,6 +356,60 @@ function renderAge(){
     <div class="opts">${Object.entries(S.catalog.postures).map(([id,p])=>`<button class="opt ${Y.posture===id?'cur':''}" data-op="agepick" data-key="${id}"><b>${esc(p.name)}${p.tags.map(t=>tagChip(t)).join('')}</b>
        <span>${esc(p.desc)}<br>vaisseaux ${p.budget[0]} · Janus ${p.budget[1]} · recherche ${p.budget[2]} · flotte mobile ${p.mobile} %</span></button>`).join('')}</div></div>`;
   c.style.display='flex';
+}
+
+/* ---------------------------------------------------------------- fiche de monde */
+function rng32(seed){ let a = seed>>>0; return ()=>{ a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function planetSVG(s){
+  const R = rng32(s.seed||1), [c1,c2,c3] = s.colors||['#888','#444','#ddd'], id = 'pl'+(s.seed||0), W = 200, c = W/2, r = 78;
+  let h = `<svg viewBox="0 0 ${W} ${W}" width="${W}" height="${W}" role="img" aria-label="${esc(s.name)}"><defs><radialGradient id="${id}g" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></radialGradient>
+    <clipPath id="${id}c"><circle cx="${c}" cy="${c}" r="${r}"/></clipPath><radialGradient id="${id}s" cx=".3" cy=".25" r=".9"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".75"/></radialGradient></defs>`;
+  const kind = s.kind;
+  if (kind==='observatoire' || kind==='binaire') h += `<ellipse cx="${c}" cy="${c}" rx="${r+22}" ry="${14}" fill="none" stroke="${c3}" stroke-opacity=".45" stroke-width="3" transform="rotate(-18 ${c} ${c})"/>`;
+  h += `<circle cx="${c}" cy="${c}" r="${r}" fill="url(#${id}g)"/><g clip-path="url(#${id}c)">`;
+  const bands = kind==='ocean'||kind==='glace'||kind==='archives' ? 4 : 7;
+  for (let i=0;i<bands;i++){ const y = c-r+ (i+R())*(2*r/bands), hh = 5+R()*14; h += `<ellipse cx="${c+(R()-.5)*30}" cy="${y}" rx="${r*(0.7+R()*.5)}" ry="${hh}" fill="${R()<.5?c3:c2}" opacity="${.14+R()*.22}"/>`; }
+  if (kind==='minier' || kind==='forteresse' || kind==='capitale') for (let i=0;i<14;i++){ const a = R()*6.28, d = Math.sqrt(R())*r*.9, rr = 3+R()*8; h += `<circle cx="${c+d*Math.cos(a)}" cy="${c+d*Math.sin(a)}" r="${rr}" fill="#000" opacity=".22"/><circle cx="${c+d*Math.cos(a)-1}" cy="${c+d*Math.sin(a)-1}" r="${rr*.8}" fill="none" stroke="${c3}" stroke-opacity=".25"/>`; }
+  if (kind==='jardin' || kind==='agricole' || kind==='mycelium' || kind==='littoral') for (let i=0;i<10;i++){ const a = R()*6.28, d = Math.sqrt(R())*r*.85; h += `<ellipse cx="${c+d*Math.cos(a)}" cy="${c+d*Math.sin(a)}" rx="${8+R()*18}" ry="${4+R()*9}" fill="${c3}" opacity=".18" transform="rotate(${R()*180} ${c+d*Math.cos(a)} ${c+d*Math.sin(a)})"/>`; }
+  if (kind==='glace') for (let i=0;i<6;i++){ const x1 = c-r+R()*2*r, y1 = c-r+R()*2*r; h += `<path d="M${x1} ${y1} l${(R()-.5)*60} ${(R()-.5)*60}" stroke="#fff" stroke-opacity=".5" stroke-width="1.2"/>`; }
+  for (let i=0;i<5;i++){ const x1 = c-r+R()*2*r, y1 = c-r+R()*2*r; h += `<ellipse cx="${x1}" cy="${y1}" rx="${14+R()*20}" ry="${2.5+R()*3}" fill="#fff" opacity="${.1+R()*.15}"/>`; }
+  if (s.status==='fallen') h += `<circle cx="${c}" cy="${c}" r="${r}" fill="#a0123a" opacity=".35"/>`;
+  if (s.status==='destroyed') h += `<circle cx="${c}" cy="${c}" r="${r}" fill="#1a1a22" opacity=".8"/><path d="M${c-40} ${c-30} L${c} ${c} L${c+30} ${c-40} M${c} ${c} L${c+10} ${c+55} M${c} ${c} L${c-50} ${c+25}" stroke="#555" stroke-width="2" fill="none"/>`;
+  h += `</g><circle cx="${c}" cy="${c}" r="${r}" fill="url(#${id}s)"/>`;
+  if (R()<.7){ const a = R()*6.28; h += `<circle cx="${c+(r+16)*Math.cos(a)}" cy="${c+(r+16)*Math.sin(a)*.5}" r="${4+R()*4}" fill="#cfd3e6" stroke="#0a0c16"/>`; }
+  return h + '</svg>';
+}
+let rf = {n:20, orbital:false, plan:null, key:'', busy:false};
+async function loadPlan(){
+  if (!S.saga || !sel || ptab!=='world') return; const key = `${sel}|${rf.n}|${rf.orbital}|${S.turn}|${S.fleets.length}`;
+  if (rf.key===key || rf.busy) return; rf.busy = true; rf.key = key;
+  try { const r = await api('/api/reinforce', {system:sel, ships:rf.n, orbital:rf.orbital, preview:true}); rf.plan = r.reinforce; } finally { rf.busy = false; }
+  if (ptab==='world') renderPanel();
+}
+function worldHTML(){
+  const s = sel && sys(sel);
+  if (!s) return '<h2>Monde</h2><p class="small dim">Clique sur un monde de la carte pour le détailler : son histoire, ce qu\'il apporte à l\'humanité, et envoyer des renforts.</p>';
+  const F = new Set(S.features), zone = ZLAB[s.zone] || s.zone, pct = Math.round(100*s.pop/Math.max(1,s.pop0));
+  const hv = S.hives.filter(x=>x.target===s.name).sort((a,b)=>a.eta-b.eta);
+  const bon = s.bonus_active ? `<span style="color:var(--ok)">actif à ${Math.round(100*s.bonus_active)} %</span>` : `<span style="color:var(--fall)">perdu</span>`;
+  let h = `<div style="display:flex;gap:12px;align-items:center"><div>${planetSVG(s)}</div><div><h2 style="margin:0;font-size:20px;color:#e1e4f0;text-transform:none;letter-spacing:0">${esc(s.name)}</h2>
+    <div class="dim small">${esc(s.kind_name||'')} · ${esc(zone)}</div>
+    <div class="small" style="margin-top:6px;color:${COL[s.status]}">${STATUS_FR[s.status]}</div>
+    <div class="small">${s.pop} M sur ${s.pop0} M (${pct} %)</div><div class="small">${s.ships} orbitaux · ${s.stationed||0} Relats</div></div></div>`;
+  h += `<h2>Ce que ce monde apporte</h2><div class="card"><b style="color:var(--gold)">${esc(s.bonus_text||'—')}</b><div class="small">${bon}</div>
+    <p class="small dim" style="margin:6px 0 0">Si ce monde tombe, l'humanité perd ce bonus en plus de ses habitants. Plus il est peuplé, plus son bonus pèse.</p></div>`;
+  h += `<h2>Notice</h2><div class="card small dim" style="line-height:1.5">${esc(s.desc||'')} ${esc(zone)==='Confins'?'Situé aux confins, il est en première ligne.':esc(zone)==='Cœur'?'Au cœur de la bulle, il est loin du front et proche de tous.':'Entre le cœur et les confins, il voit passer les convois.'}</div>`;
+  h += `<h2>Menaces</h2><div class="card small">` + (hv.length ? hv.map(x=>`${x.held?'<b style="color:var(--fall)">Assiégé</b>':`Attaque dans <b>${x.eta*S.constants.turn_years} ans</b>`} · ruche ≈${x.estimate} (${x.kind})`).join('<br>') : 'Aucune attaque connue.') +
+    ((s.incoming&&s.incoming.length) ? `<br><span style="color:#9fe6da">Renforts en route : arrivée dans ${s.incoming.join(', ')} ans</span>` : '') + `</div>`;
+  if (S.saga && alive(s)){
+    const orbOK = F.has('common_travel'), plan = rf.plan;
+    h += `<h2>Envoyer des renforts</h2><div class="card"><p class="small dim" style="margin:0 0 6px">Les flottes Relats les plus proches se mettent en route. Une flotte déjà en route ne peut pas être réaffectée, et les Janus n'ont pas besoin de voyager.</p>
+      <div class="row"><span>Vaisseaux à envoyer</span><span class="stepper"><button class="pm" data-op="rfn" data-d="-10">−</button><b>${rf.n}</b><button class="pm" data-op="rfn" data-d="10">+</button></span></div>
+      ${orbOK?`<label class="row" style="justify-content:flex-start"><input type="checkbox" data-op="rforb" ${rf.orbital?'checked':''}> Inclure les vaisseaux orbitaux (voyage commun)</label>`:`<div class="lock">🔒 Les vaisseaux orbitaux ne peuvent pas quitter leur monde : « ${esc(S.catalog.tech_names.soc_travel)} ».</div>`}
+      <div class="small" style="margin:6px 0">${plan ? (plan.plan.length ? plan.plan.map(p=>`<div>${p.kind==='orbital'?'Orbitaux':'Flotte'} de <b>${esc(p.from)}</b> : ${p.ships} vx · arrivée dans <b>${p.eta_years} ans</b></div>`).join('') + (plan.missing?`<div class="dim">${plan.missing} vaisseaux manquent.</div>`:'') : '<span class="dim">Aucune flotte disponible à envoyer.</span>') : '<span class="dim">…</span>'}</div>
+      <div class="row" style="justify-content:flex-end"><button class="big" style="flex:0 0 auto" data-op="rfsend" ${plan&&plan.ships?'':'disabled'}>Envoyer ${plan?plan.ships:0} vaisseaux</button></div></div>`;
+  }
+  return h;
 }
 
 function renderSysInfo(){
@@ -551,7 +614,7 @@ function techOpts(cur){ return Object.entries(S.catalog.tech_names).map(([k,v])=
 
 function renderPanel(){
   const body = $('panelbody'), top = body.scrollTop;
-  body.innerHTML = ptab==='doctrine' && S.saga ? doctrineHTML() : ptab==='log' ? logHTML() : manualHTML();
+  body.innerHTML = ptab==='doctrine' && S.saga ? doctrineHTML() : ptab==='world' && S.saga ? worldHTML() : ptab==='log' ? logHTML() : manualHTML();
   body.scrollTop = top;
   const over = remaining() < -1e-6;
   $('endbar').innerHTML = ptab==='manual' || !S.saga ? `<button class="big" data-op="end" ${over||S.finished||playing?'disabled':''}>${over?'Budget dépassé':`Manche suivante (+${S.constants.turn_years} ans)`}</button>` :
@@ -740,7 +803,7 @@ document.addEventListener('change', async e=>{
 
 document.addEventListener('click', async e=>{
   const sysEl = e.target.closest('.sys');
-  if (sysEl){ sel = sysEl.dataset.sys; if (!S.saga) ptab = 'manual'; return render(); }
+  if (sysEl){ sel = sysEl.dataset.sys; ptab = S.saga ? 'world' : 'manual'; rf.key=''; return render(); }
   const b = e.target.closest('[data-op]'); if (!b || b.tagName==='SELECT' || b.disabled) return;
   const op = b.dataset.op, key = b.dataset.key, d = +b.dataset.d || 0;
   const bump = (obj,k,v)=>{ const n = Math.max(0,(obj[k]||0)+v); if(n) obj[k]=n; else delete obj[k]; };
@@ -748,6 +811,9 @@ document.addEventListener('click', async e=>{
   if (op==='speed'){ speed = +key; return render(); }
   if (op==='sound'){ sound = !sound; b.textContent = sound?'🔊':'🔇'; if (sound) audio(); return; }
   if (op==='agepick'){ playing=false; absorb(Object.assign(await api('/api/posture', {id:key}), {batch:[]})); toast('Posture : '+S.catalog.postures[key].name); return render(); }
+  if (op==='rfn'){ rf.n = Math.max(5, rf.n + d); rf.key=''; return render(); }
+  if (op==='rforb'){ rf.orbital = b.checked; rf.key=''; return render(); }
+  if (op==='rfsend'){ const r = await api('/api/reinforce', {system:sel, ships:rf.n, orbital:rf.orbital}); const b0 = S.batch; absorb(Object.assign(r,{batch:[]})); toast(`${r.reinforce.sent} vaisseaux en route vers ${sel}`); rf.key=''; return render(); }
   if (op==='dpick'){ dpick[key] = b.dataset.v; return render(); }
   if (op==='dvalid'){ const dec = {}; S.dilemmas.forEach(d=>dec[d.system] = dpick[d.system]||'hold'); dpick = {}; absorb(await api('/api/turn', {...fresh(), decisions:dec})); return render(); }
   if (op==='cpick'){ const [w,v] = key.split(':'); cpick[w] = v; return render(); }

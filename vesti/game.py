@@ -13,6 +13,7 @@ from .model import (CAMPAIGN_TURNS, CANVAS, COST_EVAC_PER_M, COST_JANUS, COST_SH
                     HYBRID_MULT, JANUS_DELAY, JANUS_POWER, MAX_SYSTEMS, PRODUCTION_PER_M, RESEARCH_LEVELS,
                     SAGA_TURNS, SYSTEMS, TURN_YEARS, ERAS, Fleet, Hive, CENTER, PX_PER_AL, zone_of, System, Turn, era_of)
 from .council import CENTURY_TURNS
+from .planets import TYPES, bonus_scale, kind_for
 from .synergy import coverage, TAGS, POSTURE_DELAY, POSTURES, age_index, alignment, make_needs
 from .tech import ADD, BRANCHES, FEATURES, MULT, TECHS, effect_text
 
@@ -28,7 +29,7 @@ ZONE_WEIGHTS = [{"confins": 1.0, "couronne": 0.06, "coeur": 0.0}, {"confins": 1.
                 {"confins": 0.8, "couronne": 1.0, "coeur": 0.25}, {"confins": 0.6, "couronne": 1.0, "coeur": 0.7}]
 FLEET_POWER = 1.3      # les flottes mobiles frappent plus fort que les vaisseaux orbitaux
 SYN_DEF = 1.0
-SAGA_A, SAGA_B, SAGA_P = 40.0, 1.65, 1.15
+SAGA_A, SAGA_B, SAGA_P = 40.0, 10.0, 1.15
 
 
 def default_mods() -> dict:
@@ -46,13 +47,16 @@ class Game:
         self.rng = random.Random(seed)
         self.turn = 0
         if saga:
-            world, edges = generate_world(self.rng)
+            world, edges = generate_world(self.rng, big=saga)
         else:
             world, edges = SYSTEMS, EDGES
         self.edges: list[tuple[str, str]] = [tuple(e) for e in edges]
         self.systems: dict[str, System] = {
             n: System(n, (x, y), float(p), float(p), s) for n, (x, y, p, s) in world.items()
         }
+        if saga:
+            for sy in self.systems.values():
+                sy.kind = kind_for(sy.name, seed)
         self.neighbors: dict[str, list[str]] = {n: [] for n in self.systems}
         for a, b in self.edges:
             self.neighbors[a].append(b)
@@ -389,6 +393,11 @@ class Game:
         for x in self.timed:
             m[x["key"]] *= x["mult"]
         if self.saga:
+            for sy in self.systems.values():          # chaque monde apporte son bonus à toute l'humanité
+                f = self.planet_factor(sy)
+                if f > 0 and sy.kind:
+                    for k, v in TYPES[sy.kind]["bonus"].items():
+                        m[k] *= 1 + (v - 1) * f * bonus_scale(sy.pop0)
             self.align_now = alignment(self)
             m["defense_mult"] *= 1 + SYN_DEF * self.align_now ** 2
             m["janus_power"] *= 1 + 0.5 * SYN_DEF * self.align_now ** 2
@@ -667,6 +676,8 @@ class Game:
             hive.held, hive.held_turns = s.name, 0
             lost_j = math.ceil(0.4 * janus * jl)
             self.log.append(f"{s.name} : le blocus s'effondre. Il reste des survivants. Que décidez-vous ?")
+            if s.kind:
+                self.log.append(f"Perte pour l'humanité : {TYPES[s.kind]['bonus_text']}.")
         self.janus_ready = max(0, self.janus_ready - lost_j)
         # --- ce qu'on racontera
         st = self.stats
@@ -695,6 +706,56 @@ class Game:
             self.memory["janus_hunting"] = min(1.0, self.memory["janus_hunting"] + 0.04 * self.mods["adapt"])
         if ratio >= 1.0:
             self.memory["assimilation"] = min(1.0, self.memory["assimilation"] + 0.05 * self.mods["adapt"])
+
+    def planet_factor(self, s: System) -> float:
+        """Part du bonus du monde encore active : 0 s'il est tombé, réduite s'il est contaminé ou saigné."""
+        if s.status not in ("ok", "contaminated") or s.pop0 <= 0:
+            return 0.0
+        return min(1.0, s.pop / s.pop0) * (0.7 if s.status == "contaminated" else 1.0)
+
+    def attack_in(self, name: str) -> int | None:
+        """Années avant la prochaine attaque connue sur ce monde, 0 s'il est déjà assiégé."""
+        best = None
+        for h in self.hives.values():
+            if h.target == name and h.held != "gone":
+                y = 0 if h.held else max(0, h.arrival_turn - self.turn) * TURN_YEARS
+                best = y if best is None else min(best, y)
+        return best
+
+    def reinforce_plan(self, dst: str, n: int, orbital: bool = False) -> dict:
+        """Plan d'envoi de renforts : les forces les plus proches partent d'abord. Une flotte en route ne peut pas être réaffectée."""
+        d = self.systems.get(dst)
+        if not d or d.status not in ("ok", "contaminated") or n <= 0:
+            return {"plan": [], "missing": max(0, n), "ships": 0}
+        src = []
+        for f in self.fleets.values():
+            if f.at and f.at != dst:
+                src.append((self.travel_turns(f.at, dst), "fleet", f.id, f.at, f.ships))
+        if orbital and "common_travel" in self.features:
+            for s in self.systems.values():
+                if s.name != dst and s.status in ("ok", "contaminated") and s.ships > 0:
+                    src.append((self.travel_turns(s.name, dst), "orbital", None, s.name, int(s.ships * 0.7)))
+        src.sort(key=lambda x: (x[0], -x[4]))
+        plan, need = [], n
+        for turns, kind, fid, at, avail in src:
+            if need <= 0:
+                break
+            take = min(avail, need)
+            if take > 0:
+                plan.append({"kind": kind, "fleet": fid, "from": at, "ships": take, "eta_years": turns * TURN_YEARS})
+                need -= take
+        return {"plan": plan, "missing": max(0, need), "ships": n - max(0, need)}
+
+    def reinforce(self, dst: str, n: int, orbital: bool = False) -> dict:
+        res = self.reinforce_plan(dst, n, orbital)
+        sent = 0
+        for p in res["plan"]:
+            ok = self.send_fleet(p["fleet"], dst, p["ships"]) if p["kind"] == "fleet" else self.launch_orbital(p["from"], dst, p["ships"])
+            sent += p["ships"] if ok else 0
+        if sent:
+            self.log.append(f"Renforts : {sent} vaisseaux envoyés vers {dst}.")
+        res["sent"] = sent
+        return res
 
     def _lose_ships(self, s: System, n: int) -> None:
         """Pertes réparties entre les vaisseaux orbitaux et les flottes stationnées."""
@@ -781,6 +842,7 @@ class Game:
         name = colony_name(self.rng, set(self.systems))
         pos, links = place_colony(self.rng, {n: s.pos for n, s in self.systems.items()}, anchor)
         self.systems[name] = System(name, pos, 40.0, 320.0, 4)
+        self.systems[name].kind = kind_for(name, self.seed)
         self.neighbors[name] = []
         for other in links:
             self.edges.append((name, other))

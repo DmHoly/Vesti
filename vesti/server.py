@@ -12,6 +12,7 @@ from .bots import HeuristicBot
 from .doctrine import (ACTIONS, CONDITIONS, DEFAULT, DILEMMA_POLICIES, EVENT_STYLES, FORTIFY_MODES, MOBILE_MODES,
                        PRESETS, Doctrine, apply_posture, describe_rule, sanitize)
 from .model import BUBBLE_R_AL, CENTER, PX_PER_AL, ZONE_NAMES, ZONES, zone_of
+from .planets import TYPES, bonus_scale
 from .synergy import NEED_TEXT, POSTURES, TAG_COLORS, TAGS, age_index
 from .game import Game
 from .model import (COST_EVAC_PER_M, ERAS, ERA_TEXT, HYBRID_MULT, JANUS_POWER, RESEARCH_LEVELS, RESEARCH_NAMES,
@@ -136,6 +137,20 @@ def bilan(g: Game, doctrine: Doctrine | None) -> dict:
             "milestones": [c["text"] for c in g.chronicle if c["kind"] == "milestone"]}
 
 
+def _system_json(g: Game, s) -> dict:
+    d = {"name": s.name, "pos": list(s.pos), "pop": round(s.pop), "pop0": round(s.pop0), "ships": s.ships,
+         "status": s.status, "zone": zone_of(s.pos)}
+    if g.saga and s.kind:
+        t = TYPES[s.kind]
+        d.update({"kind": s.kind, "kind_name": t["name"], "desc": t["desc"], "bonus_text": t["bonus_text"],
+                  "colors": t["colors"], "bonus_active": round(g.planet_factor(s) * bonus_scale(s.pop0), 2),
+                  "stationed": g.stationed(s.name), "attack_in": g.attack_in(s.name)})
+        inc = [max(0, (f.arrive - g.turn) * TURN_YEARS) for f in g.fleets.values() if f.at is None and f.dst == s.name]
+        d["incoming"] = sorted(inc)
+        d["seed"] = sum(map(ord, s.name))
+    return d
+
+
 def _fleets_json(g: Game) -> list[dict]:
     out = []
     for f in g.fleets.values():
@@ -196,8 +211,7 @@ def state(g: Game, doctrine: Doctrine | None = None, pause: str | None = None, b
                       "cost_evac": COST_EVAC_PER_M, "janus_power": round(JANUS_POWER * g.mods["janus_power"], 2),
                       "hybrid_mult": HYBRID_MULT, "turn_years": TURN_YEARS, "campaign_turns": g.turns,
                       "evac_frac": round(0.15 * g.mods["evac_cap"], 3)},
-        "systems": [{"name": s.name, "pos": list(s.pos), "pop": round(s.pop), "pop0": round(s.pop0),
-                     "ships": s.ships, "status": s.status} for s in g.systems.values()],
+        "systems": [_system_json(g, s) for s in g.systems.values()],
         "edges": [list(e) for e in g.edges],
         "hives": hives, "dilemmas": dilemmas, "events": list(g.log),
         "outcome": g.outcome() if g.finished else None,
@@ -344,7 +358,16 @@ def make_handler(session: Session):
                 return self._json({"error": "JSON invalide"}, 400)
             with session.lock:
                 g = session.game
-                if self.path == "/api/posture":
+                if self.path == "/api/reinforce":
+                    dst, n = payload.get("system"), int(_num(payload.get("ships"), 0, 100000, 0))
+                    if g.saga and dst in g.systems:
+                        orb = bool(payload.get("orbital"))
+                        res = g.reinforce_plan(dst, n, orb) if payload.get("preview") else g.reinforce(dst, n, orb)
+                        out = session.view()
+                        out["reinforce"] = res
+                        return self._json(out)
+                    self._json(session.view())
+                elif self.path == "/api/posture":
                     pid = payload.get("id")
                     if pid in POSTURES and g.saga:
                         g.set_posture(pid)

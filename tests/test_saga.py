@@ -159,30 +159,23 @@ def test_sanitize_rejects_garbage():
     assert sum(d["budget"].values()) > 0
 
 
-def test_doctrine_strategies_differ_and_science_wins():
-    def avg(preset):
-        return sum(run(Game(s, saga=True), Doctrine(PRESETS[preset]["doctrine"])).outcome()["saved"]
-                   for s in range(6)) / 6
-    assert avg("science") > avg("defensive")
+def test_informed_choices_beat_random_choices():
+    """Choisir selon les besoins de chaque âge doit payer, sans que le hasard soit désespéré."""
+    from vesti.saga_bots import play
+    avg = lambda kind: sum(play(kind, sd).outcome()["saved"] for sd in range(6)) / 6
+    informed, rnd = avg("informed"), avg("random")
+    assert informed > rnd + 0.1 and informed > 0.4
 
 
 def test_waves_events_and_bilan():
-    from vesti.doctrine import PRESETS, Doctrine
-    from vesti.game import Game
+    from vesti.saga_bots import play
     from vesti.server import bilan
-    g = Game(3, saga=True)
-    d = Doctrine(PRESETS["equilibree"]["doctrine"])
-    seen_wave = seen_event = False
-    while not g.finished:
-        if g.pending_event:
-            seen_event = True
-        if any("Vague" in e for e in g.log):
-            seen_wave = True
-        g.step(d.decide(g))
-    assert seen_wave and seen_event
+    from vesti.doctrine import Doctrine
+    g = play("informed", 3)
     assert g.event_history and g.chronicle and g.stats["repelled"] > 0
-    b = bilan(g, d)
-    assert b["lines"] and b["milestones"]
+    assert any(c["kind"] == "wave" for c in g.chronicle)
+    b = bilan(g, Doctrine())
+    assert b["lines"] and b["milestones"] and len(b["ages"]) == 4
 
 
 def test_event_style_ask_pauses_run():
@@ -244,7 +237,7 @@ def test_map_is_a_bubble_with_three_zones():
     for seed in range(5):
         g = Game(seed, saga=True)
         zones = [zone_of(s.pos) for s in g.systems.values()]
-        assert zones.count("coeur") == 3 and zones.count("couronne") == 4 and zones.count("confins") == 5
+        assert zones.count("coeur") == 5 and zones.count("couronne") == 8 and zones.count("confins") == 11
         assert all(radius_al(s.pos) <= 50 for s in g.systems.values())
 
 
@@ -305,3 +298,37 @@ def test_synergy_rewards_matching_the_age_needs():
     g.set_posture(pure[next(t for t in pure if t not in (need["primary"], need["secondary"]))], free=True)
     bad = g.align_now
     assert good > bad + 0.3
+
+
+def test_planet_bonus_is_lost_with_the_planet():
+    from vesti.game import Game
+    from vesti.planets import TYPES
+    g = Game(3, saga=True)
+    g._recompute_mods()
+    with_all = g.mods["production"] * g.mods["research_mult"] * g.mods["ship_cost"] * g.mods["defense_mult"]
+    for s in g.systems.values():
+        assert s.kind in TYPES
+    for s in g.systems.values():
+        s.status = "fallen"
+    g._recompute_mods()
+    without = g.mods["production"] * g.mods["research_mult"] * g.mods["ship_cost"] * g.mods["defense_mult"]
+    assert with_all > without
+
+
+def test_reinforce_sends_nearest_first_and_transit_is_locked():
+    from vesti.game import Game
+    from vesti.model import Turn
+    g = Game(3, saga=True)
+    g.pending_council = None
+    names = list(g.systems)
+    a, b, dst = names[0], names[1], names[2]
+    g._add_fleet(30, a)
+    g._add_fleet(30, b)
+    plan = g.reinforce_plan(dst, 40)
+    assert plan["ships"] == 40 and len(plan["plan"]) == 2
+    assert plan["plan"][0]["eta_years"] <= plan["plan"][1]["eta_years"]
+    res = g.reinforce(dst, 40)
+    assert res["sent"] == 40
+    in_transit = [f for f in g.fleets.values() if f.at is None]
+    assert in_transit and all(not g.send_fleet(f.id, names[3]) for f in in_transit)   # pas de réaffectation en route
+    assert g.reinforce_plan(dst, 10)["ships"] == 0 or all(p["from"] != dst for p in g.reinforce_plan(dst, 10)["plan"])

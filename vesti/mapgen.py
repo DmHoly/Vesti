@@ -40,21 +40,30 @@ def _connect(pos: dict[str, tuple[float, float]], k: int = 2) -> list[tuple[str,
 
 
 ZONE_COUNTS = (("coeur", 3, (3.0, 14.0), 1.2), ("couronne", 4, (20.0, 31.0), 1.0), ("confins", 5, (36.0, 47.0), 0.85))
+ZONE_COUNTS_BIG = (("coeur", 5, (3.0, 14.0), 1.2), ("couronne", 8, (19.0, 31.0), 1.0), ("confins", 11, (35.0, 47.5), 0.85))
 
 
 def _polar(r_al: float, ang: float) -> tuple[float, float]:
     return (CENTER[0] + r_al * PX_PER_AL * math.cos(ang), CENTER[1] + r_al * PX_PER_AL * math.sin(ang))
 
 
-def generate_world(rng: random.Random):
-    """Mêmes mondes que dans l'univers de Kelora, répartis en bulle : cœur, couronne, confins."""
+def generate_world(rng: random.Random, big: bool = False):
+    """Mondes de l'univers de Kelora répartis en bulle : cœur, couronne, confins.
+    En grand format, une douzaine de mondes plus modestes complètent les mondes canoniques."""
+    zones = ZONE_COUNTS_BIG if big else ZONE_COUNTS
     names = list(SYSTEMS)
+    extra = {}
+    if big:
+        for _ in range(sum(z[1] for z in zones) - len(names)):
+            n = colony_name(rng, set(names))
+            names.append(n)
+            extra[n] = rng.uniform(150, 330)
     rng.shuffle(names)
     systems, pts, k = {}, [], 0
-    for zone, count, (r0, r1), pm in ZONE_COUNTS:
+    for zone, count, (r0, r1), pm in zones:
         a0 = rng.uniform(0, 2 * math.pi)
         for i in range(count):
-            best, min_d = None, 12.5 * PX_PER_AL
+            best, min_d = None, (9.0 if big else 12.5) * PX_PER_AL
             for attempt in range(200):
                 ang = a0 + 2 * math.pi * i / count + rng.uniform(-0.35, 0.35)
                 p = _polar(rng.uniform(r0, r1), ang)
@@ -67,7 +76,7 @@ def generate_world(rng: random.Random):
             pts.append(best)
             name = names[k]
             k += 1
-            base = SYSTEMS[name][2]
+            base = extra[name] if name in extra else SYSTEMS[name][2] * (0.8 if big else 1.0)
             pop = round(base * pm * rng.uniform(0.8, 1.2))
             systems[name] = (round(best[0]), round(best[1]), pop, max(6, int(pop / 25 * rng.uniform(0.8, 1.2))))
     edges = _connect({n: (v[0], v[1]) for n, v in systems.items()})

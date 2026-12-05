@@ -35,6 +35,14 @@ Trois sortes de forces, trois rythmes :
 
 La doctrine règle la part de production en flottes Relats et leur comportement (rester au chantier, répondre aux menaces, se répartir en temps calme).
 
+## Les mondes
+
+La bulle compte 24 mondes au départ (5 au cœur, 8 en couronne, 11 aux confins) et la carte s'agrandit avec les colonies. Cliquer sur un monde ouvre sa fiche : une image, une courte notice, ce qu'il apporte à toute l'humanité, les attaques connues et l'envoi de renforts.
+
+Chaque monde a un type (monde d'archives, minier, océan, glacé, observatoire, forteresse…) et donne un **bonus** à tant qu'il tient : production, recherche, coût des vaisseaux ou des Janus, évacuations, interceptions. Perdre un monde fait donc perdre sa population **et** son bonus. Un indicateur au-dessus de chaque monde annonce la prochaine attaque connue en années (« ⚠ 15 ans »), ou « assiégé », et l'arrivée des renforts (« 🛡 20 ans »).
+
+**Envoyer des renforts** : on choisit un nombre de vaisseaux et les flottes Relats les plus proches partent d'abord (le plan et les délais s'affichent avant de valider). Une flotte déjà en route ne peut pas être réaffectée.
+
 ## Ce que demande chaque âge
 
 À chaque âge, les ruches ont un comportement dominant : un **besoin principal** et un **besoin secondaire** parmi Défense, Lance, Savoir, Industrie et Vigilance, tirés au sort à chaque partie. Au début d'un âge tu choisis une **posture** (dix possibles, pures ou hybrides) ; ta stratégie de siècle, tes voies de recherche et tes événements apportent aussi des étiquettes. Plus elles couvrent ce que demande l'âge en cours, plus ta défense est efficace, et plus tes pertes diminuent.
@@ -84,7 +92,9 @@ Les automatismes et les règles ne sont pas disponibles au départ : ce sont des
 
 ![Les graphiques de la partie](docs/graphiques.png)
 
-On ne peut pas tout débloquer : les choix de recherche et de budget décident de la partie. Un joueur automatique qui choisit au hasard sauve en moyenne 48 % de la population sur 16 parties ; un joueur qui connaît les besoins de chaque âge en sauve environ 70 % et atteint parfois la victoire totale (`python -m vesti saga --bot informed`).
+![La fiche d'un monde](docs/monde.png)
+
+On ne peut pas tout débloquer : les choix de recherche et de budget décident de la partie. Un joueur automatique qui choisit au hasard sauve en moyenne 41 % de la population sur 16 parties ; un joueur qui connaît les besoins de chaque âge en sauve 73 % et atteint parfois la victoire totale (`python -m vesti saga --bot informed`).
 
 ## Lancer
 
