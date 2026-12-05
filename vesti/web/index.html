@@ -119,6 +119,16 @@ input[type=range]{width:150px;accent-color:var(--gold)}
 #modal .box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:30px 36px;max-width:640px;text-align:center}
 #modal h2{margin:0 0 6px;font-size:26px;letter-spacing:.06em}
 #modal .btns{display:flex;gap:10px;justify-content:center;margin-top:18px}
+#menu{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 40%,#161b3a 0,#07080f 70%);overflow:auto}
+#menu .mb{width:min(760px,92vw);padding:30px 34px;text-align:center}
+#menu h1{font-size:64px;letter-spacing:.35em;margin:0 0 6px;padding-left:.35em}#menu .sub{color:var(--dim);margin:0 0 30px;letter-spacing:.08em}
+#menu .mbtn{display:block;width:min(340px,100%);margin:10px auto;padding:13px 18px;font-size:16px}
+#menu .mbtn.primary{background:#1c3a2c;border-color:var(--ok);color:#d6f5e4}
+#menu .page{text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:24px 28px;min-height:300px}
+#menu .page h2{margin:0 0 4px;font-size:24px;letter-spacing:.04em}#menu .page .kick{color:var(--gold);font-size:11px;letter-spacing:.14em;text-transform:uppercase;margin-bottom:10px}
+#menu .page p{line-height:1.6;color:#cfd3e8;margin:10px 0}#menu .page li{line-height:1.55;margin:6px 0;color:#cfd3e8}#menu .page b{color:#fff}
+#menu .nav{display:flex;justify-content:space-between;align-items:center;margin-top:16px;gap:10px}#menu .dots{display:flex;gap:6px}#menu .dots i{width:8px;height:8px;border-radius:50%;background:#2c3463}#menu .dots i.on{background:var(--gold)}
+#menu .legend span{display:inline-block;padding:1px 8px;border-radius:9px;font-size:12px;font-weight:700;margin-right:6px}
 </style>
 </head>
 <body>
@@ -133,8 +143,10 @@ input[type=range]{width:150px;accent-color:var(--gold)}
   <div class="ctrl" id="controls"></div>
   <button data-op="assets" id="assetbtn" title="Afficher les images du dossier assets/ (placeholders) à la place du dessin vectoriel">🖼 Assets</button>
   <button data-op="sound" id="sndbtn" title="Sons (désactivés par défaut)">🔇</button>
+  <button data-op="menu">☰ Menu</button>
   <button data-op="newgame">Nouvelle partie</button>
 </header>
+<div id="menu"></div>
 <main>
   <div id="center">
     <div class="tabs" id="ctabs"></div>
@@ -284,6 +296,42 @@ function situHTML(){
   h += `<h4>Mondes les mieux gardés</h4>` + top.map(x=>`<button class="hrow" data-op="gosys" data-key="${esc(x.name)}"><span class="hy">${x.ships+(x.stationed||0)}</span><span class="hb"><b>${esc(x.name)}</b> <em>${esc(S.bubble.zones.find(z=>z.id===x.zone).name)} · ${x.ships} orb. + ${x.stationed||0} Relats</em></span></button>`).join('');
   return h + '</div>';
 }
+const INTRO = [
+ ['Le silence','Pendant des millénaires, ils ont dormi.','Aux marges de l\'espace humain flottent des ruches Zhol : des structures organo-mécaniques inertes, anguleuses, que personne n\'a jamais su faire parler. On les cartographie, on les évite. Elles font partie du décor.'],
+ ['L\'éveil','Puis elles se sont mises en route.','Une ruche d\'abord, puis quelques-unes. Elles ne dérivent pas : elles convergent vers les mondes habités. Les Vesti, qui dirigent l\'effort de guerre, comprennent que ce n\'est pas un accident, et que ce qui s\'éveille a de la patience.'],
+ ['Ce qu\'on ignore','Personne ne sait ce que sont les Zhol.','Une civilisation étrangère ? Un essaim ? Un virus technologique ? Une intelligence plurielle ? Chaque hypothèse suggère une riposte différente. Ce qu\'on sait : ils s\'adaptent. Une ruche qui a vu des Janus apprend à les viser ; celle qui a buté sur un blocus assimile plus vite la fois suivante. Et à chaque âge de la guerre, leur comportement change.'],
+ ['Ce qu\'on a','Cent mondes, trop peu de vaisseaux.','Des vaisseaux de défense, fixes en orbite. Des flottes conventionnelles des Relats, qui traversent la bulle à un an par année-lumière. Et les Janus, rares et précieux, qui sautent instantanément grâce à leurs pilotes relats. Tout cela tient dans une bulle de cent années-lumière de diamètre : un cœur dense, des couronnes, des confins épars, où les ruches frapperont en premier.'],
+ ['Ton rôle','Mille ans. Pas de héros, une doctrine.','Tu ne donnes pas d\'ordres manche par manche. Tu écris une doctrine, tu tranches aux grands moments (conseils de siècle, événements, mondes tombés), puis tu regardes l\'histoire se dérouler et tu corriges. Il n\'y a pas de choix intrinsèquement bon : tout dépend de ce que les Zhol demandent à cet âge-là. Parfois, sauver beaucoup de monde suppose d\'en sacrifier un.']];
+const TUTO = [
+ ['Objectif','Sauver le plus de monde possible','<p>La partie dure <b>1000 ans</b> (200 manches de 5 ans). Le chiffre en haut, « Population sauvée », est ton score. Tu perds si l\'humanité disparaît ; tu gagnes plus ou moins nettement selon ce qu\'il en reste, et ce que tu as su prévoir.</p><p>Le jeu avance tout seul : <b>▶ Lancer</b> fait tourner le temps (×1 à ×40). Il s\'arrête pour te demander des décisions et repart de lui-même après chacune.</p>'],
+ ['La carte','Une bulle de 100 années-lumière','<p>Les mondes sont répartis en <b>cœur</b> (au centre, dense), <b>couronne</b> et <b>confins</b> (au bord, épars). Les ruches arrivent de toutes les directions et frappent d\'abord les confins ; le front se rapproche du cœur avec les âges.</p><ul><li><b>Molette</b> : zoom · <b>glisser</b> : déplacer · <b>double clic</b> : recentrer.</li><li><b>Clic sur un monde</b> : sa fiche (onglet Monde) avec ce qu\'il apporte à toute l\'humanité. Perdre un monde, c\'est perdre ses habitants <b>et</b> son bonus.</li></ul><p class="legend"><span style="background:#4a1c2c;color:#ffb0c0">⚠ 15 ans</span> attaque connue dans 15 ans <span style="background:#1c4a46;color:#9fe6da">🛡 20 ans</span> renforts qui arrivent</p>'],
+ ['Les forces','Trois façons de se battre, trois rythmes','<ul><li><b>Vaisseaux orbitaux</b> (bleu) : fixes, ils défendent leur monde. Ils ne bougent qu\'avec la technologie <i>Voyage commun</i>.</li><li><b>Flottes Relats</b> (turquoise) : elles voyagent à <b>1 an par année-lumière</b>. Aller d\'un bord à l\'autre prend des décennies : il faut les envoyer <i>avant</i> l\'attaque. Une flotte en route ne défend personne et ne peut pas être réaffectée.</li><li><b>Janus</b> (doré) : rares, chers, mais ils sautent instantanément là où il faut.</li></ul><p>Pour renvoyer des vaisseaux sur un monde : onglet <b>Monde</b>, bloc « Envoyer des renforts ». Les flottes les plus proches partent d\'abord.</p>'],
+ ['La doctrine','Ton plan, modifiable à tout moment','<p>L\'onglet <b>Doctrine</b> règle la répartition de la production entre vaisseaux, Janus et recherche, la part de flottes mobiles et leur comportement, la garnison minimale, la politique face à un monde tombé (libérer, tenir ou détruire) et le style face aux événements. Les changements s\'appliquent à la manche suivante.</p><p>Il n\'y a pas d\'ordre manuel : tout passe par la doctrine et par tes choix.</p>'],
+ ['Les âges','Ce que les Zhol demandent change','<p>La guerre a quatre âges : <i>L\'Éveil</i>, <i>La Convergence</i>, <i>L\'Assaut</i>, <i>Le Fléau</i>. À chacun, les ruches ont un <b>besoin principal</b> et un <b>secondaire</b> (Défense, Lance, Savoir, Industrie, Vigilance), différents à chaque partie.</p><p>Au début de chaque âge, tu choisis une <b>posture</b>. Plus ta posture, ta stratégie de siècle, tes voies de recherche et tes choix d\'événements <b>couvrent ce que demande l\'âge</b>, plus ta défense est efficace. Le panneau « synergie » (en haut à droite) le mesure. Ce que demandent les ruches ne se révèle qu\'avec la recherche sur les Zhol.</p><p>Changer de posture en cours d\'âge coûte deux manches de réorganisation.</p>'],
+ ['Les choix','Conseils, événements, mondes tombés','<ul><li><b>Conseil de siècle</b> (tous les 100 ans) : une stratégie pour 20 manches et une <b>voie de recherche</b> qui ouvre des technologies ★ dans l\'arbre. Les voies non choisies disparaissent pour cette partie.</li><li><b>Événements</b> : un choix prudent ou audacieux. Ils laissent aussi des pistes de recherche.</li><li><b>Monde tombé</b> : tenir et tenter de le libérer avec des Janus, ou le détruire à l\'antimatière pour couper la contagion.</li></ul>'],
+ ['Lire l\'interface','Où regarder','<ul><li><b>Situation</b> : flotte humaine par zone, prochaines attaques triées par délai (avec la défense sur place et les renforts qui arriveront à temps ou non), flottes en route.</li><li><b>Graphiques</b> : population, défense contre menace, production de vaisseaux et de Janus, pertes…</li><li><b>Technologies</b> : l\'arbre, avec les voies que tes choix ont ouvertes.</li><li><b>Journal</b> : ce qui s\'est passé.</li></ul><p>Les fins : défaite, survie, victoire amère, victoire, contre-offensive et <b>victoire totale</b> (les quatre âges parfaitement servis, toutes les ruches-mères repoussées, au plus trois planètes détruites). Bonne chance.</p>']];
+let mview = 'closed', mpage = 0;
+function renderMenu(){
+  const m = $('menu'); if (mview==='closed'){ m.style.display='none'; return; }
+  m.style.display='flex';
+  if (mview==='main'){
+    const started = S && S.turn>0 && !S.finished;
+    m.innerHTML = `<div class="mb"><h1>VESTI</h1><p class="sub">Mille ans de guerre contre les ruches Zhol · univers de Kelora</p>
+      <button class="mbtn primary" data-op="mclose">${started?'▶ Reprendre la partie':'▶ Jouer'}</button>
+      ${started?'<button class="mbtn" data-op="newgame">Nouvelle partie</button>':''}
+      <button class="mbtn" data-op="mpage" data-key="intro">Introduction : la menace Zhol</button>
+      <button class="mbtn" data-op="mpage" data-key="tuto">Comment jouer</button>
+      <button class="mbtn" data-op="sound">Sons : ${sound?'activés':'désactivés'}</button></div>`;
+    return;
+  }
+  const L = mview==='intro' ? INTRO : TUTO, pg = L[mpage], last = mpage===L.length-1;
+  const body = mview==='intro' ? `<p style="font-size:18px;color:#fff">${pg[1]}</p><p>${pg[2]}</p>` : pg[2];
+  m.innerHTML = `<div class="mb"><div class="page"><div class="kick">${mview==='intro'?'Introduction':'Comment jouer'} · ${mpage+1}/${L.length}</div><h2>${pg[0]}</h2>${mview==='intro'?body:`<p style="color:#fff">${pg[1]}</p>`+body}</div>
+    <div class="nav"><button data-op="mprev" ${mpage?'':'disabled'}>← Précédent</button><div class="dots">${L.map((_,i)=>`<i class="${i===mpage?'on':''}"></i>`).join('')}</div>
+    ${last?`<button class="big" style="flex:0 0 auto" data-op="${mview==='intro'?'mtuto':'mclose'}">${mview==='intro'?'Comment jouer →':'▶ Jouer'}</button>`:'<button class="big" style="flex:0 0 auto" data-op="mnext">Suivant →</button>'}</div>
+    <p style="margin-top:14px"><button data-op="mhome">☰ Menu</button></p></div>`;
+}
+function openMenu(v='main'){ playing = false; mview = v; mpage = 0; renderMenu(); }
 function resumePlay(){ if (!resumeAfter || S.finished || S.pending_council || S.pending_age || S.pending_event || (S.dilemmas&&S.dilemmas.length&&S.doctrine.dilemma==='ask')) return; resumeAfter = false; playing = true; S.pause = null; render(); playLoop(); }
 function setVB(){ ZM = 740/VB[2]; $('map').setAttribute('viewBox', VB.join(' ')); }
 (function(){
@@ -873,11 +921,19 @@ document.addEventListener('click', async e=>{
   const b = e.target.closest('[data-op]'); if (!b || b.tagName==='SELECT' || b.disabled) return;
   const op = b.dataset.op, key = b.dataset.key, d = +b.dataset.d || 0;
   const bump = (obj,k,v)=>{ const n = Math.max(0,(obj[k]||0)+v); if(n) obj[k]=n; else delete obj[k]; };
+  if (op==='menu') return openMenu();
+  if (op==='mclose'){ mview='closed'; localStorage.setItem('vesti_seen','1'); return renderMenu(); }
+  if (op==='mhome'){ mview='main'; return renderMenu(); }
+  if (op==='mpage'){ mview=key; mpage=0; return renderMenu(); }
+  if (op==='mtuto'){ mview='tuto'; mpage=0; return renderMenu(); }
+  if (op==='mnext'){ mpage++; return renderMenu(); }
+  if (op==='mprev'){ mpage--; return renderMenu(); }
+  if (op==='newgame' && mview!=='closed'){ mview='closed'; renderMenu(); }
   if (op==='play'){ if (S.pending_council || S.pending_age) return; resumeAfter = false; playing = !playing; render(); if (playing){ S.pause=null; playLoop(); } return; }
   if (op==='speed'){ speed = +key; return render(); }
   if (op==='gosys'){ sel = key; ptab = 'world'; return render(); }
   if (op==='assets'){ useAssets = !useAssets; localStorage.setItem('vesti_assets', useAssets?'1':'0'); return render(); }
-  if (op==='sound'){ sound = !sound; localStorage.setItem('vesti_sound', sound?'1':'0'); b.textContent = sound?'🔊':'🔇'; if (sound) audio(); return; }
+  if (op==='sound'){ sound = !sound; localStorage.setItem('vesti_sound', sound?'1':'0'); $('sndbtn').textContent = sound?'🔊':'🔇'; if (sound) audio(); if (mview!=='closed') renderMenu(); return; }
   if (op==='agepick'){ playing=false; absorb(Object.assign(await api('/api/posture', {id:key}), {batch:[]})); toast('Posture : '+S.catalog.postures[key].name); render(); return resumePlay(); }
   if (op==='rfn'){ rf.n = Math.max(5, rf.n + d); rf.key=''; return render(); }
   if (op==='rforb'){ rf.orbital = b.checked; rf.key=''; return render(); }
@@ -919,6 +975,7 @@ document.addEventListener('click', async e=>{
   const p = location.hash.match(/panel=(\w+)/); if (p) ptab = p[1];
   if (!S.saga) ptab = 'manual';
   render();
+  if (!localStorage.getItem('vesti_seen') && S.turn===0 && !/panel=|tab=|sel=/.test(location.hash)) openMenu(); else mview = 'closed';
 })();
 </script>
 </body>

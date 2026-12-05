@@ -6,7 +6,11 @@ Un jeu de gestion dans l'univers de Kelora. Les ruches Zhol convergent vers l'es
 
 On ne joue pas chaque manche : **on programme une doctrine, on lance le temps et on regarde l'histoire se dérouler**, en corrigeant en route.
 
-![L'interface : carte, doctrine et frise du temps](docs/interface.png)
+![L'interface : carte, situation et frise du temps](docs/interface.png)
+
+## Premiers pas
+
+Au premier lancement, un menu propose une **introduction** (l'histoire de la menace Zhol) et un **tutoriel** en sept pages (objectif, carte, forces, doctrine, âges, choix, lecture de l'interface). Le bouton **☰ Menu** les rouvre à tout moment.
 
 ## Le principe
 
