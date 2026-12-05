@@ -228,3 +228,11 @@ def test_assets_are_served_and_confined(url):
     for bad in ("/assets/../README.md", "/assets/manifest.json", "/assets/nope.png"):
         with pytest.raises(urllib.error.HTTPError):
             urllib.request.urlopen(url + bad)
+
+
+def test_music_tracks_are_served_as_ogg(url):
+    for name in ("menu", "eveil", "convergence", "assaut", "fleau", "victoire", "defaite"):
+        with urllib.request.urlopen(url + f"/assets/audio/music_{name}.ogg") as r:
+            assert r.status == 200 and r.headers["Content-Type"] == "audio/ogg" and r.read(4) == b"OggS"
+    with pytest.raises(urllib.error.HTTPError):
+        urllib.request.urlopen(url + "/assets/audio/../manifest.json")

@@ -46,6 +46,7 @@ Au premier lancement, le tutoriel en jeu t'explique l'essentiel : choisir un mon
 - Moteur et serveur en Python seul (aucune dépendance), interface en un seul fichier HTML.
 - Des joueurs automatiques mesurent l'équilibrage : `python -m vesti saga --bot informed`. Un joueur au hasard sauve environ 62 % de la population, un joueur qui comprend les âges environ 82 %. La victoire totale reste rare.
 - Les visuels (`assets/`) sont des prototypes remplaçables ; ce qui manque est listé dans `assets/TODO.md`.
+- La musique d'ambiance (une piste par âge, plus menu, victoire et défaite) est générée en local avec ACE-Step 1.5 : `tools/musiclab/gen_music.py`.
 - Les images peuvent se produire en local avec un modèle de diffusion : `./assetlab.sh` (voir `tools/assetlab/README.md`).
 - Tests : `python -m pytest`.
 

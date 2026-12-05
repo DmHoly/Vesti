@@ -359,8 +359,9 @@ def make_handler(session: Session):
             elif self.path.startswith("/assets/"):
                 root = (WEB.parent.parent / "assets").resolve()
                 f = (root / self.path[len("/assets/"):].split("?")[0]).resolve()
-                if f.suffix == ".png" and f.is_file() and root in f.parents:
-                    self._send(200, f.read_bytes(), "image/png")
+                ctype = {".png": "image/png", ".ogg": "audio/ogg"}.get(f.suffix)
+                if ctype and f.is_file() and root in f.parents:
+                    self._send(200, f.read_bytes(), ctype)
                 else:
                     self._json({"error": "introuvable"}, 404)
             else:

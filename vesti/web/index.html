@@ -266,7 +266,7 @@ img.ic{filter:saturate(1.3) brightness(1.15) drop-shadow(0 0 2px #000a)}.bud img
   <div class="grow"></div>
   <div class="ctrl" id="controls"></div>
   <button data-op="assets" id="assetbtn" title="Afficher les images du dossier assets/ (placeholders) à la place du dessin vectoriel">🖼</button>
-  <button data-op="sound" id="sndbtn" title="Sons (désactivés par défaut)">🔇</button>
+  <button data-op="music" id="musbtn" title="Musique">🎵</button><button data-op="sound" id="sndbtn" title="Sons (désactivés par défaut)">🔇</button>
   <button data-op="menu">☰ Menu</button>
   <button data-op="newgame">Nouvelle partie</button>
 </header>
@@ -319,6 +319,29 @@ const SND = {
   'era':()=>{tone(N.d3,3,'sine',.06);tone(N.a3,3,'sine',.04,.1);tone(N.f4,3,'sine',.025,.2)}, 'event':()=>{tone(N.a4,.9,'sine',.035);tone(N.f4,1.1,'sine',.03,.25)},
   'wave':()=>{tone(N.a3,.8,'sine',.04);tone(N.f3,1,'sine',.04,.35)},
   'liberation':()=>[N.f4,N.a4,N.c5].forEach((f,i)=>tone(f,.9,'sine',.035,i*.15)), 'purge':()=>tone(N.d3/2,2.5,'sine',.07,0,-8)};
+/* ---- musique d'ambiance : une piste par âge, fondu de 2 s, boucle ; se lance au premier clic (règle des navigateurs) ---- */
+let music = localStorage.getItem('vesti_music')!=='0', mCur = null, mAud = {}, mTimer = null;
+const MUSIC_VOL = .38, AGE_TRACK = ['eveil','convergence','assaut','fleau'];
+function musicWant(){
+  if (!music || !useAssets) return null;
+  if (mview!=='closed' || !S) return 'menu';
+  if (S.finished) return (LRANK[S.outcome.label]||0)>=3 ? 'victoire' : 'defaite';
+  return AGE_TRACK[Math.max(0, Math.min(3, (S.synergy&&S.synergy.age)|0))];
+}
+function musicTick(){
+  const want = musicWant(), btn = $('musbtn'); if (btn){ btn.classList.toggle('sel', music); btn.style.opacity = music ? 1 : .5; }
+  if (want === mCur && (!want || (mAud[want] && !mAud[want].paused))) return;
+  mCur = want;
+  if (want && !mAud[want]){ const a = new Audio('/assets/audio/music_'+want+'.ogg'); a.loop = true; a.volume = 0; a.onerror = ()=>{ mAud[want] = {dead:true, paused:true}; }; mAud[want] = a; }
+  if (want && mAud[want] && !mAud[want].dead){ const p = mAud[want].play(); if (p && p.catch) p.catch(()=>{ mCur = null; }); }
+  if (!mTimer) mTimer = setInterval(()=>{
+    let busy = false;
+    for (const [n,a] of Object.entries(mAud)){ if (a.dead) continue; const tgt = n===mCur ? MUSIC_VOL : 0, d = tgt - a.volume;
+      if (Math.abs(d) > .005){ a.volume = Math.max(0, Math.min(1, a.volume + Math.sign(d)*Math.min(Math.abs(d), MUSIC_VOL/20))); busy = true; }
+      else { a.volume = tgt; if (!tgt && !a.paused) a.pause(); } }
+    if (!busy){ clearInterval(mTimer); mTimer = null; } }, 100);
+}
+setInterval(musicTick, 1000); document.addEventListener('click', musicTick);
 function snd(k){ if(!sound) return; if(speed>=2 && !MAJOR.has(k)) return; (SND[k]||(()=>{}))(); }
 
 function fresh(){ return {fortify:{}, janus:0, research:0, evacuate:[], deploy:{}, intercept:{}, decisions:{}, event_choice:null}; }
@@ -1262,6 +1285,7 @@ document.addEventListener('click', async e=>{
   if (op==='rauto'){ S.doctrine.research_mode='auto'; await saveDoctrine(); toast('Recherche automatique (réglable dans Doctrine)'); render(); return resumePlay(); }
   if (op==='purge'){ if (!confirm('Détruire '+key+' ? Coût : de la production, aucun vaisseau. Survivants et bonus du monde perdus.')) return; absorb(Object.assign(await api('/api/purge', {system:key}), {batch:[]})); toast(key+' détruite'); return render(); }
   if (op==='assets'){ useAssets = !useAssets; localStorage.setItem('vesti_assets', useAssets?'1':'0'); return render(); }
+  if (op==='music'){ music = !music; localStorage.setItem('vesti_music', music?'1':'0'); musicTick(); return; }
   if (op==='sound'){ sound = !sound; localStorage.setItem('vesti_sound', sound?'1':'0'); $('sndbtn').textContent = sound?'🔊':'🔇'; if (sound) audio(); if (mview!=='closed') renderMenu(); return; }
   if (op==='agepick'){ playing=false; absorb(Object.assign(await api('/api/posture', {id:key}), {batch:[]})); toast('Posture : '+S.catalog.postures[key].name); render(); return resumePlay(); }
   if (op==='rfn'){ rf.n = Math.max(5, rf.n + d); rf.key=''; return render(); }
