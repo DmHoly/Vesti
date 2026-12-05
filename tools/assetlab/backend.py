@@ -55,11 +55,18 @@ class Diffusers:
             self.pipe = FluxPipeline.from_pretrained(mid, torch_dtype=torch.bfloat16)
             self.pipe.enable_model_cpu_offload()
         else:
-            self.pipe = AutoPipelineForText2Image.from_pretrained(mid, torch_dtype=torch.float16, variant="fp16", use_safetensors=True).to("cuda")
-            try:
-                self.pipe.vae.enable_tiling()
-            except Exception:
-                pass
+            kw = {}
+            try:   # VAE fp16 sans suréchantillonnage fp32 : divise par ~3 la mémoire du décodage
+                from diffusers import AutoencoderKL
+                kw["vae"] = AutoencoderKL.from_pretrained("madebyollin/sdxl-vae-fp16-fix", torch_dtype=torch.float16)
+            except Exception as e:
+                log(f"VAE fp16 indisponible ({type(e).__name__}), VAE d'origine utilisé")
+            self.pipe = AutoPipelineForText2Image.from_pretrained(mid, torch_dtype=torch.float16, variant="fp16", use_safetensors=True, **kw).to("cuda")
+            for fn in ("enable_tiling", "enable_slicing"):
+                try:
+                    getattr(self.pipe.vae, fn)()
+                except Exception:
+                    pass
         self.kind = kind
         log("modèle prêt")
 
@@ -69,7 +76,12 @@ class Diffusers:
         kw = dict(prompt=prompt, width=w, height=h, num_inference_steps=steps, guidance_scale=guidance, generator=g)
         if self.kind != "flux":
             kw["negative_prompt"] = negative
-        return self.pipe(**kw).images[0]
+        try:
+            return self.pipe(**kw).images[0]
+        finally:
+            import gc
+            gc.collect()
+            torch.cuda.empty_cache()
 
 
 def make(preset: str):

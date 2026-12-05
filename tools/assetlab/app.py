@@ -24,6 +24,8 @@ import backend  # noqa: E402
 import specs as S  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
+for _k in ("PYTORCH_ALLOC_CONF", "PYTORCH_HIP_ALLOC_CONF"):   # moins de fragmentation de la mémoire vidéo
+    os.environ.setdefault(_k, "expandable_segments:True")
 OUT = HERE / "out"
 STATE = HERE / "state.json"
 CFG_FILE = HERE / "config.json"
