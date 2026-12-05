@@ -29,6 +29,7 @@ ZONE_WEIGHTS = [{"confins": 1.0, "couronne": 0.06, "coeur": 0.0}, {"confins": 1.
                 {"confins": 0.8, "couronne": 1.0, "coeur": 0.25}, {"confins": 0.6, "couronne": 1.0, "coeur": 0.7}]
 FLEET_POWER = 1.3      # les flottes mobiles frappent plus fort que les vaisseaux orbitaux
 SYN_DEF = 2.2
+HIVE_BOOST = 2.5
 SAGA_A, SAGA_B, SAGA_P = 40.0, 40.0, 1.15
 
 
@@ -147,7 +148,7 @@ class Game:
         T = self.turns
         k = T / 200
         wave_turns = [12, 22, 34, 46, 60, 74, 90, 106, 122, 140, 158, 176, 190]
-        counts = [2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 9]
+        counts = [1, 2, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5, 6]   # moins de ruches, mais plus fortes : on suit chaque assaut
         mother_turns = [int(T * f) for f in (0.2, 0.4, 0.6, 0.8, 0.95)]
         specs: list[dict] = []
         used = set()
@@ -158,12 +159,12 @@ class Game:
             for _ in range(n):
                 scout = self.rng.random() < 0.2
                 members.append({"arrival": wt + self.rng.randint(0, 2),
-                                "strength": base * self.rng.uniform(0.9, 1.1) * (0.45 if scout else 1.0),
-                                "kind": "éclaireur" if scout else "essaim", "approach": 2 if scout else 3, "wave": i})
+                                "strength": base * HIVE_BOOST * self.rng.uniform(0.9, 1.1) * (0.45 if scout else 1.0),
+                                "kind": "éclaireur" if scout else "essaim", "approach": 3 if scout else 5, "wave": i})
             for m in mother_turns:
                 if m not in used and abs(m - wt) <= 8:
                     used.add(m)
-                    members.append({"arrival": wt + 2, "strength": base * 2.5, "kind": "mère", "approach": 5, "wave": i})
+                    members.append({"arrival": wt + 2, "strength": base * 2.5, "kind": "mère", "approach": 7, "wave": i})
             specs += members
             self.waves.append({"i": i, "turn": wt, "count": len(members),
                                "total": sum(x["strength"] for x in members),
@@ -171,7 +172,7 @@ class Game:
                                "noise": self.rng.gauss(0, 0.3)})
         for m in mother_turns:
             if m not in used:
-                specs.append({"arrival": m, "strength": self._strength_at(m) * 2.5, "kind": "mère", "approach": 5})
+                specs.append({"arrival": m, "strength": self._strength_at(m) * 2.5, "kind": "mère", "approach": 7})
         # ruches isolées dans les accalmies, plus rares et plus faibles que celles des vagues
         wave_zones = [(w["turn"] - 4, w["turn"] + 4) for w in self.waves]
         t = 4.0
@@ -179,9 +180,9 @@ class Game:
             age = t / T
             if not any(a <= t <= b for a, b in wave_zones):
                 scout = self.rng.random() < 0.3
-                specs.append({"arrival": int(t), "strength": self._strength_at(t) * 0.7 * (0.45 if scout else 1) * self.rng.uniform(0.9, 1.1),
-                              "kind": "éclaireur" if scout else "essaim", "approach": 2 if scout else 3})
-            t += max(2.5, 7 - 4 * age)
+                specs.append({"arrival": int(t), "strength": self._strength_at(t) * 0.7 * HIVE_BOOST * (0.45 if scout else 1) * self.rng.uniform(0.9, 1.1),
+                              "kind": "éclaireur" if scout else "essaim", "approach": 3 if scout else 5})
+            t += max(4.5, 11 - 6 * age)
         return sorted(specs, key=lambda x: x["arrival"])
 
     # ------------------------------------------------------------ propriétés

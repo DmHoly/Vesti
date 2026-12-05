@@ -132,7 +132,7 @@ input[type=range]{width:150px;accent-color:var(--gold)}
   <div class="grow"></div>
   <div class="ctrl" id="controls"></div>
   <button data-op="assets" id="assetbtn" title="Afficher les images du dossier assets/ (placeholders) à la place du dessin vectoriel">🖼 Assets</button>
-  <button data-op="sound" id="sndbtn" title="Sons">🔊</button>
+  <button data-op="sound" id="sndbtn" title="Sons (désactivés par défaut)">🔇</button>
   <button data-op="newgame">Nouvelle partie</button>
 </header>
 <main>
@@ -158,29 +158,31 @@ input[type=range]{width:150px;accent-color:var(--gold)}
 const COL = {ok:'#58c48c', contaminated:'#f0aa3c', fallen:'#e14646', destroyed:'#464650'};
 const STATUS_FR = {ok:'intact', contaminated:'contaminé', fallen:'tombé', destroyed:'détruit'};
 const BR = {DEF:'#5aa0e8', JAN:'#e8c35a', SAV:'#b07ae8', SOC:'#58c48c'};
-const SPEEDS = [{l:'×1',turns:1,delay:650},{l:'×3',turns:1,delay:220},{l:'×10',turns:5,delay:380},{l:'×40',turns:20,delay:380}];
+const SPEEDS = [{l:'×1',turns:1,delay:1400},{l:'×3',turns:1,delay:650},{l:'×10',turns:2,delay:600},{l:'×40',turns:10,delay:450}];
 let S=null, orders=fresh(), sel=null, ctab='map', ptab='situ', playing=false, speed=1, logAll=[], selTech=null, saveTimer=null;
 let resumeAfter = false;
 let ZM = 1, VB = [110,5,740,530];
 let useAssets = localStorage.getItem('vesti_assets')==='1';
-let sound=true, pendingFx=[], logMajor=false, tween={};
+let sound=localStorage.getItem('vesti_sound')==='1', pendingFx=[], logMajor=false, tween={};
 const MAJOR = new Set(['mother','tombé','tech','era','milestone','wave','purge','liberation','event']);
 
 /* ---------------------------------------------------------------- sons synthétisés */
 let AC=null;
 function audio(){ if(!sound) return null; if(!AC){ try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){return null;} } if(AC.state==='suspended') AC.resume(); return AC; }
-function tone(f,dur=.15,type='sine',vol=.07,delay=0,slide=0){ const a=audio(); if(!a) return; const t=a.currentTime+delay, o=a.createOscillator(), g=a.createGain();
-  o.type=type; o.frequency.setValueAtTime(f,t); if(slide) o.frequency.exponentialRampToValueAtTime(Math.max(20,f+slide),t+dur);
-  g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(vol,t+0.012); g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
-  o.connect(g); g.connect(a.destination); o.start(t); o.stop(t+dur+0.05); }
+function tone(f,dur=.5,type='sine',vol=.05,delay=0,slide=0){ const a=audio(); if(!a) return; const t=a.currentTime+delay, o=a.createOscillator(), g=a.createGain(), lp=a.createBiquadFilter();
+  lp.type='lowpass'; lp.frequency.value=1400; o.type=(type==='sawtooth'||type==='square')?'triangle':type; o.frequency.setValueAtTime(f,t); if(slide) o.frequency.exponentialRampToValueAtTime(Math.max(30,f+slide),t+dur);
+  g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(vol,t+Math.min(.12,dur*.3)); g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.connect(lp); lp.connect(g); g.connect(a.destination); o.start(t); o.stop(t+dur+0.05); }
+// sons doux : sinus filtrés, accords simples en gamme de ré mineur pentatonique, rien de strident
+const N = {d3:146.8,f3:174.6,a3:220,c4:261.6,d4:293.7,f4:349.2,a4:440,c5:523.3,d5:587.3};
 const SND = {
-  'repoussée':()=>{tone(330,.12,'triangle',.05);tone(495,.18,'triangle',.04,.06)}, 'justesse':()=>{tone(220,.2,'sawtooth',.045);tone(330,.2,'triangle',.04,.1)},
-  'brèche':()=>tone(110,.45,'sawtooth',.07,0,-40), 'tombé':()=>{tone(80,.9,'sawtooth',.09,0,-30);tone(55,1.1,'sine',.1)},
-  'mother':()=>{tone(55,.9,'sine',.14,0,-20);tone(110,.6,'square',.05)}, 'tech':()=>[523,659,784,1046].forEach((f,i)=>tone(f,.28,'triangle',.06,i*.08)),
-  'colony':()=>{tone(784,.3,'sine',.06);tone(1175,.4,'sine',.04,.1)}, 'milestone':()=>[392,523,659,784].forEach((f,i)=>tone(f,.45,'sine',.06,i*.1)),
-  'era':()=>{tone(65,1.8,'sine',.12);tone(98,1.8,'sine',.08);tone(130,1.8,'sine',.06)}, 'event':()=>{tone(880,.4,'sine',.06);tone(660,.5,'sine',.05,.15)},
-  'wave':()=>{tone(440,.16,'square',.035);tone(330,.16,'square',.035,.2);tone(440,.16,'square',.035,.4)},
-  'liberation':()=>[330,440,554,659].forEach((f,i)=>tone(f,.3,'triangle',.06,i*.07)), 'purge':()=>tone(40,1.3,'sawtooth',.14,0,-10)};
+  'repoussée':()=>{tone(N.d4,.7,'sine',.04);tone(N.a4,.9,'sine',.03,.12)}, 'justesse':()=>{tone(N.f3,.9,'sine',.04);tone(N.c4,1,'sine',.03,.15)},
+  'brèche':()=>tone(N.d3,1.2,'sine',.05,0,-20), 'tombé':()=>{tone(N.d3,1.8,'sine',.06,0,-25);tone(N.d3/2,2.2,'sine',.05)},
+  'mother':()=>{tone(N.d3/2,2,'sine',.07);tone(N.a3,1.6,'sine',.03,.2)}, 'tech':()=>[N.d4,N.f4,N.a4].forEach((f,i)=>tone(f,.8,'sine',.035,i*.14)),
+  'colony':()=>{tone(N.a4,.9,'sine',.035);tone(N.d5,1.1,'sine',.025,.15)}, 'milestone':()=>[N.d4,N.f4,N.a4,N.d5].forEach((f,i)=>tone(f,1,'sine',.035,i*.18)),
+  'era':()=>{tone(N.d3,3,'sine',.06);tone(N.a3,3,'sine',.04,.1);tone(N.f4,3,'sine',.025,.2)}, 'event':()=>{tone(N.a4,.9,'sine',.035);tone(N.f4,1.1,'sine',.03,.25)},
+  'wave':()=>{tone(N.a3,.8,'sine',.04);tone(N.f3,1,'sine',.04,.35)},
+  'liberation':()=>[N.f4,N.a4,N.c5].forEach((f,i)=>tone(f,.9,'sine',.035,i*.15)), 'purge':()=>tone(N.d3/2,2.5,'sine',.07,0,-8)};
 function snd(k){ if(!sound) return; if(speed>=2 && !MAJOR.has(k)) return; (SND[k]||(()=>{}))(); }
 
 function fresh(){ return {fortify:{}, janus:0, research:0, evacuate:[], deploy:{}, intercept:{}, decisions:{}, event_choice:null}; }
@@ -239,7 +241,7 @@ function render(){
   $('h-budget').textContent = S.budget.toFixed(0) + ' pts';
   $('h-janus').textContent = S.janus_ready + (S.janus_next>S.janus_ready ? ` (+${S.janus_next-S.janus_ready})` : '');
   $('h-tech').textContent = S.saga ? `${S.stats.techs} / ${S.techs.length}` : '-';
-  $('assetbtn').classList.toggle('sel', useAssets);
+  $('assetbtn').classList.toggle('sel', useAssets); $('sndbtn').textContent = sound?'🔊':'🔇';
   $('controls').innerHTML = `<button class="play" data-op="play">${playing?'⏸ Pause':'▶ Lancer'}</button>` +
     SPEEDS.map((s,i)=>`<button data-op="speed" data-key="${i}" class="${i===speed?'sel':''}">${s.l}</button>`).join('') +
     `<button data-op="end" ${S.finished||playing?'disabled':''}>Manche +${S.constants.turn_years} ans</button>`;
@@ -875,7 +877,7 @@ document.addEventListener('click', async e=>{
   if (op==='speed'){ speed = +key; return render(); }
   if (op==='gosys'){ sel = key; ptab = 'world'; return render(); }
   if (op==='assets'){ useAssets = !useAssets; localStorage.setItem('vesti_assets', useAssets?'1':'0'); return render(); }
-  if (op==='sound'){ sound = !sound; b.textContent = sound?'🔊':'🔇'; if (sound) audio(); return; }
+  if (op==='sound'){ sound = !sound; localStorage.setItem('vesti_sound', sound?'1':'0'); b.textContent = sound?'🔊':'🔇'; if (sound) audio(); return; }
   if (op==='agepick'){ playing=false; absorb(Object.assign(await api('/api/posture', {id:key}), {batch:[]})); toast('Posture : '+S.catalog.postures[key].name); render(); return resumePlay(); }
   if (op==='rfn'){ rf.n = Math.max(5, rf.n + d); rf.key=''; return render(); }
   if (op==='rforb'){ rf.orbital = b.checked; rf.key=''; return render(); }

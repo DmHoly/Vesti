@@ -94,7 +94,7 @@ Les automatismes et les règles ne sont pas disponibles au départ : ce sont des
 
 ![La fiche d'un monde](docs/monde.png)
 
-On ne peut pas tout débloquer : les choix de recherche et de budget décident de la partie. Un joueur automatique qui choisit au hasard sauve en moyenne environ 61 % de la population ; un joueur qui connaît les besoins de chaque âge en sauve environ 77 % et obtient la victoire totale dans une partie sur trois (mesuré sur 12 parties) (`python -m vesti saga --bot informed`).
+On ne peut pas tout débloquer : les choix de recherche et de budget décident de la partie. Un joueur automatique qui choisit au hasard sauve en moyenne environ 70 % de la population ; un joueur qui connaît les besoins de chaque âge en sauve environ 80 % et obtient parfois la victoire totale (mesuré sur 12 parties) (`python -m vesti saga --bot informed`).
 
 ## Lancer
 
@@ -124,6 +124,6 @@ python -m pytest
 
 ## Où en est le projet
 
-C'est un prototype jouable : moteur, carte procédurale, arbre technologique, doctrine programmable, interface web, bots, tests et CI. L'équilibrage est un premier jet, réglé par simulation sur les doctrines types, et je n'ai pas encore vu beaucoup de vraies parties humaines. L'interface dessine tout en vectoriel (miniatures de mondes générées par type) ; le bouton « 🖼 Assets » affiche à la place les images de `assets/` (placeholders pour l'instant, à remplacer par de vrais visuels sous le même nom). Les noms viennent de l'univers de Kelora, tous les chiffres sont inventés pour le jeu.
+C'est un prototype jouable : moteur, carte procédurale, arbre technologique, doctrine programmable, interface web, bots, tests et CI. L'équilibrage est un premier jet, réglé par simulation sur les doctrines types, et je n'ai pas encore vu beaucoup de vraies parties humaines. Les sons sont doux et désactivés par défaut (bouton 🔇). L'interface dessine tout en vectoriel (miniatures de mondes générées par type) ; le bouton « 🖼 Assets » affiche à la place les images de `assets/` (placeholders pour l'instant, à remplacer par de vrais visuels sous le même nom). Les noms viennent de l'univers de Kelora, tous les chiffres sont inventés pour le jeu.
 
 À venir : brancher les vrais visuels, des ruches dont les stratégies évoluent d'une partie à l'autre, un bot plus malin et des objectifs de fin différents.
