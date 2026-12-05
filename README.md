@@ -12,7 +12,7 @@ On ne joue pas chaque manche : **on programme une doctrine, on lance le temps et
 
 Le menu d'accueil affiche une planète qui tourne, une phrase tirée au hasard, le **classement** de tes meilleures et pires parties et des **succès** (badges), enregistrés dans ton navigateur.
 
-Au premier lancement, l'histoire de la menace Zhol arrive en cinq petits panneaux au-dessus de la carte (on peut les passer). Le menu (**☰ Menu**) propose un **tutoriel en jeu** : une vraie partie guidée par des cadres dorés qui désignent l'élément à regarder ou à cliquer (conseil, posture, fiche d'un monde, onglets Situation et Doctrine, lancement du temps, graphiques). Il se quitte à tout moment avec « Passer le tutoriel ».
+Au premier lancement, l'histoire de la menace Zhol arrive en cinq petits panneaux au-dessus de la carte (on peut les passer). Le menu (**☰ Menu**) propose un **tutoriel en jeu** : une vraie partie guidée par des cadres dorés qui désignent l'élément à regarder ou à cliquer (conseil, posture, fiche d'un monde, onglets Situation et Doctrine, lancement du temps, points de recherche, mondes tombés, graphiques). Il se quitte à tout moment avec « Passer le tutoriel ».
 
 ## Le principe
 

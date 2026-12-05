@@ -345,6 +345,9 @@ const TSTEPS = [
  {t:'Ta doctrine',el:'aside',x:'Tu ne donnes pas d\'ordres manche par manche : la doctrine répartit la production entre vaisseaux, Janus et recherche, et règle les flottes mobiles. Modifiable à tout moment.',next:1},
  {t:'Lancer le temps',el:'[data-op=play]',until:()=>playing||S.year>0,x:'Clique sur <b>▶ Lancer</b>. Le temps s\'arrête pour tes décisions et repart tout seul après chacune.'},
  {t:'Pendant que le temps file',el:'#map',x:'Les pastilles <b>⚠ N ans</b> annoncent une attaque, <b>🛡 N ans</b> des renforts. Les petits points bleus sont des vaisseaux orbitaux, les turquoise des flottes Relats. Tu peux mettre en pause à tout moment.',next:1},
+ {t:'Technologies',el:'[data-key=tech]',until:()=>ctab==='tech',x:'Ouvre l\'onglet <b>Technologies</b>.'},
+ {t:'Points de recherche',el:'#techwrap',x:'Ta part de production en recherche gagne des <b>points</b> (compteur « Recherche » en haut). Quand tu en as un, le temps s\'arrête et <b>tu choisis</b> la technologie. Chacune coûte autant de points que son palier : tu ne pourras pas tout prendre, tes choix orientent ta partie. « Plus tard » garde tes points.',next:1},
+ {t:'Mondes tombés',x:'Quand un monde tombe, les Zhol n\'en font pas un tas de cendres : ils s\'en servent comme <b>base</b> pour lancer des raids. Tu peux <b>le libérer</b> (du temps, des Janus, des vaisseaux perdus) ou <b>le détruire</b> à l\'antimatière (aucun vaisseau, mais de la production immobilisée et le monde perdu). Tu peux aussi automatiser ce choix dans la doctrine.',next:1},
  {t:'Graphiques',el:'[data-key=charts]',until:()=>ctab==='charts',x:'Ouvre l\'onglet <b>Graphiques</b>.'},
  {t:'Suivre la partie',x:'Population, défense contre la menace, production de vaisseaux et de Janus, pertes : tout est tracé. Tu sais l\'essentiel. <b>Sauve le plus de monde possible.</b>',next:1,last:1}];
 let mview = 'closed', mpage = 0;
