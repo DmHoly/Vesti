@@ -1,0 +1,466 @@
+[
+  {
+    "file": "map/system_ok.png",
+    "width": 128,
+    "height": 128,
+    "transparent": true,
+    "section": "Carte stratégique : les systèmes",
+    "description": "Système intact. Monde habité vu de l'espace, vert/bleu, vivant. Se lit à 40 px de large."
+  },
+  {
+    "file": "map/system_contaminated.png",
+    "width": 128,
+    "height": 128,
+    "transparent": true,
+    "section": "Carte stratégique : les systèmes",
+    "description": "Système contaminé : même monde, avec des taches orange et des veines organo-mécaniques en surface."
+  },
+  {
+    "file": "map/system_fallen.png",
+    "width": 128,
+    "height": 128,
+    "transparent": true,
+    "section": "Carte stratégique : les systèmes",
+    "description": "Système tombé : surface largement assimilée, rouge sombre, lueurs de résistance."
+  },
+  {
+    "file": "map/system_destroyed.png",
+    "width": 128,
+    "height": 128,
+    "transparent": true,
+    "section": "Carte stratégique : les systèmes",
+    "description": "Système détruit à l'antimatière : débris, anneau de poussière, noyau éteint."
+  },
+  {
+    "file": "map/system_selected_ring.png",
+    "width": 160,
+    "height": 160,
+    "transparent": true,
+    "section": "Carte stratégique : les systèmes",
+    "description": "Anneau de sélection autour d'un système (clair, fin, légèrement lumineux)."
+  },
+  {
+    "file": "map/system_label_plate.png",
+    "width": 192,
+    "height": 40,
+    "transparent": true,
+    "section": "Carte stratégique : les systèmes",
+    "description": "Plaque sous un nom de système : translucide, bord fin, très discrète."
+  },
+  {
+    "file": "map/edge_route.png",
+    "width": 256,
+    "height": 8,
+    "transparent": true,
+    "section": "Carte stratégique : les systèmes",
+    "description": "Route entre deux systèmes, répétable horizontalement (tileable)."
+  },
+  {
+    "file": "map/hive_marker.png",
+    "width": 64,
+    "height": 64,
+    "transparent": true,
+    "section": "Carte stratégique : les systèmes",
+    "description": "Ruche Zhol en approche : forme organo-mécanique anguleuse, rouge/magenta, silhouette lisible."
+  },
+  {
+    "file": "map/hive_trail.png",
+    "width": 256,
+    "height": 16,
+    "transparent": true,
+    "section": "Carte stratégique : les systèmes",
+    "description": "Traînée de la ruche, tileable horizontalement, dégradé vers la transparence."
+  },
+  {
+    "file": "map/defense_ship.png",
+    "width": 24,
+    "height": 24,
+    "transparent": true,
+    "section": "Carte stratégique : les systèmes",
+    "description": "Un vaisseau de défense, vu de dessus, blanc/gris. Affiché en dizaines autour des systèmes."
+  },
+  {
+    "file": "map/janus_marker.png",
+    "width": 64,
+    "height": 64,
+    "transparent": true,
+    "section": "Carte stratégique : les systèmes",
+    "description": "Un Janus (vaisseau à saut PRL, précieux). Plus grand et distinctif que les vaisseaux, teinte dorée/cyan."
+  },
+  {
+    "file": "map/background_starfield.png",
+    "width": 1920,
+    "height": 1080,
+    "transparent": false,
+    "section": "Carte stratégique : les systèmes",
+    "description": "Fond de la carte : espace profond bleu nuit, étoiles discrètes, aucun élément qui gêne la lecture."
+  },
+  {
+    "file": "portraits/system_anselm.png",
+    "width": 512,
+    "height": 512,
+    "transparent": false,
+    "section": "Portraits des systèmes (fiche d'un système)",
+    "description": "Portrait du monde « Anselm » vu depuis l'orbite. Doit refléter son identité dans l'univers de Kelora (voir le wiki), cadrage carré."
+  },
+  {
+    "file": "portraits/system_archive.png",
+    "width": 512,
+    "height": 512,
+    "transparent": false,
+    "section": "Portraits des systèmes (fiche d'un système)",
+    "description": "Portrait du monde « Archive » vu depuis l'orbite. Doit refléter son identité dans l'univers de Kelora (voir le wiki), cadrage carré."
+  },
+  {
+    "file": "portraits/system_aevalis.png",
+    "width": 512,
+    "height": 512,
+    "transparent": false,
+    "section": "Portraits des systèmes (fiche d'un système)",
+    "description": "Portrait du monde « Aevalis » vu depuis l'orbite. Doit refléter son identité dans l'univers de Kelora (voir le wiki), cadrage carré."
+  },
+  {
+    "file": "portraits/system_rivage.png",
+    "width": 512,
+    "height": 512,
+    "transparent": false,
+    "section": "Portraits des systèmes (fiche d'un système)",
+    "description": "Portrait du monde « Rivage » vu depuis l'orbite. Doit refléter son identité dans l'univers de Kelora (voir le wiki), cadrage carré."
+  },
+  {
+    "file": "portraits/system_silex.png",
+    "width": 512,
+    "height": 512,
+    "transparent": false,
+    "section": "Portraits des systèmes (fiche d'un système)",
+    "description": "Portrait du monde « Silex » vu depuis l'orbite. Doit refléter son identité dans l'univers de Kelora (voir le wiki), cadrage carré."
+  },
+  {
+    "file": "portraits/system_eridani.png",
+    "width": 512,
+    "height": 512,
+    "transparent": false,
+    "section": "Portraits des systèmes (fiche d'un système)",
+    "description": "Portrait du monde « Eridani » vu depuis l'orbite. Doit refléter son identité dans l'univers de Kelora (voir le wiki), cadrage carré."
+  },
+  {
+    "file": "portraits/system_twin_heart.png",
+    "width": 512,
+    "height": 512,
+    "transparent": false,
+    "section": "Portraits des systèmes (fiche d'un système)",
+    "description": "Portrait du monde « Twin Heart » vu depuis l'orbite. Doit refléter son identité dans l'univers de Kelora (voir le wiki), cadrage carré."
+  },
+  {
+    "file": "portraits/system_mycelium.png",
+    "width": 512,
+    "height": 512,
+    "transparent": false,
+    "section": "Portraits des systèmes (fiche d'un système)",
+    "description": "Portrait du monde « Mycelium » vu depuis l'orbite. Doit refléter son identité dans l'univers de Kelora (voir le wiki), cadrage carré."
+  },
+  {
+    "file": "portraits/system_glacial.png",
+    "width": 512,
+    "height": 512,
+    "transparent": false,
+    "section": "Portraits des systèmes (fiche d'un système)",
+    "description": "Portrait du monde « Glacial » vu depuis l'orbite. Doit refléter son identité dans l'univers de Kelora (voir le wiki), cadrage carré."
+  },
+  {
+    "file": "portraits/system_ocean.png",
+    "width": 512,
+    "height": 512,
+    "transparent": false,
+    "section": "Portraits des systèmes (fiche d'un système)",
+    "description": "Portrait du monde « Ocean » vu depuis l'orbite. Doit refléter son identité dans l'univers de Kelora (voir le wiki), cadrage carré."
+  },
+  {
+    "file": "portraits/system_fertile.png",
+    "width": 512,
+    "height": 512,
+    "transparent": false,
+    "section": "Portraits des systèmes (fiche d'un système)",
+    "description": "Portrait du monde « Fertile » vu depuis l'orbite. Doit refléter son identité dans l'univers de Kelora (voir le wiki), cadrage carré."
+  },
+  {
+    "file": "portraits/system_vegetal.png",
+    "width": 512,
+    "height": 512,
+    "transparent": false,
+    "section": "Portraits des systèmes (fiche d'un système)",
+    "description": "Portrait du monde « Vegetal » vu depuis l'orbite. Doit refléter son identité dans l'univers de Kelora (voir le wiki), cadrage carré."
+  },
+  {
+    "file": "factions/emblem_vesti.png",
+    "width": 256,
+    "height": 256,
+    "transparent": true,
+    "section": "Factions",
+    "description": "Emblème des Vesti, qui dirigent l'effort de guerre. Sobre, institutionnel, monochrome lisible."
+  },
+  {
+    "file": "factions/emblem_relats.png",
+    "width": 256,
+    "height": 256,
+    "transparent": true,
+    "section": "Factions",
+    "description": "Emblème des Relats, qui fournissent les pilotes de Janus. Plus organique, culturel."
+  },
+  {
+    "file": "factions/emblem_zhol.png",
+    "width": 256,
+    "height": 256,
+    "transparent": true,
+    "section": "Factions",
+    "description": "Emblème/glyphe Zhol (un symbole d'interface, pas un logo officiel). Organo-mécanique, inquiétant."
+  },
+  {
+    "file": "ui/icon_population.png",
+    "width": 48,
+    "height": 48,
+    "transparent": true,
+    "section": "Interface : icônes",
+    "description": "Icône population (silhouettes ou foyer)."
+  },
+  {
+    "file": "ui/icon_production.png",
+    "width": 48,
+    "height": 48,
+    "transparent": true,
+    "section": "Interface : icônes",
+    "description": "Icône production / budget de la manche (engrenage, lingot ou énergie)."
+  },
+  {
+    "file": "ui/icon_ship.png",
+    "width": 48,
+    "height": 48,
+    "transparent": true,
+    "section": "Interface : icônes",
+    "description": "Icône vaisseau de défense."
+  },
+  {
+    "file": "ui/icon_janus.png",
+    "width": 48,
+    "height": 48,
+    "transparent": true,
+    "section": "Interface : icônes",
+    "description": "Icône Janus."
+  },
+  {
+    "file": "ui/icon_research.png",
+    "width": 48,
+    "height": 48,
+    "transparent": true,
+    "section": "Interface : icônes",
+    "description": "Icône recherche."
+  },
+  {
+    "file": "ui/icon_evacuate.png",
+    "width": 48,
+    "height": 48,
+    "transparent": true,
+    "section": "Interface : icônes",
+    "description": "Icône évacuation (flèche, convoi)."
+  },
+  {
+    "file": "ui/icon_year.png",
+    "width": 48,
+    "height": 48,
+    "transparent": true,
+    "section": "Interface : icônes",
+    "description": "Icône du temps qui passe (sablier ou horloge)."
+  },
+  {
+    "file": "ui/icon_research_level_0.png",
+    "width": 64,
+    "height": 64,
+    "transparent": true,
+    "section": "Interface : icônes",
+    "description": "Niveau de recherche 0 : « Une civilisation extraterrestre ? ». Silhouette de cité inconnue."
+  },
+  {
+    "file": "ui/icon_research_level_1.png",
+    "width": 64,
+    "height": 64,
+    "transparent": true,
+    "section": "Interface : icônes",
+    "description": "Niveau 1 : « Un essaim ? ». Motif d'essaim, de frelons."
+  },
+  {
+    "file": "ui/icon_research_level_2.png",
+    "width": 64,
+    "height": 64,
+    "transparent": true,
+    "section": "Interface : icônes",
+    "description": "Niveau 2 : « Un virus technologique ». Motif de code, de propagation."
+  },
+  {
+    "file": "ui/icon_research_level_3.png",
+    "width": 64,
+    "height": 64,
+    "transparent": true,
+    "section": "Interface : icônes",
+    "description": "Niveau 3 : « Une intelligence plurielle ». Réseau de nœuds distincts, plus ambigu."
+  },
+  {
+    "file": "ui/button_fortify.png",
+    "width": 256,
+    "height": 64,
+    "transparent": true,
+    "section": "Interface : boutons d'action",
+    "description": "Bouton « Renforcer » (construire des vaisseaux). État normal."
+  },
+  {
+    "file": "ui/button_build_janus.png",
+    "width": 256,
+    "height": 64,
+    "transparent": true,
+    "section": "Interface : boutons d'action",
+    "description": "Bouton « Construire un Janus »."
+  },
+  {
+    "file": "ui/button_research.png",
+    "width": 256,
+    "height": 64,
+    "transparent": true,
+    "section": "Interface : boutons d'action",
+    "description": "Bouton « Recherche »."
+  },
+  {
+    "file": "ui/button_evacuate.png",
+    "width": 256,
+    "height": 64,
+    "transparent": true,
+    "section": "Interface : boutons d'action",
+    "description": "Bouton « Évacuer »."
+  },
+  {
+    "file": "ui/button_deploy.png",
+    "width": 256,
+    "height": 64,
+    "transparent": true,
+    "section": "Interface : boutons d'action",
+    "description": "Bouton « Déployer des Janus »."
+  },
+  {
+    "file": "ui/button_intercept.png",
+    "width": 256,
+    "height": 64,
+    "transparent": true,
+    "section": "Interface : boutons d'action",
+    "description": "Bouton « Intercepter une ruche »."
+  },
+  {
+    "file": "ui/button_end_turn.png",
+    "width": 256,
+    "height": 64,
+    "transparent": true,
+    "section": "Interface : boutons d'action",
+    "description": "Bouton « Manche suivante », le plus visible de tous."
+  },
+  {
+    "file": "ui/button_hold.png",
+    "width": 320,
+    "height": 80,
+    "transparent": true,
+    "section": "Interface : boutons d'action",
+    "description": "Dilemme : « Tenir » (tenter de libérer le système tombé). Ton espoir, risque."
+  },
+  {
+    "file": "ui/button_purge.png",
+    "width": 320,
+    "height": 80,
+    "transparent": true,
+    "section": "Interface : boutons d'action",
+    "description": "Dilemme : « Détruire la planète ». Ton froid, grave, irréversible."
+  },
+  {
+    "file": "ui/panel_background.png",
+    "width": 512,
+    "height": 512,
+    "transparent": true,
+    "section": "Interface : boutons d'action",
+    "description": "Fond de panneau d'interface, 9-slice possible : bords nets, centre uni translucide."
+  },
+  {
+    "file": "events/hive_detected.png",
+    "width": 1280,
+    "height": 720,
+    "transparent": false,
+    "section": "Illustrations d'événements (fenêtre de narration)",
+    "description": "Une ruche est détectée. Vue d'une ruche inerte qui se réactive au loin."
+  },
+  {
+    "file": "events/blockade_holds.png",
+    "width": 1280,
+    "height": 720,
+    "transparent": false,
+    "section": "Illustrations d'événements (fenêtre de narration)",
+    "description": "Le blocus tient : vaisseaux en orbite, tirs, ruche repoussée."
+  },
+  {
+    "file": "events/blockade_collapses.png",
+    "width": 1280,
+    "height": 720,
+    "transparent": false,
+    "section": "Illustrations d'événements (fenêtre de narration)",
+    "description": "Le blocus s'effondre : matière Zhol qui atteint le sol, défense submergée."
+  },
+  {
+    "file": "events/planet_purged.png",
+    "width": 1280,
+    "height": 720,
+    "transparent": false,
+    "section": "Illustrations d'événements (fenêtre de narration)",
+    "description": "Une planète détruite à l'antimatière. Beau et terrible. Aucune célébration."
+  },
+  {
+    "file": "events/system_liberated.png",
+    "width": 1280,
+    "height": 720,
+    "transparent": false,
+    "section": "Illustrations d'événements (fenêtre de narration)",
+    "description": "Système libéré par les Janus : percée, survivants, soulagement fragile."
+  },
+  {
+    "file": "events/hybrid_incident.png",
+    "width": 1280,
+    "height": 720,
+    "transparent": false,
+    "section": "Illustrations d'événements (fenêtre de narration)",
+    "description": "Incident hybride : une IA hybridée dévie, alignement non garanti."
+  },
+  {
+    "file": "screens/title_screen.png",
+    "width": 1920,
+    "height": 1080,
+    "transparent": false,
+    "section": "Écrans",
+    "description": "Écran-titre : la fenêtre de plusieurs siècles, l'humanité face aux ruches. Laisser de la place pour le titre."
+  },
+  {
+    "file": "screens/game_over_defeat.png",
+    "width": 1920,
+    "height": 1080,
+    "transparent": false,
+    "section": "Écrans",
+    "description": "Fin : défaite. Sobre, presque silencieuse."
+  },
+  {
+    "file": "screens/game_over_bitter_victory.png",
+    "width": 1920,
+    "height": 1080,
+    "transparent": false,
+    "section": "Écrans",
+    "description": "Fin : victoire amère. L'humanité tient, à quel prix."
+  },
+  {
+    "file": "screens/game_over_victory.png",
+    "width": 1920,
+    "height": 1080,
+    "transparent": false,
+    "section": "Écrans",
+    "description": "Fin : victoire. Plus lumineuse, sans triomphalisme."
+  }
+]

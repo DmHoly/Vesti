@@ -1,0 +1,164 @@
+"""Génère les assets placeholder, assets/manifest.json et assets/README.md à partir d'une seule liste.
+
+Pour remplacer un placeholder par un vrai visuel : garder exactement le même nom de fichier
+et les mêmes dimensions (ou un multiple entier de ratio identique).
+Relancer ce script ne doit se faire que pour régénérer les placeholders : il écrase les fichiers.
+"""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from PIL import Image, ImageDraw, ImageFont
+
+ROOT = Path(__file__).resolve().parent.parent / "assets"
+
+SYSTEMS = ["anselm", "archive", "aevalis", "rivage", "silex", "eridani",
+           "twin_heart", "mycelium", "glacial", "ocean", "fertile", "vegetal"]
+
+# (chemin relatif, (largeur, hauteur), transparent, description)
+SPEC: dict[str, list[tuple[str, tuple[int, int], bool, str]]] = {
+    "Carte stratégique : les systèmes": [
+        ("map/system_ok.png", (128, 128), True, "Système intact. Monde habité vu de l'espace, vert/bleu, vivant. Se lit à 40 px de large."),
+        ("map/system_contaminated.png", (128, 128), True, "Système contaminé : même monde, avec des taches orange et des veines organo-mécaniques en surface."),
+        ("map/system_fallen.png", (128, 128), True, "Système tombé : surface largement assimilée, rouge sombre, lueurs de résistance."),
+        ("map/system_destroyed.png", (128, 128), True, "Système détruit à l'antimatière : débris, anneau de poussière, noyau éteint."),
+        ("map/system_selected_ring.png", (160, 160), True, "Anneau de sélection autour d'un système (clair, fin, légèrement lumineux)."),
+        ("map/system_label_plate.png", (192, 40), True, "Plaque sous un nom de système : translucide, bord fin, très discrète."),
+        ("map/edge_route.png", (256, 8), True, "Route entre deux systèmes, répétable horizontalement (tileable)."),
+        ("map/hive_marker.png", (64, 64), True, "Ruche Zhol en approche : forme organo-mécanique anguleuse, rouge/magenta, silhouette lisible."),
+        ("map/hive_trail.png", (256, 16), True, "Traînée de la ruche, tileable horizontalement, dégradé vers la transparence."),
+        ("map/defense_ship.png", (24, 24), True, "Un vaisseau de défense, vu de dessus, blanc/gris. Affiché en dizaines autour des systèmes."),
+        ("map/janus_marker.png", (64, 64), True, "Un Janus (vaisseau à saut PRL, précieux). Plus grand et distinctif que les vaisseaux, teinte dorée/cyan."),
+        ("map/background_starfield.png", (1920, 1080), False, "Fond de la carte : espace profond bleu nuit, étoiles discrètes, aucun élément qui gêne la lecture."),
+    ],
+    "Portraits des systèmes (fiche d'un système)": [
+        (f"portraits/system_{n}.png", (512, 512), False,
+         f"Portrait du monde « {n.replace('_', ' ').title()} » vu depuis l'orbite. Doit refléter son identité dans l'univers de Kelora (voir le wiki), cadrage carré.")
+        for n in SYSTEMS
+    ],
+    "Factions": [
+        ("factions/emblem_vesti.png", (256, 256), True, "Emblème des Vesti, qui dirigent l'effort de guerre. Sobre, institutionnel, monochrome lisible."),
+        ("factions/emblem_relats.png", (256, 256), True, "Emblème des Relats, qui fournissent les pilotes de Janus. Plus organique, culturel."),
+        ("factions/emblem_zhol.png", (256, 256), True, "Emblème/glyphe Zhol (un symbole d'interface, pas un logo officiel). Organo-mécanique, inquiétant."),
+    ],
+    "Interface : icônes": [
+        ("ui/icon_population.png", (48, 48), True, "Icône population (silhouettes ou foyer)."),
+        ("ui/icon_production.png", (48, 48), True, "Icône production / budget de la manche (engrenage, lingot ou énergie)."),
+        ("ui/icon_ship.png", (48, 48), True, "Icône vaisseau de défense."),
+        ("ui/icon_janus.png", (48, 48), True, "Icône Janus."),
+        ("ui/icon_research.png", (48, 48), True, "Icône recherche."),
+        ("ui/icon_evacuate.png", (48, 48), True, "Icône évacuation (flèche, convoi)."),
+        ("ui/icon_year.png", (48, 48), True, "Icône du temps qui passe (sablier ou horloge)."),
+        ("ui/icon_research_level_0.png", (64, 64), True, "Niveau de recherche 0 : « Une civilisation extraterrestre ? ». Silhouette de cité inconnue."),
+        ("ui/icon_research_level_1.png", (64, 64), True, "Niveau 1 : « Un essaim ? ». Motif d'essaim, de frelons."),
+        ("ui/icon_research_level_2.png", (64, 64), True, "Niveau 2 : « Un virus technologique ». Motif de code, de propagation."),
+        ("ui/icon_research_level_3.png", (64, 64), True, "Niveau 3 : « Une intelligence plurielle ». Réseau de nœuds distincts, plus ambigu."),
+    ],
+    "Interface : boutons d'action": [
+        ("ui/button_fortify.png", (256, 64), True, "Bouton « Renforcer » (construire des vaisseaux). État normal."),
+        ("ui/button_build_janus.png", (256, 64), True, "Bouton « Construire un Janus »."),
+        ("ui/button_research.png", (256, 64), True, "Bouton « Recherche »."),
+        ("ui/button_evacuate.png", (256, 64), True, "Bouton « Évacuer »."),
+        ("ui/button_deploy.png", (256, 64), True, "Bouton « Déployer des Janus »."),
+        ("ui/button_intercept.png", (256, 64), True, "Bouton « Intercepter une ruche »."),
+        ("ui/button_end_turn.png", (256, 64), True, "Bouton « Manche suivante », le plus visible de tous."),
+        ("ui/button_hold.png", (320, 80), True, "Dilemme : « Tenir » (tenter de libérer le système tombé). Ton espoir, risque."),
+        ("ui/button_purge.png", (320, 80), True, "Dilemme : « Détruire la planète ». Ton froid, grave, irréversible."),
+        ("ui/panel_background.png", (512, 512), True, "Fond de panneau d'interface, 9-slice possible : bords nets, centre uni translucide."),
+    ],
+    "Illustrations d'événements (fenêtre de narration)": [
+        ("events/hive_detected.png", (1280, 720), False, "Une ruche est détectée. Vue d'une ruche inerte qui se réactive au loin."),
+        ("events/blockade_holds.png", (1280, 720), False, "Le blocus tient : vaisseaux en orbite, tirs, ruche repoussée."),
+        ("events/blockade_collapses.png", (1280, 720), False, "Le blocus s'effondre : matière Zhol qui atteint le sol, défense submergée."),
+        ("events/planet_purged.png", (1280, 720), False, "Une planète détruite à l'antimatière. Beau et terrible. Aucune célébration."),
+        ("events/system_liberated.png", (1280, 720), False, "Système libéré par les Janus : percée, survivants, soulagement fragile."),
+        ("events/hybrid_incident.png", (1280, 720), False, "Incident hybride : une IA hybridée dévie, alignement non garanti."),
+    ],
+    "Écrans": [
+        ("screens/title_screen.png", (1920, 1080), False, "Écran-titre : la fenêtre de plusieurs siècles, l'humanité face aux ruches. Laisser de la place pour le titre."),
+        ("screens/game_over_defeat.png", (1920, 1080), False, "Fin : défaite. Sobre, presque silencieuse."),
+        ("screens/game_over_bitter_victory.png", (1920, 1080), False, "Fin : victoire amère. L'humanité tient, à quel prix."),
+        ("screens/game_over_victory.png", (1920, 1080), False, "Fin : victoire. Plus lumineuse, sans triomphalisme."),
+    ],
+}
+
+COLORS = {
+    "map": (40, 120, 90), "portraits": (60, 80, 140), "factions": (140, 110, 40),
+    "ui": (90, 90, 120), "events": (130, 50, 70), "screens": (50, 50, 90),
+}
+
+
+def _font(size: int):
+    for p in ("/usr/share/fonts/TTF/DejaVuSans.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"):
+        try:
+            return ImageFont.truetype(p, size)
+        except OSError:
+            continue
+    return ImageFont.load_default(size)
+
+
+def make_placeholder(rel: str, size: tuple[int, int], transparent: bool) -> Image.Image:
+    cat = rel.split("/")[0]
+    w, h = size
+    col = COLORS[cat]
+    img = Image.new("RGBA", size, (0, 0, 0, 0) if transparent else col + (255,))
+    d = ImageDraw.Draw(img)
+    if transparent:
+        d.rounded_rectangle([1, 1, w - 2, h - 2], radius=min(w, h) // 8, fill=col + (170,), outline=(255, 255, 255, 220), width=max(1, min(w, h) // 64))
+    else:
+        d.rectangle([0, 0, w - 1, h - 1], outline=(255, 255, 255, 255), width=max(2, min(w, h) // 200))
+        d.line([0, 0, w, h], fill=(255, 255, 255, 80), width=2)
+        d.line([0, h, w, 0], fill=(255, 255, 255, 80), width=2)
+    name = Path(rel).stem
+    fs = max(8, min(w // max(8, len(name) // 2 + 2), h // 4, 40))
+    f = _font(fs)
+    d.text((w / 2, h / 2 - fs * 0.6), name, fill=(255, 255, 255, 255), font=f, anchor="mm")
+    d.text((w / 2, h / 2 + fs * 0.7), f"{w}x{h}", fill=(255, 255, 255, 200), font=_font(max(7, fs - 3)), anchor="mm")
+    return img
+
+
+def main() -> None:
+    manifest, lines = [], []
+    lines += [
+        "# Assets",
+        "",
+        "Tous les fichiers ici sont des **placeholders** générés par `tools/gen_placeholders.py` : un rectangle coloré avec le nom du fichier et sa taille. "
+        "Ils servent de liste de commandes pour la génération des vrais visuels.",
+        "",
+        "## Comment remplacer un asset",
+        "",
+        "- Garder **exactement le même nom de fichier** et le même chemin. Le jeu cherchera ces noms.",
+        "- Garder **les mêmes dimensions** (ou un multiple exact : x2 pour l'écran Retina, le même ratio).",
+        "- Format PNG. **Fond transparent** pour tout ce qui est marqué « transparent », fond opaque pour les autres.",
+        "- Le code dessine encore la carte en vectoriel (`vesti/render.py`) : ces assets seront branchés plus tard.",
+        "",
+        "## Direction artistique (à ajuster)",
+        "",
+        "- Science-fiction sobre, ton grave. Plus proche d'une carte d'état-major que d'un jeu d'arcade.",
+        "- Fond sombre bleu nuit (`#0a0c16`). Couleurs d'état utilisées dans le jeu : "
+        "intact `#58c48c`, contaminé `#f0aa3c`, tombé `#e14646`, détruit `#464650`, ruche `#eb3c5a`.",
+        "- Lisibilité d'abord : une icône de carte doit rester claire à 40 px de large.",
+        "- Les Zhol ont un aspect organo-mécanique, ni insecte ni robot, avec une altérité marquée.",
+        "",
+        "## Noms et dimensions",
+    ]
+    total = 0
+    for section, items in SPEC.items():
+        lines += ["", f"### {section}", "", "| Fichier | Taille | Transparent | Description |", "|---|---|---|---|"]
+        for rel, size, transp, desc in items:
+            path = ROOT / rel
+            path.parent.mkdir(parents=True, exist_ok=True)
+            make_placeholder(rel, size, transp).save(path, optimize=True)
+            lines.append(f"| `{rel}` | {size[0]}x{size[1]} | {'oui' if transp else 'non'} | {desc} |")
+            manifest.append({"file": rel, "width": size[0], "height": size[1], "transparent": transp,
+                             "section": section, "description": desc})
+            total += 1
+    lines += ["", f"Total : {total} assets."]
+    (ROOT / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    (ROOT / "README.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print(f"{total} placeholders écrits dans {ROOT}")
+
+
+if __name__ == "__main__":
+    main()
