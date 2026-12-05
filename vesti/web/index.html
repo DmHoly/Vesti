@@ -145,6 +145,9 @@ input[type=range]{width:150px;accent-color:var(--gold)}
 #menu .page p{line-height:1.6;color:#cfd3e8;margin:10px 0}#menu .page li{line-height:1.55;margin:6px 0;color:#cfd3e8}#menu .page b{color:#fff}
 #menu .nav{display:flex;justify-content:space-between;align-items:center;margin-top:16px;gap:10px}#menu .dots{display:flex;gap:6px}#menu .dots i{width:8px;height:8px;border-radius:50%;background:#2c3463}#menu .dots i.on{background:var(--gold)}
 #menu .stage{position:relative;height:230px;margin:-6px auto 6px;width:230px}#menu .stage svg{overflow:visible}
+#menu .bgart{position:fixed;inset:0;background-size:cover;background-position:center;opacity:.55;pointer-events:none}#menu .bgart::after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,#07080f55 0,#07080fe6 75%)}
+#menu .logo{display:block;max-width:min(520px,80vw);max-height:130px;margin:0 auto 6px}#menu .emb{display:flex;gap:26px;justify-content:center;margin:26px 0 0;opacity:.8}#menu .emb img{height:46px;filter:drop-shadow(0 0 8px #000)}
+.banner img{width:100%;max-height:170px;object-fit:cover;border-radius:10px;display:block;margin-bottom:12px}
 #menu .stars{position:fixed;inset:0;pointer-events:none;opacity:.8}#menu .stars i{position:absolute;width:2px;height:2px;background:#cfd8ff;border-radius:50%;animation:tw 4s infinite ease-in-out}
 @keyframes tw{0%,100%{opacity:.15}50%{opacity:1}}@keyframes orbit{to{transform:rotate(360deg)}}
 #menu .orb{position:absolute;inset:-26px;animation:orbit 26s linear infinite}#menu .orb b{position:absolute;left:50%;top:-5px;width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-bottom:11px solid #5fd0c0}
@@ -307,6 +310,7 @@ function render(){
   $('h-tech').textContent = S.saga ? `${S.stats.techs} / ${S.techs.length}` : '-';
   $('h-pts').textContent = S.saga ? `${S.points} (+${Math.round(100*S.point_progress)} %)` : '-'; $('h-pts').style.color = S.saga && S.points>0 ? 'var(--gold)' : '';
   document.querySelectorAll('i.ih').forEach(e=>{ e.innerHTML = ic(e.dataset.ic, 13); });
+  $('mapwrap').style.backgroundImage = useAssets ? 'url(/assets/map/background_starfield.png)' : ''; $('mapwrap').style.backgroundSize = 'cover';
   $('assetbtn').classList.toggle('sel', useAssets); $('sndbtn').textContent = sound?'🔊':'🔇';
   $('controls').innerHTML = `<button class="play" data-op="play">${playing?'⏸ Pause':'▶ Lancer'}</button>` +
     SPEEDS.map((s,i)=>`<button data-op="speed" data-key="${i}" class="${i===speed?'sel':''}">${s.l}</button>`).join('') +
@@ -459,7 +463,7 @@ function storyRender(){
   const C = $('story'); if (story<0){ C.style.display='none'; return; }
   if (story>=INTRO.length){ story=-1; C.style.display='none'; localStorage.setItem('vesti_story','1'); coachRender(); return; }
   const pg = INTRO[story]; C.style.display='block';
-  C.innerHTML = `<div class="sc"><div class="k">${pg[0]} · ${story+1}/${INTRO.length}</div><h3>${pg[1]}</h3><p>${pg[2]}</p><div class="row"><button data-op="sskip">Passer</button><button class="big" style="flex:0 0 auto" data-op="snext">${story===INTRO.length-1?'Commencer':'Suite →'}</button></div></div>`;
+  C.innerHTML = `<div class="sc">${OIMG('story/story_'+(story+1)+'.png','width:100%;max-height:150px;object-fit:cover;border-radius:8px;margin-bottom:8px')}<div class="k">${pg[0]} · ${story+1}/${INTRO.length}</div><h3>${pg[1]}</h3><p>${pg[2]}</p><div class="row"><button data-op="sskip">Passer</button><button class="big" style="flex:0 0 auto" data-op="snext">${story===INTRO.length-1?'Commencer':'Suite →'}</button></div></div>`;
 }
 function startStory(){ story = 0; $('coach').style.display='none'; storyRender(); }
 function renderMenu(){
@@ -470,8 +474,8 @@ function renderMenu(){
   const runs = loadRuns(), best = runs.slice().sort((a,b)=>b.score-a.score).slice(0,5), worst = runs.length>5 ? runs.slice().sort((a,b)=>a.score-b.score).slice(0,3) : [];
   const row = r => `<div class="run"><span>${esc(r.label)} · <b>${r.saved} %</b></span><em>graine ${r.seed} · ${esc(r.date)}</em></div>`;
   const got = loadAch();
-  m.innerHTML = `<div class="stars">${window.__menuStars}</div><div class="mb"><div class="stage">${window.__menuPlanet}<div class="orb"><b></b></div><div class="orb2"><b></b></div></div>
-    <h1>VESTI</h1><p class="quote">${window.__menuQuote}</p><p class="sub">Mille ans de guerre contre les ruches Zhol · univers de Kelora</p>
+  m.innerHTML = (useAssets ? `<div class="bgart" style="background-image:url(/assets/screens/title_screen.png)"></div>` : '') + `<div class="stars">${window.__menuStars}</div><div class="mb"><div class="stage">${window.__menuPlanet}<div class="orb"><b></b></div><div class="orb2"><b></b></div></div>
+    ${useAssets?`<img class="logo" src="/assets/ui/logo_vesti.png" alt="VESTI" onerror="this.outerHTML='<h1>VESTI</h1>'">`:'<h1>VESTI</h1>'}<p class="quote">${window.__menuQuote}</p><p class="sub">Mille ans de guerre contre les ruches Zhol · univers de Kelora</p>${useAssets?'<div class="emb">'+['vesti','relats','zhol'].map(f=>`<img src="/assets/factions/emblem_${f}.png" alt="${f}" title="${f}" onerror="this.remove()">`).join('')+'</div>':''}
     <button class="mbtn primary" data-op="mclose">${started?'▶ Reprendre la partie':'▶ Jouer'}</button>
     ${started?'<button class="mbtn" data-op="newgame">Nouvelle partie</button>':''}
     <button class="mbtn" data-op="mtuto">Tutoriel en jeu (nouvelle partie guidée)</button>
@@ -541,19 +545,21 @@ function renderMap(){
     if (!el){ el = document.createElementNS('http://www.w3.org/2000/svg','g'); el.id='h'+h.id; el.setAttribute('class','hive');
       el.style.transform = `translate(${h.pos[0]}px,${h.pos[1]}px)`; layer.appendChild(el); }
     const k = h.kind==='mère' ? 1.7 : h.kind==='éclaireur' ? 0.7 : 1, fillc = h.kind==='mère' ? '#a0123a' : h.kind==='éclaireur' ? '#ff8a5a' : '#eb3c5a';
-    el.innerHTML = `<polygon class="${h.held?'pulse':''}" points="0,${-11*k} ${9*k},0 0,${11*k} ${-9*k},0" fill="${fillc}" stroke="${h.kind==='mère'?'#ff5a7a':'#0a0c16'}" stroke-width="2"/>` +
+    el.innerHTML = (useAssets ? `<g class="${h.held?'pulse':''}">${AIMG('map/hive_marker.png', -14*k, -14*k, 28*k, 28*k)}</g>` : `<polygon class="${h.held?'pulse':''}" points="0,${-11*k} ${9*k},0 0,${11*k} ${-9*k},0" fill="${fillc}" stroke="${h.kind==='mère'?'#ff5a7a':'#0a0c16'}" stroke-width="2"/>`) +
       `<text y="${(h.held?-30:-16)*Math.max(1,k*.8)}" text-anchor="middle" fill="#ff8aa0" font-size="11">${h.kind==='mère'?'MÈRE ':''}≈${h.estimate}${h.held?'':` · ${h.eta} m.`}</text>`;
     requestAnimationFrame(()=>{ el.style.transform = `translate(${h.pos[0]}px,${h.pos[1]}px)`; });
   }
   [...layer.children].forEach(el=>{ if(!seen.has(el.id)) el.remove(); });
 }
 
+const OIMG = (path, style='', cls='') => useAssets ? `<img class="${cls}" src="/assets/${path}" alt="" style="${style}" onerror="this.remove()">` : '';
 const AIMG = (path, x, y, w, h, extra='') => `<image href="/assets/${path}" x="${x}" y="${y}" width="${w}" height="${h}" ${extra}/>`;
 function miniPlanet(s, x, y, r, col, fill){
   const ring = `<circle class="body" cx="${x}" cy="${y}" r="${r+(S.systems.length>40?1:2)}" fill="none" stroke="${col}" stroke-width="${S.systems.length>40?1:2.5}" stroke-opacity=".8"/>`;
   if (!s.kind) return `<circle class="body" cx="${x}" cy="${y}" r="${r}" fill="#0a0c16" stroke="${col}" stroke-width="5" opacity="${0.45+0.55*fill}"/>`;
   const op = 0.5+0.5*fill;
-  if (useAssets) return `<g opacity="${op}">${AIMG('planets/mini_'+s.kind+'.png', x-r, y-r, 2*r, 2*r)}</g>` + ring;
+  if (useAssets){ const v = s.status==='fallen'||s.status==='contaminated' ? 'map/system_'+s.status+'.png' : 'planets/mini_'+s.kind+'.png';
+    return `<g opacity="${op}">${AIMG(v, x-r, y-r, 2*r, 2*r, `onerror="this.setAttribute('href','/assets/planets/mini_${s.kind}.png')"`)}</g>` + ring + (sel===s.name ? AIMG('map/system_selected_ring.png', x-r*1.5, y-r*1.5, r*3, r*3) : ''); }
   const R = rng32(s.seed||1), id = 'cp'+(s.seed||0), [c1,c2,c3] = s.colors;
   let h = `<g opacity="${op}"><clipPath id="${id}"><circle cx="${x}" cy="${y}" r="${r}"/></clipPath><circle cx="${x}" cy="${y}" r="${r}" fill="url(#pg-${s.kind})"/><g clip-path="url(#${id})">`;
   for (let i=0;i<3;i++){ h += `<ellipse cx="${x+(R()-.5)*r*.5}" cy="${y+(R()*2-1)*r*.8}" rx="${r}" ry="${1.5+R()*r*.18}" fill="${R()<.5?c3:c2}" opacity="${.2+R()*.25}"/>`; }
@@ -683,7 +689,7 @@ function worldHTML(){
   const F = new Set(S.features), zone = ZLAB[s.zone] || s.zone, pct = Math.round(100*s.pop/Math.max(1,s.pop0));
   const hv = S.hives.filter(x=>x.target===s.name).sort((a,b)=>a.eta-b.eta);
   const bon = s.bonus_active ? `<span style="color:var(--ok)">actif à ${Math.round(100*s.bonus_active)} %</span>` : `<span style="color:var(--fall)">perdu</span>`;
-  let h = `<div style="display:flex;gap:12px;align-items:center"><div>${useAssets&&s.kind?`<img src="/assets/planets/portrait_${encodeURIComponent(s.kind)}.png" alt="" width="112" height="112" style="border-radius:12px;display:block">`:planetSVG(s)}</div><div><h2 style="margin:0;font-size:20px;color:#e1e4f0;text-transform:none;letter-spacing:0">${esc(s.name)}</h2>
+  let h = `<div style="display:flex;gap:12px;align-items:center"><div>${useAssets&&s.kind?`<img src="/assets/portraits/system_${esc(s.name.toLowerCase().replace(/[^a-z]+/g,'_'))}.png" alt="" width="112" height="112" style="border-radius:12px;display:block" onerror="this.onerror=null;this.src='/assets/planets/portrait_${encodeURIComponent(s.kind)}.png'">`:planetSVG(s)}</div><div><h2 style="margin:0;font-size:20px;color:#e1e4f0;text-transform:none;letter-spacing:0">${esc(s.name)}</h2>
     <div class="dim small">${esc(s.kind_name||'')} · ${esc(zone)}</div>
     <div class="small" style="margin-top:6px;color:${COL[s.status]}">${STATUS_FR[s.status]}</div>
     <div class="small">${s.pop} M sur ${s.pop0} M (${pct} %)</div><div class="small">${s.ships} orbitaux · ${s.stationed||0} Relats</div></div></div>`;
@@ -812,7 +818,8 @@ function renderCouncil(){
 function renderEvent(){
   const c = $('eventcard'), e = S.pending_event;
   if (!e || playing || S.finished || S.pending_council || S.pending_age){ c.style.display='none'; return; }
-  c.innerHTML = `<div class="box"><h3>${esc(e.title)}</h3><p class="dim">${esc(e.text)}</p>` +
+  const EVI = {hybrid:'hybrid_incident',code:'hive_detected',artefact:'hive_detected',sacrifice:'blockade_holds',mutiny:'blockade_collapses',refugees:'system_liberated'};
+  c.innerHTML = `<div class="box"><div class="banner">${useAssets?`<img src="/assets/events/event_${esc(e.id||'')}.png" alt="" onerror="${EVI[e.id]?`this.onerror=function(){this.remove()};this.src='/assets/events/${EVI[e.id]}.png'`:'this.remove()'}">`:''}</div><h3>${esc(e.title)}</h3><p class="dim">${esc(e.text)}</p>` +
     e.choices.map(ch=>`<button class="ch" data-op="evchoice" data-key="${ch.id}"><b>${esc(ch.label)}<span class="tag2" style="background:${ch.style==='bold'?'#5a2a1a':'#1f3d33'}">${ch.style==='bold'?'audacieux':'prudent'}</span></b><span>${esc(ch.desc)}</span></button>`).join('') +
     `<p class="small dim" style="margin:10px 0 0">Si tu lances le temps sans choisir, ta doctrine tranche (${esc(S.catalog.event_styles[S.doctrine.event_style])}).</p></div>`;
   c.style.display='flex';
@@ -1058,7 +1065,8 @@ function renderModal(){
       ${B.events.length?`<h4>Tes choix</h4>${li(B.events.map(e=>`an ${e.year} · ${esc(e.title)} : <b>${esc(e.choice)}</b>`))}`:''}
       ${B.falls.length?`<h4>Les pertes</h4>${li(B.falls.map(f=>`an ${f.year} · ${esc(f.text)}`))}`:''}</div>`;
   }
-  $('modalbox').innerHTML = `<h2>${o.label.charAt(0).toUpperCase()+o.label.slice(1)}</h2><p>${txt}</p>
+  const endImg = ({'défaite':'defeat','survie':'defeat','victoire amère':'bitter_victory'})[o.label] || 'victory';
+  $('modalbox').innerHTML = `<div class="banner">${OIMG('screens/game_over_'+endImg+'.png')}</div><h2>${o.label.charAt(0).toUpperCase()+o.label.slice(1)}</h2><p>${txt}</p>
     <p class="dim">${pct} % de la population sauvée · ${o.purges} planète${o.purges>1?'s':''} détruite${o.purges>1?'s':''}${o.purges?` (${Math.round(o.hidden_survivors)} M de survivants cachés)`:''}<br>
     ${S.saga?`${o.techs} technologies · ${o.colonies} colonie${o.colonies>1?'s':''} fondée${o.colonies>1?'s':''}`:''}</p>${extra}
     <div class="btns"><button data-op="restart">Rejouer la même graine</button><button class="big" style="flex:0 0 auto" data-op="newgame">Nouvelle partie</button></div>`;
