@@ -147,11 +147,26 @@ input[type=range]{width:150px;accent-color:var(--gold)}
 #menu .stage{position:relative;height:230px;margin:-6px auto 6px;width:230px}#menu .stage svg{overflow:visible}
 #menu.title{background:#05060c;overflow:hidden}
 .tstage{position:relative;width:min(100vw,calc(100vh*1.7766));aspect-ratio:1672/941;margin:auto;background:url(/assets/screens/title_screen.png) center/100% 100% no-repeat;container-type:inline-size}
+.tstage .nav2{position:absolute;left:3.2%;top:40%;width:17.5%;display:flex;flex-direction:column;gap:.9cqw}
+.tstage .mi{display:flex;align-items:center;gap:.9cqw;width:100%;padding:.75cqw 1.1cqw;font-size:clamp(12px,1.4cqw,19px);font-family:Georgia,'Times New Roman',serif;color:#f6e7c1;text-align:left;background:linear-gradient(90deg,#0d1235f2,#0b0f2acc 85%,#0b0f2a55);border:1px solid #b8923a99;border-radius:.6cqw;box-shadow:0 .3cqw 1.2cqw #0009;transition:all .18s;cursor:pointer}
+.tstage .mi svg{width:1.7cqw;height:1.7cqw;min-width:16px;min-height:16px;stroke:#e8c35a;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.tstage .mi:hover,.tstage .mi:focus-visible{transform:translateX(.5cqw);border-color:#ffd56e;background:linear-gradient(90deg,#2a2410f5,#14110aee 85%,#14110a66);box-shadow:0 0 1.6cqw #f0c96a66;outline:none}
+.tstage .mi.main{border-color:#ffd56e;background:linear-gradient(90deg,#3a2f12f5,#1b150aee 85%,#1b150a66);font-weight:700}
+.tstage .mi.off{opacity:.45;cursor:default}.tstage .mi.off:hover{transform:none;box-shadow:0 .3cqw 1.2cqw #0009;border-color:#b8923a99}
 .tstage .hot{position:absolute;left:3.5%;width:15.4%;height:5.3%;background:transparent;border:1px solid transparent;border-radius:7px;padding:0;cursor:pointer;transition:all .18s}
 .tstage .hot:hover,.tstage .hot:focus-visible{background:#e8b84a1f;border-color:#f0c96a;box-shadow:0 0 18px #f0c96a66,inset 0 0 14px #f0c96a22;outline:none}
 .tstage .hot.off{cursor:default}.tstage .hot.off:hover{background:transparent;border-color:transparent;box-shadow:none}
 .tstage .qt{position:absolute;left:50%;bottom:2.2%;transform:translateX(-50%);width:60%;text-align:center;font-size:clamp(11px,1.35cqw,17px);color:#f6e7c1;text-shadow:0 1px 6px #000,0 0 14px #000;letter-spacing:.02em;font-style:italic}
-.tstage .tp{position:absolute;left:26%;top:40%;width:46%;max-height:54%;overflow:auto;background:#0b0f26f5;border:1px solid #b8923a;border-radius:12px;padding:18px 22px;box-shadow:0 10px 50px #000c;font-size:clamp(12px,1.25cqw,15px)}
+.tstage .hud{position:absolute;left:50%;bottom:6.5%;transform:translateX(-50%);display:flex;gap:1.2cqw;align-items:stretch}
+.tstage .chip2{display:flex;align-items:center;gap:.7cqw;padding:.55cqw 1.3cqw;background:linear-gradient(180deg,#141a3dee,#0a0e26ee);border:1px solid #b8923a;border-radius:.6cqw;box-shadow:0 0 1.4cqw #000a,inset 0 0 1cqw #f0c96a14;color:#f6e7c1;font-size:clamp(10px,1.15cqw,15px);white-space:nowrap}
+.tstage .chip2 b{color:#ffd56e;font-size:1.18em}.tstage .chip2 i{font-style:normal;font-size:1.3em}.tstage .chip2 .k{color:#9aa3cc;text-transform:uppercase;letter-spacing:.12em;font-size:.72em}
+.tstage .chip2.live{border-color:#58c48c;box-shadow:0 0 1.4cqw #58c48c44,inset 0 0 1cqw #58c48c14}
+.tstage .tp .cols2{display:grid;grid-template-columns:1fr 1fr;gap:20px}@media(max-width:900px){.tstage .tp .cols2{grid-template-columns:1fr}}
+.tstage .tp button{background:linear-gradient(180deg,#2a2410,#17140a);border:1px solid #b8923a;color:#f6e7c1;border-radius:7px;padding:7px 14px}.tstage .tp button:hover{border-color:#ffd56e;box-shadow:0 0 12px #f0c96a55}
+.tstage .tp h3{border-bottom:1px solid #b8923a55;padding-bottom:8px}.tstage .tp .bd{background:#10142f;border:1px solid #b8923a55;border-radius:10px;aspect-ratio:1;display:flex;align-items:center;justify-content:center}
+.tstage .tp .bd.on{border-color:#ffd56e;box-shadow:0 0 10px #f0c96a44}
+.tstage .tp{animation:tpin .22s ease-out}@keyframes tpin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.tstage .tp{position:absolute;left:25%;top:37%;width:50%;max-height:56%;overflow:auto;background:linear-gradient(180deg,#10163a,#080b1e);border:1px solid #d4a94a;border-radius:14px;padding:20px 26px;box-shadow:0 14px 60px #000d,0 0 0 4px #07091a,0 0 0 5px #b8923a66;font-size:clamp(12px,1.25cqw,15px)}
 .tstage .tp h3{margin:0 0 10px;color:#f0c96a;letter-spacing:.08em;font-size:1.3em}.tstage .tp .row2{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0}.tstage .tp .back{float:right}
 .tstage .tp p{color:#cfd3e8;line-height:1.55;margin:6px 0}.tstage .tp .bd img{width:100%;height:100%;object-fit:contain;border-radius:8px}
 #menu.title .badges{grid-template-columns:repeat(auto-fill,minmax(54px,1fr))}
@@ -486,19 +501,23 @@ function renderMenu(){
   const got = loadAch();
   m.classList.toggle('title', useAssets);
   if (useAssets){
-    const ys = [421,480,537,594,651,708,765], ops = ['newgame2','mresume','options','ency','succes','credits','mquit'], lab = ['Nouvelle partie','Reprendre la partie','Options','Encyclopédie','Succès et classement','Crédits','Quitter'];
-    const opOf = (o)=> o==='newgame2' ? (started?'newgame':'mclose') : o==='mresume' ? 'mclose' : (o==='mquit' ? 'mquit' : 'msub');
-    const hot = ys.map((y,i)=>`<button class="hot ${ops[i]==='mresume'&&!started?'off':''}" style="top:${(100*(y-25)/941).toFixed(2)}%" data-op="${opOf(ops[i])}" data-key="${ops[i]}" title="${lab[i]}" aria-label="${lab[i]}" ${ops[i]==='mresume'&&!started?'tabindex="-1"':''}></button>`).join('');
+    const IC = {play:'<path d="M7 5l12 7-12 7z"/>',folder:'<path d="M3 7h6l2 2h10v10H3z"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>',book:'<path d="M4 5h7a2 2 0 012 2v12a2 2 0 00-2-2H4zM20 5h-7a2 2 0 00-2 2v12a2 2 0 012-2h7z"/>',trophy:'<path d="M8 4h8v5a4 4 0 01-8 0zM8 6H4v1a4 4 0 004 4M16 6h4v1a4 4 0 01-4 4M12 13v4M8 20h8M10 17h4"/>',people:'<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.4"/><path d="M3 20c0-4 3-6 6-6s6 2 6 6M15 14c3 0 6 1.5 6 5"/>',power:'<path d="M12 3v8M6.5 6.5a8 8 0 1011 0"/>'};
+    const items = [[started?'newgame':'mclose','play',started?'Nouvelle partie':'Jouer','main'],[started?'mclose':'','folder','Reprendre la partie',started?'':'off'],['msub:options','gear','Options',''],['msub:ency','book','Encyclopédie',''],['msub:succes','trophy','Succès',''],['msub:credits','people','Crédits',''],['mquit','power','Quitter','']];
+    const hot = '<nav class="nav2">' + items.map(([o,ic,l,c])=>{ const [op,key] = o.split(':'); return `<button class="mi ${c}" ${op?`data-op="${op}" data-key="${key||''}"`:'disabled'}><svg viewBox="0 0 24 24">${IC[ic]}</svg>${l}</button>`; }).join('') + '</nav>';
     let sub = '';
     const back = '<button class="back" data-op="msub" data-key="">← Retour</button>';
     if (msub==='options') sub = `<h3>Options ${back}</h3><div class="row2"><button data-op="sound">Sons : ${sound?'activés':'désactivés'}</button><button data-op="assets">Images : ${useAssets?'activées':'désactivées (rendu vectoriel)'}</button></div><p class="dim">Les images désactivées affichent la carte en vectoriel, plus léger.</p>`;
     if (msub==='ency') sub = `<h3>Encyclopédie ${back}</h3><div class="row2"><button data-op="mstory">L'histoire des Zhol</button><button data-op="mtuto">Tutoriel en jeu (partie guidée)</button></div>
       <p><b>Vesti</b> : ceux qui dirigent l'effort de guerre. <b>Relats</b> : flottes conventionnelles et pilotes de Janus. <b>Janus</b> : vaisseaux à saut instantané, rares. <b>Zhol</b> : ruches organo-mécaniques, insaisissables, qui s'adaptent.</p>
       <p>Tu écris une doctrine, tu tranches aux grands moments, tu regardes l'histoire se dérouler. Mille ans, 200 manches, cent mondes.</p>`;
-    if (msub==='succes') sub = `<h3>Succès · ${Object.keys(got).length}/${ACH.length} ${back}</h3><div class="badges">${ACH.map(a=>`<div class="bd ${got[a.id]?'on':''}" title="${esc(a.name)} : ${esc(a.desc)}${got[a.id]?'':' (verrouillé)'}">${got[a.id]?`<img src="/assets/ui/achievement_${a.id}.png" alt="" onerror="this.replaceWith(document.createTextNode('${a.icon}'))">`:'🔒'}</div>`).join('')}</div>
-      <h3 style="margin-top:14px">Classement</h3>${best.length?best.map(row).join('')+(worst.length?`<div class="dim small" style="margin:8px 0 2px">Pires parties</div>${worst.map(row).join('')}`:''):'<p class="dim">Aucune partie terminée pour l\'instant.</p>'}`;
+    if (msub==='succes') sub = `<h3>Succès · ${Object.keys(got).length}/${ACH.length} ${back}</h3><div class="cols2"><div><div class="badges">${ACH.map(a=>`<div class="bd ${got[a.id]?'on':''}" title="${esc(a.name)} : ${esc(a.desc)}${got[a.id]?'':' (verrouillé)'}">${got[a.id]?`<img src="/assets/ui/achievement_${a.id}.png" alt="" onerror="this.replaceWith(document.createTextNode('${a.icon}'))">`:'🔒'}</div>`).join('')}</div>
+      </div><div><h3 style="margin-top:0">Classement</h3>${best.length?best.map(row).join('')+(worst.length?`<div class="dim small" style="margin:8px 0 2px">Pires parties</div>${worst.map(row).join('')}`:''):'<p class="dim">Aucune partie terminée pour l\'instant.</p>'}</div></div>`;
     if (msub==='credits') sub = `<h3>Crédits ${back}</h3><p>Vesti est un jeu de stratégie écrit en Python, dans l'univers de Kelora.</p><p>Les visuels sont des prototypes ; le jeu a été construit avec l'aide d'une IA.</p>`;
-    m.innerHTML = `<div class="tstage">${hot}<div class="qt">« ${window.__menuQuote.replace(/^[«"\s]+|[»"\s]+$/g,'')} »</div>${sub?`<div class="tp">${sub}</div>`:''}</div>`;
+    const top = best[0], hud = sub ? '' : `<div class="hud">${started?`<div class="chip2 live"><i>▶</i><span><span class="k">Partie en cours</span><br>an <b>${S.year}</b> · <b>${Math.round(100*S.population/S.population0)} %</b> sauvés</span></div>`:''}
+      <div class="chip2"><i>🏆</i><span><span class="k">Meilleure partie</span><br>${top?`${esc(top.label)} · <b>${top.saved} %</b>`:'—'}</span></div>
+      <div class="chip2"><i>★</i><span><span class="k">Succès</span><br><b>${Object.keys(got).length}</b> / ${ACH.length}</span></div>
+      <div class="chip2"><i>⚑</i><span><span class="k">Parties</span><br><b>${runs.length}</b></span></div></div>`;
+    m.innerHTML = `<div class="tstage">${hot}${hud}<div class="qt">« ${window.__menuQuote.replace(/^[«"\s]+|[»"\s]+$/g,'')} »</div>${sub?`<div class="tp">${sub}</div>`:''}</div>`;
     return;
   }
   m.innerHTML = (useAssets ? `<div class="bgart" style="background-image:url(/assets/screens/title_screen.png)"></div>` : '') + `<div class="stars">${window.__menuStars}</div><div class="mb"><div class="stage">${window.__menuPlanet}<div class="orb"><b></b></div><div class="orb2"><b></b></div></div>
