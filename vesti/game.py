@@ -29,8 +29,10 @@ ZONE_WEIGHTS = [{"confins": 1.0, "couronne": 0.06, "coeur": 0.0}, {"confins": 1.
                 {"confins": 0.8, "couronne": 1.0, "coeur": 0.25}, {"confins": 0.6, "couronne": 1.0, "coeur": 0.7}]
 FLEET_POWER = 1.3      # les flottes mobiles frappent plus fort que les vaisseaux orbitaux
 SYN_DEF = 2.2
+SYN_EXP = 2.0
+SYN_SHIELD = 0.9
 HIVE_BOOST = 2.5
-SAGA_A, SAGA_B, SAGA_P = 40.0, 40.0, 1.15
+SAGA_A, SAGA_B, SAGA_P = 40.0, 60.0, 1.15
 
 
 def default_mods() -> dict:
@@ -400,8 +402,8 @@ class Game:
                     for k, v in TYPES[sy.kind]["bonus"].items():
                         m[k] *= 1 + (v - 1) * f * bonus_scale(sy.pop0)
             self.align_now = alignment(self)
-            m["defense_mult"] *= 1 + SYN_DEF * self.align_now ** 2
-            m["janus_power"] *= 1 + 0.5 * SYN_DEF * self.align_now ** 2
+            m["defense_mult"] *= 1 + SYN_DEF * self.align_now ** SYN_EXP
+            m["janus_power"] *= 1 + 0.5 * SYN_DEF * self.align_now ** SYN_EXP
             m["production"] *= 1 + 0.3 * self.align_now ** 2
             m["ship_loss"] *= 1 - 0.5 * self.align_now ** 2
             cov = coverage(self)      # chaque étiquette a aussi son avantage propre, besoin ou pas
@@ -646,6 +648,7 @@ class Game:
         janus = self._deployed.get(s.name, 0)
         defense = self.defense_power(s.name, janus)
         power = hive.strength * hive.intercepted * (1 + 0.4 * hive.traits["janus_hunting"] * (janus > 0))
+        power *= 1 - SYN_SHIELD * self.align_now ** 4          # une doctrine qui répond à l'âge désoriente la ruche
         ratio = defense / max(power, 1e-9) * self.rng.uniform(0.85, 1.15)
         jl = self.mods["janus_loss"]
         ships0, pop0 = s.ships + self.stationed(s.name), s.pop
@@ -959,7 +962,7 @@ class Game:
         perfect = len(scores) == 4 and all(x >= 0.85 for x in scores)
         good = sum(x >= 0.75 for x in scores)
         mothers = self.stats["mothers_total"] and self.stats["mothers_repelled"] == self.stats["mothers_total"]
-        if self.saga and perfect and saved >= 0.75 and mothers and self.purges <= 1:
+        if self.saga and perfect and saved >= 0.75 and mothers and self.purges <= 3:
             label = "victoire totale"
         elif self.saga and good >= 3 and saved >= 0.6:
             label = "contre-offensive"

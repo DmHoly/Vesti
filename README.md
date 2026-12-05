@@ -49,7 +49,7 @@ Chaque monde a un type (monde d'archives, minier, océan, glacé, observatoire, 
 
 Aucun choix n'est mauvais en soi : la même posture qui sauve un âge est presque inutile à l'âge suivant. Changer de posture en cours d'âge coûte deux manches de réorganisation. Ce que les ruches demandent ne se révèle qu'avec la recherche sur les Zhol.
 
-Les fins possibles : défaite, survie, victoire amère, victoire, **contre-offensive** (trois âges sur quatre bien servis) et **victoire totale** (les quatre âges répondus avec précision, les cinq ruches-mères repoussées, presque aucune planète détruite).
+Les fins possibles : défaite, survie, victoire amère, victoire, **contre-offensive** (trois âges sur quatre bien servis) et **victoire totale** (les quatre âges répondus avec précision, les cinq ruches-mères repoussées, trois planètes détruites au plus).
 
 ## Tout passe par la doctrine
 
@@ -94,7 +94,7 @@ Les automatismes et les règles ne sont pas disponibles au départ : ce sont des
 
 ![La fiche d'un monde](docs/monde.png)
 
-On ne peut pas tout débloquer : les choix de recherche et de budget décident de la partie. Un joueur automatique qui choisit au hasard sauve en moyenne environ 70 % de la population ; un joueur qui connaît les besoins de chaque âge en sauve environ 80 % et obtient parfois la victoire totale (mesuré sur 12 parties) (`python -m vesti saga --bot informed`).
+On ne peut pas tout débloquer : les choix de recherche et de budget décident de la partie. Un joueur automatique qui choisit au hasard sauve en moyenne environ 74 % de la population ; un joueur qui connaît les besoins de chaque âge en sauve environ 85 % et obtient la victoire totale dans une partie sur six (mesuré sur 24 parties) (mesuré sur 12 parties) (`python -m vesti saga --bot informed`).
 
 ## Lancer
 
