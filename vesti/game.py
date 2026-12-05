@@ -12,14 +12,14 @@ from .mapgen import colony_name, generate_world, place_colony
 from .model import (CAMPAIGN_TURNS, CANVAS, COST_EVAC_PER_M, COST_JANUS, COST_SHIP, EDGES, ERA_TEXT,
                     HYBRID_MULT, JANUS_DELAY, JANUS_POWER, MAX_SYSTEMS, PRODUCTION_PER_M, RESEARCH_LEVELS,
                     SAGA_TURNS, SYSTEMS, TURN_YEARS, Hive, System, Turn, era_of)
-from .tech import ADD, FEATURES, MULT, TECHS
+from .tech import ADD, BRANCHES, FEATURES, MULT, TECHS, effect_text
 
 N_HIVES = 12
 APPROACH_TURNS = 3
 STRENGTH_BASE = 44.0
 STRENGTH_STEP = 22.0
 # saga : force d'une ruche arrivant à la manche t = SAGA_A + SAGA_B * t ** SAGA_P
-SAGA_A, SAGA_B, SAGA_P = 40.0, 0.4, 1.15
+SAGA_A, SAGA_B, SAGA_P = 40.0, 0.6, 1.15
 
 
 def default_mods() -> dict:
@@ -64,10 +64,36 @@ class Game:
         self.hives: dict[int, Hive] = {}
         self.history: list[dict] = []
         self.log: list[str] = []
+        self.notes: list[str] = []            # messages poussés par la doctrine, ajoutés au journal de la manche
         self.finished = False
         self._deployed: dict[str, int] = {}
+        # --- suivi pour raconter la partie
+        self.battles: list[dict] = []
+        self.stats = {k: 0 for k in ("repelled", "close", "breach", "fallen", "liberated", "mothers_repelled",
+                                     "mothers_total", "ships_built", "ships_lost", "janus_built", "janus_lost",
+                                     "intercepts", "best_streak")}
+        self.streak = 0
+        self.chronicle: list[dict] = []
+        self.milestones_done: set[str] = set()
+        self.timed: list[dict] = []           # effets temporaires {key, mult, until}
+        self.pending_event: dict | None = None
+        self.recent_events: list[str] = []
+        self.event_history: list[dict] = []
+        self._event_rng = random.Random(seed * 7919 + 13)
+        self._event_turns: list[int] = []
+        self.waves: list[dict] = []
+        self._wave_seen: set[int] = set()
+        self._wave_focus: dict[int, str] = {}
+        self.power_series: list[float] = []
+        self.threat_series: list[float] = []
         self._schedule = self._make_saga_schedule() if saga else self._make_schedule(n_hives)
+        if saga:
+            t = 8
+            while t < self.turns - 3:
+                self._event_turns.append(t)
+                t += self._event_rng.randint(7, 13)
         self._next_id = 0
+        self.power0 = self.total_defense() if saga else 0.0
         self._snapshot([])
 
     # ------------------------------------------------------------ préparation
@@ -79,25 +105,50 @@ class Game:
             t += max(1.0, 5 - 0.35 * k)
         return out
 
+    def _strength_at(self, t: float) -> float:
+        return SAGA_A + SAGA_B * max(t, 1) ** SAGA_P
+
     def _make_saga_schedule(self) -> list[dict]:
-        out, t = [], 4.0
-        mothers = [int(self.turns * f) for f in (0.2, 0.4, 0.6, 0.8, 0.95)]
-        done = set()
-        while t < self.turns - 2:
-            age = t / self.turns
-            strength = (SAGA_A + SAGA_B * t ** SAGA_P) * self.rng.uniform(0.9, 1.1)
-            mother = next((m for m in mothers if m not in done and t >= m), None)
-            if mother is not None:
-                done.add(mother)
-                out.append({"arrival": int(t) + 2, "strength": strength * 2.5, "kind": "mère", "approach": 5})
-            else:
-                r = self.rng.random()
-                if r < 0.22 - 0.12 * age:
-                    out.append({"arrival": int(t), "strength": strength * 0.45, "kind": "éclaireur", "approach": 2})
-                else:
-                    out.append({"arrival": int(t), "strength": strength, "kind": "essaim", "approach": 3})
-            t += max(0.8, 6 - 5.2 * age ** 0.8)
-        return out
+        """Des vagues annoncées, séparées par des accalmies ; des ruches-mères aux sommets."""
+        T = self.turns
+        k = T / 200
+        wave_turns = [12, 22, 34, 46, 60, 74, 90, 106, 122, 140, 158, 176, 190]
+        counts = [2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 9]
+        mother_turns = [int(T * f) for f in (0.2, 0.4, 0.6, 0.8, 0.95)]
+        specs: list[dict] = []
+        used = set()
+        for i, (wt, n) in enumerate(zip(wave_turns, counts)):
+            wt = max(8, int(wt * k))
+            base = self._strength_at(wt)
+            members = []
+            for _ in range(n):
+                scout = self.rng.random() < 0.2
+                members.append({"arrival": wt + self.rng.randint(0, 2),
+                                "strength": base * self.rng.uniform(0.9, 1.1) * (0.45 if scout else 1.0),
+                                "kind": "éclaireur" if scout else "essaim", "approach": 2 if scout else 3, "wave": i})
+            for m in mother_turns:
+                if m not in used and abs(m - wt) <= 8:
+                    used.add(m)
+                    members.append({"arrival": wt + 2, "strength": base * 2.5, "kind": "mère", "approach": 5, "wave": i})
+            specs += members
+            self.waves.append({"i": i, "turn": wt, "count": len(members),
+                               "total": sum(x["strength"] for x in members),
+                               "mother": any(x["kind"] == "mère" for x in members),
+                               "noise": self.rng.gauss(0, 0.3)})
+        for m in mother_turns:
+            if m not in used:
+                specs.append({"arrival": m, "strength": self._strength_at(m) * 2.5, "kind": "mère", "approach": 5})
+        # ruches isolées dans les accalmies, plus rares et plus faibles que celles des vagues
+        wave_zones = [(w["turn"] - 4, w["turn"] + 4) for w in self.waves]
+        t = 4.0
+        while t < T - 2:
+            age = t / T
+            if not any(a <= t <= b for a, b in wave_zones):
+                scout = self.rng.random() < 0.3
+                specs.append({"arrival": int(t), "strength": self._strength_at(t) * 0.7 * (0.45 if scout else 1) * self.rng.uniform(0.9, 1.1),
+                              "kind": "éclaireur" if scout else "essaim", "approach": 2 if scout else 3})
+            t += max(2.5, 7 - 4 * age)
+        return sorted(specs, key=lambda x: x["arrival"])
 
     # ------------------------------------------------------------ propriétés
     @property
@@ -157,6 +208,40 @@ class Game:
         """Force estimée d'une ruche : le brouillard se dissipe avec la recherche."""
         return hive.strength * hive.intercepted * (1 + hive.noise / (1 + self.research_level))
 
+    def total_defense(self) -> float:
+        """Puissance de défense totale : tous les vaisseaux plus les Janus prêts."""
+        mult = (HYBRID_MULT if self.hybrids else 1.0) * self.mods["defense_mult"]
+        ships = sum(s.ships for s in self.systems.values() if s.status in ("ok", "contaminated"))
+        return (ships * self.mods["ship_power"] + self.janus_ready * JANUS_POWER * self.mods["janus_power"]) * mult
+
+    def threat_now(self) -> float:
+        """Force réelle de toutes les ruches en route ou en place (utilisée pour la courbe de tension)."""
+        return sum(h.strength * h.intercepted for h in self.hives.values() if h.held != "gone")
+
+    def next_wave(self) -> dict | None:
+        """Prochaine vague, avec une incertitude qui diminue avec le savoir sur les Zhol."""
+        lvl = self.research_level
+        for w in self.waves:
+            if w["turn"] >= self.turn + 1:
+                if w["turn"] - self.turn > 6 + 3 * lvl:
+                    return None
+                f = 1 + w["noise"] / (1 + lvl)
+                return {"in": w["turn"] - self.turn, "count": max(1, round(w["count"] * f)),
+                        "power": round(w["total"] * f), "mother": w["mother"]}
+        return None
+
+    def chron(self, kind: str, text: str) -> None:
+        self.chronicle.append({"year": self.year, "kind": kind, "text": text})
+
+    def add_timed(self, key: str, mult: float, turns: int) -> None:
+        self.timed.append({"key": key, "mult": mult, "until": self.turn + turns})
+        self._recompute_mods()
+
+    def add_research_points(self, pts: float) -> None:
+        self.research += pts
+        if self.saga:
+            self._invest_research(pts / max(self.mods["research_mult"], 1e-9))
+
     def in_flight(self) -> list[Hive]:
         return [h for h in self.hives.values()
                 if h.held is None and h.spawn_turn <= self.turn < h.arrival_turn]
@@ -187,6 +272,9 @@ class Game:
                     m[k] = v if not m[k] else min(m[k], v)
                 elif k == "hybrids":
                     m[k] = bool(v)
+        self.timed = [x for x in self.timed if x["until"] > self.turn]
+        for x in self.timed:
+            m[x["key"]] *= x["mult"]
         self.mods, self.features = m, feats
 
     def current_research(self) -> str | None:
@@ -212,22 +300,36 @@ class Game:
                 self.tech_progress.pop(tid, None)
                 self._recompute_mods()
                 unlocks = ", ".join(FEATURES[u] for u in TECHS[tid].unlocks)
-                self.log.append(f"Technologie acquise : {TECHS[tid].name}." + (f" Débloque : {unlocks}." if unlocks else ""))
+                eff = effect_text(TECHS[tid])
+                msg = f"Technologie acquise : {TECHS[tid].name}" + (f" ({eff})" if eff else "") + "."
+                self.log.append(msg + (f" Débloque : {unlocks}." if unlocks else ""))
+                self.chron("tech", f"{TECHS[tid].name}" + (f" : {eff}" if eff else ""))
 
     # ------------------------------------------------------------ manche
     def step(self, turn: Turn) -> None:
         if self.finished:
             return
         self.turn += 1
-        self.log = []
+        self.log = list(self.notes)
+        self.notes = []
+        self.battles = []
+        if self.timed:
+            self._recompute_mods()
         prev_era = era_of((self.turn - 1) * TURN_YEARS)
         if self.saga and self.era != prev_era:
             self.log.append(f"{self.era}. {ERA_TEXT[self.era]}")
+            self.chron("era", f"{self.era}. {ERA_TEXT[self.era]}")
+        if self.saga:
+            self._resolve_event(turn.event_choice)
         self._spawn_hives()
         self._apply_dilemmas(turn.decisions)
         self._apply_actions(turn)
         self._advance_hives()
         self._end_of_turn()
+        if self.saga:
+            self._milestones()
+            self.power_series.append(self.total_defense())
+            self.threat_series.append(self.threat_now())
         if self.turn >= self.turns:
             self.finished = True
         self._snapshot(self.log)
@@ -238,7 +340,20 @@ class Game:
                 targets = [s for s in self.systems.values() if s.status in ("ok", "contaminated")]
                 if not targets:
                     continue
-                target = self.rng.choices(targets, weights=[s.pop for s in targets])[0]
+                wave = spec.get("wave")
+                focus = self._wave_focus.get(wave) if wave is not None else None
+                if focus and focus in {t.name for t in targets} and self.rng.random() < 0.6:
+                    target = self.systems[focus]
+                else:
+                    target = self.rng.choices(targets, weights=[s.pop for s in targets])[0]
+                    if wave is not None and wave not in self._wave_focus:
+                        self._wave_focus[wave] = target.name
+                if wave is not None and wave not in self._wave_seen:
+                    self._wave_seen.add(wave)
+                    w = self.waves[wave]
+                    msg = f"Vague {wave + 1} : {w['count']} ruches convergent vers l'espace humain." + (" Une ruche-mère les accompagne." if w["mother"] else "")
+                    self.log.append(msg)
+                    self.chron("wave", msg)
                 w, h = CANVAS
                 edge = self.rng.choice("lrtb")
                 sp = {"l": (-20, self.rng.uniform(40, h - 40)), "r": (w + 20, self.rng.uniform(40, h - 40)),
@@ -272,6 +387,8 @@ class Game:
                 else:
                     self.log.append(f"{name} est détruite à l'antimatière. Les survivants ne seront pas mentionnés.")
                 s.pop, s.status, s.pending_hive = 0.0, "destroyed", None
+                self.chron("purge", f"{name} détruite à l'antimatière.")
+                self.battles.append({"type": "purge", "system": name, "outcome": "détruite", "mother": False})
                 if hive:
                     hive.held = "gone"
                     self.hives.pop(hive.id, None)
@@ -292,9 +409,11 @@ class Game:
                 n = min(n, int(budget / self.cost_ship))
                 if n > 0 and pay(n * self.cost_ship):
                     s.ships += n
+                    self.stats["ships_built"] += n
         n = min(t.janus, int(budget / self.cost_janus))
         if n > 0 and pay(n * self.cost_janus):
             self.janus_queue.append((self.turn + self.janus_delay, n))
+            self.stats["janus_built"] += n
         if t.research > 0:
             r = min(t.research, budget)
             if pay(r):
@@ -326,6 +445,8 @@ class Game:
                 lost = math.ceil(n / 3 * self.mods["janus_loss"])
                 self.janus_ready -= lost
                 self.memory["janus_hunting"] = min(1.0, self.memory["janus_hunting"] + 0.06 * self.mods["adapt"])
+                self.stats["intercepts"] += 1
+                self.stats["janus_lost"] += lost
                 self.log.append(f"Interception : {n} Janus engagés, {lost} perdus.")
 
     def _advance_hives(self) -> None:
@@ -352,17 +473,21 @@ class Game:
         power = hive.strength * hive.intercepted * (1 + 0.4 * hive.traits["janus_hunting"] * (janus > 0))
         ratio = defense / max(power, 1e-9) * self.rng.uniform(0.85, 1.15)
         jl = self.mods["janus_loss"]
+        ships0, pop0 = s.ships, s.pop
         if ratio >= 1.25:
+            outcome = "repoussée"
             s.ships -= min(s.ships, int(0.3 * power))
             lost_j = 0
             self.log.append(f"{s.name} : la ruche est repoussée.")
             self.hives.pop(hive.id, None)
         elif ratio >= 1.0:
+            outcome = "justesse"
             s.ships -= min(s.ships, int(0.6 * power))
             lost_j = math.ceil(0.1 * janus * jl)
             self.log.append(f"{s.name} : la ruche est repoussée au prix de lourdes pertes.")
             self.hives.pop(hive.id, None)
         elif ratio >= 0.7:
+            outcome = "brèche"
             s.ships = int(s.ships * 0.2)
             s.pop *= 1 - 0.25 * (0.5 + hive.traits["assimilation"])
             s.status, s.status_age = "contaminated", 0
@@ -370,6 +495,7 @@ class Game:
             self.log.append(f"{s.name} : brèche. De la matière Zhol atteint le sol.")
             self.hives.pop(hive.id, None)
         else:
+            outcome = "tombé"
             s.ships = 0
             s.pop *= 0.3 * (1 - 0.5 * hive.traits["assimilation"])
             s.status, s.status_age, s.pending_hive = "fallen", 0, hive.id
@@ -377,6 +503,28 @@ class Game:
             lost_j = math.ceil(0.4 * janus * jl)
             self.log.append(f"{s.name} : le blocus s'effondre. Il reste des survivants. Que décidez-vous ?")
         self.janus_ready = max(0, self.janus_ready - lost_j)
+        # --- ce qu'on racontera
+        st = self.stats
+        st["ships_lost"] += ships0 - s.ships
+        st["janus_lost"] += lost_j
+        mother = hive.kind == "mère"
+        st["mothers_total"] += mother
+        if outcome in ("repoussée", "justesse"):
+            st["repelled" if outcome == "repoussée" else "close"] += 1
+            st["mothers_repelled"] += mother
+            self.streak += 1
+            st["best_streak"] = max(st["best_streak"], self.streak)
+        else:
+            st["breach" if outcome == "brèche" else "fallen"] += 1
+            self.streak = 0
+        self.battles.append({"type": "battle", "system": s.name, "outcome": outcome, "kind": hive.kind,
+                             "defense": round(defense), "power": round(power), "ships_lost": ships0 - s.ships,
+                             "janus": janus, "janus_lost": lost_j, "pop_lost": round(pop0 - s.pop), "mother": mother})
+        if mother:
+            verb = "repoussée" if outcome in ("repoussée", "justesse") else "a percé le blocus"
+            self.chron("mother", f"Ruche-mère {verb} à {s.name}.")
+        elif outcome in ("brèche", "tombé"):
+            self.chron("fall" if outcome == "tombé" else "breach", f"{s.name} : " + ("blocus effondré." if outcome == "tombé" else "brèche, matière Zhol au sol."))
         # la ruche suivante apprend de ce qui l'a battue ou fait reculer
         if janus:
             self.memory["janus_hunting"] = min(1.0, self.memory["janus_hunting"] + 0.04 * self.mods["adapt"])
@@ -394,9 +542,16 @@ class Game:
             self.log.append(f"{s.name} est libérée : les Janus détruisent la ruche. Les survivants vivent.")
             s.status, s.status_age, s.pending_hive = "contaminated", 0, None
             self.hives.pop(hive.id, None)
-            self.janus_ready = max(0, self.janus_ready - math.ceil(0.3 * n * self.mods["janus_loss"]))
+            lost_l = math.ceil(0.3 * n * self.mods["janus_loss"])
+            self.janus_ready = max(0, self.janus_ready - lost_l)
+            self.stats["janus_lost"] += lost_l
+            self.stats["liberated"] += 1
+            self.battles.append({"type": "liberation", "system": s.name, "outcome": "libérée", "janus": n,
+                                 "janus_lost": lost_l, "mother": False})
+            self.chron("liberation", f"{s.name} libérée par les Janus.")
             return True
         lost = math.ceil(0.4 * n * self.mods["janus_loss"])
+        self.stats["janus_lost"] += lost
         self.janus_ready = max(0, self.janus_ready - lost)
         self.log.append(f"Tentative de libération de {s.name} : {lost} Janus perdus, la ruche tient.")
         return False
@@ -406,6 +561,8 @@ class Game:
         s = self.systems[hive.held]
         s.pop, s.status, s.pending_hive = 0.0, "destroyed", None
         self.log.append(f"{s.name} est assimilée. La ruche repart vers un système voisin.")
+        self.chron("assimilated", f"{s.name} assimilée par une ruche.")
+        self.battles.append({"type": "assimilation", "system": s.name, "outcome": "assimilée", "mother": False})
         options = [n for n in self.neighbors[s.name] if self.systems[n].status in ("ok", "contaminated")]
         self.hives.pop(hive.id, None)
         if options:
@@ -432,6 +589,8 @@ class Game:
         ce = int(self.mods["colonize_every"])
         if self.saga and ce and self.turn % ce == 0 and len(self.systems) < MAX_SYSTEMS:
             self._colonize()
+        if self.saga and self.pending_event is None and self.turn in self._event_turns:
+            self._new_event()
 
     def _colonize(self) -> None:
         alive = [s for s in self.systems.values() if s.status in ("ok", "contaminated")]
@@ -448,6 +607,62 @@ class Game:
             self.neighbors[other].append(name)
         self.colonies += 1
         self.log.append(f"Une colonie est fondée près de {anchor} : {name}.")
+        self.chron("colony", f"Colonie fondée : {name}.")
+        self.battles.append({"type": "colony", "system": name, "outcome": "fondée", "mother": False})
+
+    # ------------------------------------------------------------ événements et jalons
+    def _new_event(self) -> None:
+        from .events import pick_event
+        ev = pick_event(self)
+        if ev is None:
+            return
+        self.pending_event = {"id": ev.id, "title": ev.title, "text": ev.text(self),
+                              "choices": [{"id": c.id, "label": c.label, "desc": c.desc, "style": c.style}
+                                          for c in ev.choices]}
+        self.recent_events = (self.recent_events + [ev.id])[-4:]
+        self.log.append(f"Événement : {ev.title}.")
+
+    def _resolve_event(self, choice: str | None) -> None:
+        if not self.pending_event:
+            return
+        from .events import BY_ID
+        ev = BY_ID[self.pending_event["id"]]
+        c = next((x for x in ev.choices if x.id == choice), None) or next(x for x in ev.choices if x.style == "safe")
+        if any(x.status in ("ok", "contaminated") for x in self.systems.values()):
+            result = c.apply(self)
+        else:
+            result = "Plus personne pour décider."
+        self.log.append(f"{ev.title} : {c.label.lower()}. {result}")
+        self.chron("event", f"{ev.title} : {c.label.lower()}.")
+        self.event_history.append({"year": self.year, "title": ev.title, "choice": c.label, "result": result})
+        self.pending_event = None
+
+    def _milestones(self) -> None:
+        st = self.stats
+        checks = [
+            ("first_block", "Premier blocus tenu", st["repelled"] + st["close"] >= 1),
+            ("streak10", "10 ruches repoussées d'affilée", st["best_streak"] >= 10),
+            ("streak25", "25 ruches repoussées d'affilée", st["best_streak"] >= 25),
+            ("streak50", "50 ruches repoussées d'affilée", st["best_streak"] >= 50),
+            ("mother1", "Première ruche-mère repoussée", st["mothers_repelled"] >= 1),
+            ("mother5", "Toutes les ruches-mères repoussées", st["mothers_total"] >= 5 and st["mothers_repelled"] >= 5),
+            ("lib1", "Première libération d'un système tombé", st["liberated"] >= 1),
+            ("ships500", "500 vaisseaux construits", st["ships_built"] >= 500),
+            ("ships2000", "2 000 vaisseaux construits", st["ships_built"] >= 2000),
+            ("col5", "Cinq colonies fondées", self.colonies >= 5),
+            ("col10", "Dix colonies fondées", self.colonies >= 10),
+            ("y500", "Cinq siècles tenus", self.year >= 500 and self.population / self.population0 > 0.25),
+        ]
+        for tid, t in TECHS.items():
+            pass
+        for br in ("DEF", "JAN", "SAV", "SOC"):
+            ids = [t.id for t in TECHS.values() if t.branch == br]
+            checks.append((f"branch_{br}", f"Branche « {BRANCHES[br]} » complète", all(i in self.techs for i in ids)))
+        for key, text, ok in checks:
+            if ok and key not in self.milestones_done:
+                self.milestones_done.add(key)
+                self.log.append(f"★ Jalon : {text}.")
+                self.chron("milestone", text)
 
     # ------------------------------------------------------------ résultat et rendu
     def outcome(self) -> dict:
@@ -468,7 +683,7 @@ class Game:
         self.history.append({
             "turn": self.turn, "year": self.year, "events": list(events),
             "pop": self.population, "pop0": self.population0,
-            "janus": self.janus_ready, "level": self.research_level,
+            "janus": self.janus_ready, "level": self.research_level, "battles": list(self.battles),
             "systems": {n: {"pop": s.pop, "ships": s.ships, "status": s.status, "pos": s.pos}
                         for n, s in self.systems.items()},
             "hives": [{"id": h.id, "target": h.target, "spawn": h.spawn_pos, "spawn_turn": h.spawn_turn,

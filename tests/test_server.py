@@ -137,7 +137,7 @@ def test_doctrine_roundtrip_is_sanitized(saga_url):
 
 def test_preset_changes_doctrine(saga_url):
     s = post(saga_url, "/api/preset", {"id": "defensive"})
-    assert s["doctrine"]["budget"]["ships"] == 70
+    assert s["doctrine"]["budget"]["ships"] == 55
 
 
 def test_run_stops_on_dilemma_when_asked(saga_url):

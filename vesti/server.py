@@ -9,8 +9,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from .bots import HeuristicBot
-from .doctrine import (ACTIONS, CONDITIONS, DEFAULT, DILEMMA_POLICIES, FORTIFY_MODES, PRESETS, Doctrine,
-                       sanitize)
+from .doctrine import (ACTIONS, CONDITIONS, DEFAULT, DILEMMA_POLICIES, EVENT_STYLES, FORTIFY_MODES, PRESETS,
+                       Doctrine, describe_rule, sanitize)
 from .game import Game
 from .model import (COST_EVAC_PER_M, ERAS, ERA_TEXT, HYBRID_MULT, JANUS_POWER, RESEARCH_LEVELS, RESEARCH_NAMES,
                     TURN_YEARS, Turn)
@@ -54,6 +54,9 @@ def parse_orders(g: Game, p: dict) -> Turn:
     for k, v in (p.get("decisions") or {}).items():
         if k in names and v in ("hold", "purge"):
             t.decisions[k] = v
+    ev = p.get("event_choice")
+    if g.pending_event and any(c["id"] == ev for c in g.pending_event["choices"]):
+        t.event_choice = ev
     return t
 
 
@@ -71,6 +74,7 @@ def merge_turns(auto: Turn, manual: Turn) -> Turn:
             t.deploy[k] = t.deploy.get(k, 0) + v
     t.intercept = auto.intercept + manual.intercept
     t.decisions = {**auto.decisions, **manual.decisions}
+    t.event_choice = manual.event_choice or auto.event_choice
     return t
 
 
@@ -90,6 +94,41 @@ def _tech_state(g: Game) -> list[dict]:
                     "status": status, "progress": round(g.tech_progress.get(t.id, 0.0), 1),
                     "active": t.id == active})
     return out
+
+
+def bilan(g: Game, doctrine: Doctrine | None) -> dict:
+    """Ce que la partie a donné : de quoi raconter ce qui s'est passé et pourquoi."""
+    st = g.stats
+    pops = [round(100 * h["pop"] / h["pop0"]) for h in g.history]
+    worst = {"drop": 0, "from_year": 0, "to_year": 0}
+    for i in range(len(pops)):
+        j = min(len(pops) - 1, i + 8)
+        if pops[i] - pops[j] > worst["drop"]:
+            worst = {"drop": pops[i] - pops[j], "from_year": g.history[i]["year"], "to_year": g.history[j]["year"]}
+    falls = [c for c in g.chronicle if c["kind"] in ("fall", "assimilated", "purge")]
+    rules = []
+    if doctrine:
+        names = {t.id: t.name for t in TECHS.values()}
+        for i, r in enumerate(doctrine.data["rules"]):
+            rules.append({"text": describe_rule(r, names), "turns": doctrine.fired.get(i, 0)})
+    lines = []
+    total = st["repelled"] + st["close"] + st["breach"] + st["fallen"]
+    if total:
+        lines.append(f"{total} assauts contre les systèmes humains : {st['repelled']} repoussés nettement, {st['close']} de justesse, "
+                     f"{st['breach']} brèches et {st['fallen']} blocus effondrés.")
+    if st["mothers_total"]:
+        lines.append(f"Ruches-mères : {st['mothers_repelled']} repoussées sur {st['mothers_total']}.")
+    if st["best_streak"] >= 5:
+        lines.append(f"Plus longue série de blocus tenus : {st['best_streak']}.")
+    if worst["drop"] >= 10:
+        lines.append(f"Le pire moment : {worst['drop']} points de population perdus entre l'an {worst['from_year']} et l'an {worst['to_year']}.")
+    lines.append(f"{st['ships_built']} vaisseaux construits ({st['ships_lost']} perdus) et {st['janus_built']} Janus ({st['janus_lost']} perdus).")
+    if g.purges:
+        lines.append(f"{g.purges} planète(s) détruite(s) ; {g.hidden_survivors:.0f} M de survivants dont personne ne parlera"
+                     + (f" ({g.saved_by_arches:.0f} M évacués en secret)." if g.saved_by_arches else "."))
+    return {"lines": lines, "worst": worst, "falls": falls[-12:], "rules": rules, "events": g.event_history[-12:],
+            "stats": dict(st), "techs": len(g.techs), "colonies": g.colonies,
+            "milestones": [c["text"] for c in g.chronicle if c["kind"] == "milestone"]}
 
 
 def state(g: Game, doctrine: Doctrine | None = None, pause: str | None = None, batch: list | None = None) -> dict:
@@ -132,13 +171,24 @@ def state(g: Game, doctrine: Doctrine | None = None, pause: str | None = None, b
         "stats": {"techs": len(g.techs), "colonies": g.colonies, "purges": g.purges,
                   "ships": sum(s.ships for s in g.systems.values()), "systems": len(g.systems)},
         "pause": pause, "batch": batch or [], "eras": [[y * 1, n] for y, n in ERAS],
+        "pending_event": g.pending_event, "next_wave": g.next_wave() if g.saga else None,
+        "power": {"defense": round(g.total_defense()), "defense0": round(g.power0) or 1,
+                  "threat": round(sum(g.estimate(h) for h in g.in_flight())),
+                  "production": round(g.budget, 1), "ships": sum(s.ships for s in g.systems.values()),
+                  "mods": {k: round(v, 3) for k, v in g.mods.items() if k in ("production", "ship_power", "janus_power", "defense_mult")}},
+        "power_series": [round(x) for x in g.power_series], "threat_series": [round(x) for x in g.threat_series],
+        "chronicle": g.chronicle[-80:],
     }
+    if g.finished:
+        out["bilan"] = bilan(g, doctrine)
     if g.saga:
         out["techs"] = _tech_state(g)
         out["branches"] = BRANCHES
         out["features"] = sorted(g.features)
         out["doctrine"] = doctrine.data if doctrine else copy.deepcopy(DEFAULT)
+        out["rule_fired"] = {str(k): v for k, v in (doctrine.fired.items() if doctrine else [])}
         out["catalog"] = {"conditions": CONDITIONS, "actions": ACTIONS, "fortify_modes": FORTIFY_MODES,
+                          "event_styles": EVENT_STYLES,
                           "policies": DILEMMA_POLICIES, "feature_names": FEATURES,
                           "presets": {k: v["name"] for k, v in PRESETS.items()},
                           "tech_names": {t.id: t.name for t in TECHS.values()}}
@@ -179,8 +229,10 @@ class Session:
                 return "fin", batch
             if g.saga and g.pending_dilemmas() and self.doctrine._apply_rules(g)["dilemma"] == "ask":
                 return "dilemme", batch
+            if g.saga and g.pending_event and self.doctrine.data["event_style"] == "ask":
+                return "événement", batch
             self.auto_step()
-            batch.append({"year": g.year, "events": list(g.log)})
+            batch.append({"year": g.year, "events": list(g.log), "battles": list(g.battles)})
             if self.last_pause:
                 return self.last_pause, batch
         return None, batch
@@ -247,7 +299,7 @@ def make_handler(session: Session):
                     batch = []
                     if not g.finished:
                         session.auto_step(parse_orders(g, payload))
-                        batch = [{"year": g.year, "events": list(g.log)}]
+                        batch = [{"year": g.year, "events": list(g.log), "battles": list(g.battles)}]
                     self._json(session.view(session.last_pause, batch))
                 elif self.path == "/api/run":
                     reason, batch = session.run(int(_num(payload.get("turns"), 1, MAX_RUN, 1)))

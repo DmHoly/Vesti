@@ -164,3 +164,34 @@ def test_doctrine_strategies_differ_and_science_wins():
         return sum(run(Game(s, saga=True), Doctrine(PRESETS[preset]["doctrine"])).outcome()["saved"]
                    for s in range(6)) / 6
     assert avg("science") > avg("defensive")
+
+
+def test_waves_events_and_bilan():
+    from vesti.doctrine import PRESETS, Doctrine
+    from vesti.game import Game
+    from vesti.server import bilan
+    g = Game(3, saga=True)
+    d = Doctrine(PRESETS["equilibree"]["doctrine"])
+    seen_wave = seen_event = False
+    while not g.finished:
+        if g.pending_event:
+            seen_event = True
+        if any("Vague" in e for e in g.log):
+            seen_wave = True
+        g.step(d.decide(g))
+    assert seen_wave and seen_event
+    assert g.event_history and g.chronicle and g.stats["repelled"] > 0
+    b = bilan(g, d)
+    assert b["lines"] and b["milestones"]
+
+
+def test_event_style_ask_pauses_run():
+    from vesti.server import Session
+    s = Session(5, saga=True)
+    s.doctrine.data["event_style"] = "ask"
+    reason = None
+    for _ in range(10):
+        reason, _b = s.run(40)
+        if reason == "événement":
+            break
+    assert reason == "événement" and s.game.pending_event

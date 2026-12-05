@@ -92,6 +92,7 @@ class Turn:
     deploy: dict[str, int] = field(default_factory=dict)
     intercept: list[tuple[int, int]] = field(default_factory=list)
     decisions: dict[str, str] = field(default_factory=dict)  # système -> "purge" | "hold"
+    event_choice: str | None = None                          # choix pour l'événement en attente
 
 
 # --------------------------------------------------------------- mode saga (1000 ans)

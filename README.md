@@ -16,12 +16,19 @@ Une manche dure 5 ans, une partie 200 manches. La production dépend de la popul
 - **Janus**, chers et lents à produire mais mobiles et très puissants. Ils défendent, interceptent ou libèrent un système tombé.
 - **Recherche**, qui alimente l'arbre technologique.
 
-Les ruches arrivent de plus en plus nombreuses et de plus en plus fortes, en quatre âges : *L'Éveil*, *La Convergence*, *L'Assaut*, *Le Fléau*. Il y a des éclaireurs, des essaims et, cinq fois dans la partie, une ruche-mère. Elles s'adaptent : celles qui arrivent après des Janus engagés apprennent à les viser, et celles qui ont buté sur un blocus assimilent plus vite.
+Les ruches arrivent en **vagues annoncées** : un panneau prévient de la prochaine (nombre, force, ruche-mère ou non), avec une marge d'erreur qui se réduit quand on en sait plus sur les Zhol. Entre deux vagues, des accalmies pour reconstruire. Chaque assaut se joue à l'écran (tirs, onde de choc, pertes) et le monde passe par quatre âges : *L'Éveil*, *La Convergence*, *L'Assaut*, *Le Fléau*. Il y a des éclaireurs, des essaims et, cinq fois dans la partie, une ruche-mère. Elles s'adaptent : celles qui arrivent après des Janus engagés apprennent à les viser, et celles qui ont buté sur un blocus assimilent plus vite.
 
 Quand le blocus d'un système s'effondre, il reste des survivants et il faut choisir :
 
 - **Tenir** : on tente de libérer le système avec des Janus. Sinon la ruche l'assimile et repart vers un voisin, avec un second front.
 - **Détruire** la planète à l'antimatière : plus de second front, mais les survivants meurent. Personne n'en parlera.
+
+## Ce qui se passe pendant que le temps file
+
+- Des **événements** surviennent toutes les dix manches environ : un fragment Zhol dormant, des Relats qui réclament de l'autonomie, un Vesti qui se propose pour un sacrifice, une crise énergétique… Chacun a un choix prudent et un choix audacieux. Ta doctrine peut trancher à ta place (prudent, audacieux) ou arrêter le temps pour te demander.
+- Des **jalons** (première ruche-mère repoussée, 25 blocus tenus d'affilée, une branche complète…) et un journal de faits marquants.
+- Un panneau de **puissance** : défense contre menace, effet cumulé des technologies, prochaine vague.
+- À la fin, un **bilan** : ce qui s'est passé, le pire moment, quelles règles de ta doctrine ont réellement joué, tes choix et les systèmes perdus.
 
 ## La doctrine
 
@@ -30,6 +37,7 @@ C'est la stratégie que tu écris avant de lancer le temps, et que tu peux modif
 - la **part du budget** de chaque poste ;
 - la **répartition des vaisseaux** (selon la menace, la population, ou équilibrée) ;
 - la **politique face à un système tombé** (libérer si possible, toujours tenir, toujours détruire, ou t'arrêter pour demander) ;
+- une **garnison minimale** par système et le **style face aux événements** ;
 - une **file de recherche** ordonnée ;
 - des **automatismes** (interception, évacuation) et des **règles « si… alors… »** (par exemple : *si l'année dépasse 300, passer 60 % du budget en vaisseaux*, ou *s'arrêter si la menace dépasse 800*).
 
@@ -41,7 +49,7 @@ Les automatismes et les règles ne sont pas disponibles au départ : ce sont des
 
 ![L'arbre technologique](docs/technologies.png)
 
-On ne peut pas tout débloquer : les choix de recherche et de budget décident de la partie. Sur 14 campagnes, la doctrine « science d'abord » sauve en moyenne 75 % de la population, « équilibrée » 31 % et « défensive » 5 %.
+On ne peut pas tout débloquer : les choix de recherche et de budget décident de la partie. Sur 16 campagnes, la doctrine « science d'abord » sauve en moyenne 60 % de la population, « équilibrée » 27 % et « défensive » 18 %.
 
 ## Lancer
 

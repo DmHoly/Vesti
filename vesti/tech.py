@@ -100,3 +100,27 @@ FEATURES = {
 
 def describe(t: Tech) -> str:
     return t.desc
+
+
+_EFFECT_TEXT = {
+    "production": lambda v: f"production {v - 1:+.0%}".replace("+", "+").replace("%", " %"),
+    "ship_cost": lambda v: f"coût des vaisseaux {v - 1:+.0%}".replace("%", " %"),
+    "ship_power": lambda v: f"puissance des vaisseaux {v - 1:+.0%}".replace("%", " %"),
+    "janus_cost": lambda v: f"coût des Janus {v - 1:+.0%}".replace("%", " %"),
+    "janus_power": lambda v: f"puissance des Janus {v - 1:+.0%}".replace("%", " %"),
+    "defense_mult": lambda v: f"défense globale {v - 1:+.0%}".replace("%", " %"),
+    "evac_cap": lambda v: f"évacuations {v - 1:+.0%}".replace("%", " %"),
+    "intercept": lambda v: f"interceptions {v - 1:+.0%}".replace("%", " %"),
+    "janus_loss": lambda v: f"pertes de Janus {v - 1:+.0%}".replace("%", " %"),
+    "liberate": lambda v: f"Janus nécessaires pour libérer {v - 1:+.0%}".replace("%", " %"),
+    "adapt": lambda v: f"adaptation des ruches {v - 1:+.0%}".replace("%", " %"),
+    "fog": lambda v: "estimations plus fiables",
+    "janus_delay": lambda v: f"Janus prêts {int(-v)} manche plus tôt",
+    "purge_saved": lambda v: f"{v:.0%} des survivants évacués quand on détruit une planète".replace("%", " %"),
+    "colonize_every": lambda v: f"une colonie toutes les {int(v)} manches",
+    "hybrids": lambda v: "hybrides opérationnels",
+}
+
+
+def effect_text(t: Tech) -> str:
+    return ", ".join(_EFFECT_TEXT[k](v) for k, v in t.effects.items() if k in _EFFECT_TEXT)
