@@ -165,7 +165,7 @@ Tous les fichiers ici sont des **placeholders** générés par `tools/gen_placeh
 
 | Fichier | Taille | Transparent | Description |
 |---|---|---|---|
-| `screens/title_screen.png` | 1920x1080 | non | Écran-titre : la fenêtre de plusieurs siècles, l'humanité face aux ruches. Laisser de la place pour le titre. |
+| `screens/title_screen.png` | 1672x941 | non | Écran-titre complet : logo, baseline et les 7 boutons du menu dessinés dans l'image (le jeu pose des zones cliquables dessus). |
 | `screens/game_over_defeat.png` | 1920x1080 | non | Fin : défaite. Sobre, presque silencieuse. |
 | `screens/game_over_bitter_victory.png` | 1920x1080 | non | Fin : victoire amère. L'humanité tient, à quel prix. |
 | `screens/game_over_victory.png` | 1920x1080 | non | Fin : victoire. Plus lumineuse, sans triomphalisme. |

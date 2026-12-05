@@ -785,11 +785,11 @@
   },
   {
     "file": "screens/title_screen.png",
-    "width": 1920,
-    "height": 1080,
+    "width": 1672,
+    "height": 941,
     "transparent": false,
     "section": "Écrans",
-    "description": "Écran-titre : la fenêtre de plusieurs siècles, l'humanité face aux ruches. Laisser de la place pour le titre."
+    "description": "Écran-titre complet : logo, baseline et les 7 boutons du menu dessinés dans l'image (le jeu pose des zones cliquables dessus)."
   },
   {
     "file": "screens/game_over_defeat.png",

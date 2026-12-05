@@ -112,7 +112,7 @@ SPEC: dict[str, list[tuple[str, tuple[int, int], bool, str]]] = {
         ("events/hybrid_incident.png", (1280, 720), False, "Incident hybride : une IA hybridée dévie, alignement non garanti."),
     ],
     "Écrans": [
-        ("screens/title_screen.png", (1920, 1080), False, "Écran-titre : la fenêtre de plusieurs siècles, l'humanité face aux ruches. Laisser de la place pour le titre."),
+        ("screens/title_screen.png", (1672, 941), False, "Écran-titre complet : logo, baseline et les 7 boutons du menu dessinés dans l'image (le jeu pose des zones cliquables dessus)."),
         ("screens/game_over_defeat.png", (1920, 1080), False, "Fin : défaite. Sobre, presque silencieuse."),
         ("screens/game_over_bitter_victory.png", (1920, 1080), False, "Fin : victoire amère. L'humanité tient, à quel prix."),
         ("screens/game_over_victory.png", (1920, 1080), False, "Fin : victoire. Plus lumineuse, sans triomphalisme."),
