@@ -51,6 +51,17 @@ PLAN.update({
     "factions/emblem_relats.png": ("emblem", "organic cultural emblem of the Relats pilots, a turquoise flowing spiral with feather motifs, hand-crafted"),
     "factions/emblem_zhol.png": ("emblem", "angular organo-mechanical Zhol glyph, dark red and magenta, unsettling, not insect, not robot"),
 })
+BIG = {
+    "blockade_collapses": "in outer space with stars, a line of golden futuristic spaceships in orbit above a planet breaking apart under a swarm of red magenta alien hives, explosions, desperate last stand",
+    "blockade_holds": "in outer space with stars, a line of golden futuristic spaceships in orbit above a planet holding firm, red alien hives repelled and burning, hopeful golden light",
+    "hybrid_incident": "interior of a futuristic space station corridor, red emergency lights, a strange half-organic half-machine creature silhouette at the far end, unsettling",
+    "planet_purged": "a world destroyed by antimatter seen from space, glowing dust ring, extinguished core, grave silence",
+    "system_liberated": "in outer space, golden futuristic jump ships streaking above a liberated blue planet, survivors' lights on the surface, golden dawn, fragile relief",
+}
+for k, v in BIG.items():
+    PLAN[f"events/{k}.png"] = ("scene", v)
+for k, v in specs.EVENTS.items():
+    PLAN[f"events/event_{k}.png"] = ("scene", "ultra-wide panoramic narrative scene, " + v)
 for k, v in specs.BANNERS.items():
     PLAN[f"ui/banner_{k}.png"] = ("scene", "ultra-wide panoramic banner, " + v)
 for k, v in specs.MEDALS.items():

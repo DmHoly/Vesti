@@ -20,16 +20,16 @@ STORY = {
     5: "holographic blue staff table showing a map of worlds seen from above, hands resting on it, golden light; decision, doctrine",
 }
 EVENTS = {
-    "artefact": "an inert Zhol fragment, crystalline, resting in a golden laboratory, blue analysis light",
-    "relats": "Relat pilots in sober cultural dress in front of their ship, facing a Vesti officer, respectful tension",
+    "artefact": "a glowing inert red crystalline alien fragment on a laboratory table, blue holographic scanners, scientists in silhouette",
+    "relats": "Relat pilots in sober cultural dress in front of their spaceship, facing a Vesti officer, respectful tension",
     "refugees": "a convoy of small civilian ships arriving toward a golden city, lights in the night",
     "consortium": "a gigantic orbital shipyard under construction, hulls being assembled, golden sparks",
-    "sacrifice": "a lone Vesti officer facing an immense approaching hive, ship ready to leave, gold light against red",
-    "mutiny": "jump-ship pilots sitting with helmets on their knees, refusing to board, dark hangar",
+    "sacrifice": "a lone Vesti officer facing an immense approaching hive, spaceship ready to leave, gold light against red",
+    "mutiny": "jump spaceship pilots sitting with helmets on their knees, refusing to board, dark hangar",
     "code": "a captured hive immobilized in energy fields, blue data streams running through it",
-    "energy": "an orbital power plant going dark sector by sector, cities dimming, cascading blackout",
-    "hybrid": "a half-golden half-organic AI silhouette, glowing eyes, hesitant, unsettling",
-    "hero": "a legendary pilot in a golden flight suit in front of their ship, fixed gaze, blurred crowd behind",
+    "energy": "a vast orbital power station going dark section by section above a planet, city lights switching off below, blackout, space",
+    "hybrid": "a close portrait of a glowing humanoid AI silhouette, half golden machine half red organic, glowing eyes, dark background, unsettling",
+    "hero": "a legendary pilot in a golden flight suit in front of their spaceship, fixed gaze, blurred crowd behind",
 }
 BANNERS = {
     "age_0": "the Awakening: inert Zhol hives in the dark beginning to glow faintly red, a calm golden human world below, ominous stillness",
