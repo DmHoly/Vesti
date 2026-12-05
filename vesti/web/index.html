@@ -136,16 +136,16 @@ input[type=range]{width:150px;accent-color:var(--gold)}
 #modal h2{margin:0 0 6px;font-size:26px;letter-spacing:.06em}
 #modal .btns{display:flex;gap:10px;justify-content:center;margin-top:18px}
 #menu{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 40%,#161b3a 0,#07080f 70%);overflow:auto}
-#menu .mb{width:min(760px,92vw);padding:70px 34px 40px;text-align:center;margin:auto}
+#menu .mb{position:relative;z-index:1;width:min(760px,92vw);padding:70px 34px 40px;text-align:center;margin:auto}
 #menu h1{font-size:64px;letter-spacing:.35em;margin:0 0 6px;padding-left:.35em}#menu .sub{color:var(--dim);margin:0 0 30px;letter-spacing:.08em}
-#menu .mbtn{display:block;width:min(340px,100%);margin:10px auto;padding:13px 18px;font-size:16px}
-#menu .mbtn.primary{background:#1c3a2c;border-color:var(--ok);color:#d6f5e4}
-#menu .page{text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:24px 28px;min-height:300px}
+#menu .mbtn{background:#171c3d;opacity:1;display:block;width:min(340px,100%);margin:10px auto;padding:13px 18px;font-size:16px}
+#menu .mbtn.primary{background:#1c3a2c;font-weight:700;border-color:var(--ok);color:#d6f5e4}
+#menu .page{text-align:left;background:#0f1330;border:1px solid var(--line);border-radius:12px;padding:24px 28px;min-height:300px}
 #menu .page h2{margin:0 0 4px;font-size:24px;letter-spacing:.04em}#menu .page .kick{color:var(--gold);font-size:11px;letter-spacing:.14em;text-transform:uppercase;margin-bottom:10px}
 #menu .page p{line-height:1.6;color:#cfd3e8;margin:10px 0}#menu .page li{line-height:1.55;margin:6px 0;color:#cfd3e8}#menu .page b{color:#fff}
 #menu .nav{display:flex;justify-content:space-between;align-items:center;margin-top:16px;gap:10px}#menu .dots{display:flex;gap:6px}#menu .dots i{width:8px;height:8px;border-radius:50%;background:#2c3463}#menu .dots i.on{background:var(--gold)}
 #menu .stage{position:relative;height:230px;margin:-6px auto 6px;width:230px}#menu .stage svg{overflow:visible}
-#menu .bgart{position:fixed;inset:0;background-size:cover;background-position:center;opacity:.55;pointer-events:none}#menu .bgart::after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,#07080f55 0,#07080fe6 75%)}
+#menu .bgart{position:fixed;inset:0;background-size:cover;background-position:center;opacity:.42;filter:blur(2px) saturate(.8);transform:scale(1.04);pointer-events:none}#menu .bgart::after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 40%,#07080fcc 0,#07080ff2 70%)}
 #menu .logo{display:block;max-width:min(520px,80vw);max-height:130px;margin:0 auto 6px}#menu .emb{display:flex;gap:26px;justify-content:center;margin:26px 0 0;opacity:.8}#menu .emb img{height:46px;filter:drop-shadow(0 0 8px #000)}
 .banner img{width:100%;max-height:170px;object-fit:cover;border-radius:10px;display:block;margin-bottom:12px}
 #menu .stars{position:fixed;inset:0;pointer-events:none;opacity:.8}#menu .stars i{position:absolute;width:2px;height:2px;background:#cfd8ff;border-radius:50%;animation:tw 4s infinite ease-in-out}
@@ -154,7 +154,7 @@ input[type=range]{width:150px;accent-color:var(--gold)}
 #menu .orb2{position:absolute;inset:-52px;animation:orbit 44s linear infinite reverse}#menu .orb2 b{position:absolute;left:50%;top:-4px;width:8px;height:8px;border-radius:50%;background:var(--hive);box-shadow:0 0 10px var(--hive)}
 #menu .quote{font-size:21px;line-height:1.35;color:#f1f3ff;margin:4px auto 6px;max-width:560px;font-weight:600;letter-spacing:.01em}
 #menu .cols{display:flex;gap:18px;justify-content:center;flex-wrap:wrap;margin-top:26px;text-align:left}
-#menu .panel2{background:#0f1330cc;border:1px solid var(--line);border-radius:12px;padding:14px 16px;min-width:290px;flex:1;max-width:370px}
+#menu .panel2{background:#0f1330;border:1px solid var(--line);border-radius:12px;padding:14px 16px;min-width:290px;flex:1;max-width:370px}
 #menu .panel2 h4{margin:0 0 8px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
 #menu .run{display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:3px 0;color:#cfd3e8}#menu .run em{color:var(--dim);font-style:normal;font-size:11px}
 #menu .badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:6px}
