@@ -4,6 +4,7 @@ import argparse
 import statistics
 
 from .bots import BOTS
+from .doctrine import PRESETS, Doctrine
 from .game import Game
 
 
@@ -12,6 +13,14 @@ def play(bot_name: str, seed: int) -> Game:
     bot = BOTS[bot_name]() if bot_name != "random" else BOTS[bot_name](seed)
     while not g.finished:
         g.step(bot.decide(g))
+    return g
+
+
+def play_saga(preset: str, seed: int) -> Game:
+    g = Game(seed, saga=True)
+    d = Doctrine(PRESETS[preset]["doctrine"])
+    while not g.finished:
+        g.step(d.decide(g))
     return g
 
 
@@ -30,11 +39,32 @@ def main(argv=None) -> None:
     v.add_argument("--seed", type=int, default=0)
     v.add_argument("--warmup", type=int, default=0, help="manches jouées par le bot avant de commencer (démo)")
     v.add_argument("--open", action="store_true", help="ouvre le navigateur")
+    v.add_argument("--classic", action="store_true", help="campagne classique de 200 ans, sans technologies")
+    sg = sub.add_parser("saga", help="statistiques sur le mode saga (1000 ans) avec une doctrine type")
+    sg.add_argument("--preset", choices=list(PRESETS), default="equilibree")
+    sg.add_argument("--games", type=int, default=30)
+    sg.add_argument("--seed", type=int, default=0)
     a = ap.parse_args(argv)
 
-    if a.cmd == "serve":
+    if a.cmd == "saga":
+        res = []
+        for sd in range(a.seed, a.seed + a.games):
+            g = play_saga(a.preset, sd)
+            res.append((g.outcome(), g))
+        saved = [o["saved"] for o, _ in res]
+        print(f"saga/{a.preset} sur {a.games} campagnes : population sauvée moyenne {statistics.mean(saved):.0%} "
+              f"(médiane {statistics.median(saved):.0%}) · techs {statistics.mean(o['techs'] for o, _ in res):.1f} "
+              f"· colonies {statistics.mean(o['colonies'] for o, _ in res):.1f} · purges {statistics.mean(o['purges'] for o, _ in res):.1f}")
+        labels = {}
+        for o, _ in res:
+            labels[o["label"]] = labels.get(o["label"], 0) + 1
+        for k, v in sorted(labels.items(), key=lambda kv: -kv[1]):
+            print(f"  {k:<15} {v}")
+        curve = [statistics.mean(100 * g.history[i]["pop"] / g.history[i]["pop0"] for _, g in res) for i in range(0, 201, 25)]
+        print("  courbe (an 0, 125, 250, ... 1000) :", " ".join(f"{c:.0f}%" for c in curve))
+    elif a.cmd == "serve":
         from .server import serve
-        serve(a.port, a.seed, a.warmup, a.open)
+        serve(a.port, a.seed, a.warmup, a.open, saga=not a.classic)
     elif a.cmd == "run":
         g = play(a.bot, a.seed)
         for snap in g.history:

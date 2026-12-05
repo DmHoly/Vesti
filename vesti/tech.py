@@ -1,0 +1,102 @@
+"""Arbre technologique du mode saga."""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+BRANCHES = {
+    "DEF": "Défense",
+    "JAN": "Janus et Relats",
+    "SAV": "Savoir Zhol",
+    "SOC": "Société et logistique",
+}
+
+# effets multiplicatifs / additifs appliqués par Game._recompute_mods
+MULT = {"production", "ship_cost", "ship_power", "janus_cost", "janus_power", "defense_mult", "evac_cap",
+        "intercept", "janus_loss", "liberate", "research_mult", "adapt"}
+ADD = {"fog", "janus_delay", "purge_saved"}
+
+
+@dataclass(frozen=True)
+class Tech:
+    id: str
+    name: str
+    branch: str
+    tier: int
+    cost: int
+    requires: tuple = ()
+    effects: dict = field(default_factory=dict)
+    unlocks: tuple = ()
+    desc: str = ""
+
+
+def _t(*a, **k) -> Tech:
+    return Tech(*a, **k)
+
+
+TECHS: dict[str, Tech] = {t.id: t for t in [
+    # ---- Défense
+    _t("def_orbital", "Batteries orbitales", "DEF", 1, 30, (), {"ship_power": 1.15},
+       desc="Les vaisseaux de défense frappent plus fort depuis l'orbite."),
+    _t("def_shipyards", "Chantiers navals", "DEF", 1, 30, (), {"ship_cost": 0.85},
+       desc="Un vaisseau coûte 15 % de moins."),
+    _t("def_blockade", "Doctrine du blocus", "DEF", 2, 60, ("def_orbital",), {"defense_mult": 1.1},
+       desc="Aucune matière Zhol ne doit passer au sol : défense globale +10 %."),
+    _t("def_fortress", "Systèmes fortifiés", "DEF", 3, 110, ("def_blockade", "def_shipyards"), {"ship_power": 1.2},
+       desc="Fortifications permanentes : vaisseaux +20 %."),
+    _t("def_antimatter", "Antimatière tactique", "DEF", 4, 180, ("def_fortress",), {"defense_mult": 1.15},
+       desc="Armes à antimatière embarquées : défense globale +15 %."),
+    # ---- Janus et Relats
+    _t("jan_relats", "Pacte avec les Relats", "JAN", 1, 40, (), {"janus_cost": 0.85},
+       desc="Sans la culture Relat, pas de pilotage. Un Janus coûte 15 % de moins."),
+    _t("jan_synch", "Maturation accélérée", "JAN", 2, 70, ("jan_relats",), {"janus_delay": -1},
+       desc="Les Janus sont opérationnels une manche plus tôt."),
+    _t("jan_pilots", "Pilotes aguerris", "JAN", 2, 70, ("jan_relats",), {"janus_power": 1.2},
+       desc="Des pilotes éprouvés : Janus +20 %."),
+    _t("jan_bastion", "Bastion temporel", "JAN", 3, 120, ("jan_pilots",), {"janus_loss": 0.6},
+       desc="Les pilotes sont préservés entre les missions : pertes de Janus -40 %."),
+    _t("jan_collective", "Saut PRL collectif", "JAN", 4, 200, ("jan_synch", "jan_pilots"),
+       {"janus_power": 1.3, "intercept": 1.5},
+       desc="Les pilotes sautent ensemble : Janus +30 % et interceptions +50 %."),
+    # ---- Savoir Zhol
+    _t("sav_obs", "Observation longue portée", "SAV", 1, 30, (), {"fog": 1}, ("auto_intercept",),
+       desc="On voit les ruches plus tôt et plus clairement. Débloque l'interception automatique."),
+    _t("sav_hives", "Étude des ruches", "SAV", 2, 70, ("sav_obs",), {"adapt": 0.7},
+       desc="On comprend comment elles s'adaptent : elles apprennent 30 % plus lentement."),
+    _t("sav_code", "Code viral", "SAV", 3, 120, ("sav_hives",), {"fog": 1},
+       desc="Le phénomène mute dans son propre code. Estimations plus fiables."),
+    _t("sav_intel", "Intelligence plurielle", "SAV", 4, 190, ("sav_code",), {"fog": 1},
+       desc="Les Zhol sont intelligents, mais pas unifiés. Estimations nettes."),
+    _t("sav_capture", "Capture et modification", "SAV", 4, 200, ("sav_code",), {"liberate": 0.7},
+       desc="Étudier une ruche vivante : libérer un système demande 30 % de Janus en moins."),
+    _t("sav_hybrid", "Programme d'hybridation", "SAV", 5, 320, ("sav_intel", "jan_collective"),
+       {"hybrids": True},
+       desc="IA, Zhol et Janus hybridés. Défense x1,5, mais l'alignement n'est pas garanti."),
+    # ---- Société et logistique
+    _t("soc_industry1", "Industrie d'urgence", "SOC", 1, 30, (), {"production": 1.15},
+       desc="Production +15 %."),
+    _t("soc_logistics", "Logistique interstellaire", "SOC", 2, 60, ("soc_industry1",),
+       {"evac_cap": 1.5}, ("auto_evacuate",),
+       desc="Convois d'évacuation +50 %. Débloque l'évacuation automatique."),
+    _t("soc_doctrine", "Doctrine conditionnelle", "SOC", 2, 60, ("soc_industry1",), {}, ("rules",),
+       desc="Des états-majors qui savent réagir. Débloque les règles « si… alors… »."),
+    _t("soc_industry2", "Automatisation", "SOC", 3, 110, ("soc_industry1",), {"production": 1.2},
+       desc="Production +20 %."),
+    _t("soc_arche", "Arches", "SOC", 3, 120, ("soc_logistics",), {"purge_saved": 0.3},
+       desc="Quand on détruit une planète, 30 % des survivants sont évacués en secret."),
+    _t("soc_colony1", "Essaimage", "SOC", 3, 100, ("soc_logistics",), {"colonize_every": 12},
+       desc="Une nouvelle colonie est fondée toutes les 12 manches (60 ans)."),
+    _t("soc_industry3", "Économie de guerre", "SOC", 4, 190, ("soc_industry2",), {"production": 1.25},
+       desc="Production +25 %."),
+    _t("soc_colony2", "Essaimage de masse", "SOC", 4, 200, ("soc_colony1", "soc_industry2"), {"colonize_every": 6},
+       desc="Une colonie toutes les 6 manches (30 ans)."),
+]}
+
+FEATURES = {
+    "auto_intercept": "Interception automatique",
+    "auto_evacuate": "Évacuation automatique",
+    "rules": "Règles « si… alors… »",
+}
+
+
+def describe(t: Tech) -> str:
+    return t.desc

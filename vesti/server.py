@@ -1,6 +1,7 @@
 """Serveur local pour jouer à Vesti dans le navigateur (bibliothèque standard uniquement)."""
 from __future__ import annotations
 
+import copy
 import json
 import threading
 import webbrowser
@@ -8,12 +9,16 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from .bots import HeuristicBot
+from .doctrine import (ACTIONS, CONDITIONS, DEFAULT, DILEMMA_POLICIES, FORTIFY_MODES, PRESETS, Doctrine,
+                       sanitize)
 from .game import Game
-from .model import (CAMPAIGN_TURNS, COST_EVAC_PER_M, COST_JANUS, COST_SHIP, EDGES, HYBRID_MULT,
-                    JANUS_POWER, RESEARCH_LEVELS, RESEARCH_NAMES, TURN_YEARS, Turn)
+from .model import (COST_EVAC_PER_M, ERAS, ERA_TEXT, HYBRID_MULT, JANUS_POWER, RESEARCH_LEVELS, RESEARCH_NAMES,
+                    TURN_YEARS, Turn)
+from .tech import BRANCHES, FEATURES, TECHS
 
 WEB = Path(__file__).parent / "web"
 FOG = ["très flou", "flou", "assez net", "net"]
+MAX_RUN = 40
 
 
 def _num(v, lo=0.0, hi=1e9, default=0.0) -> float:
@@ -52,20 +57,50 @@ def parse_orders(g: Game, p: dict) -> Turn:
     return t
 
 
+def merge_turns(auto: Turn, manual: Turn) -> Turn:
+    """Les ordres manuels s'ajoutent à la doctrine ; pour les décisions, le manuel l'emporte."""
+    t = Turn()
+    for src in (auto.fortify, manual.fortify):
+        for k, v in src.items():
+            t.fortify[k] = t.fortify.get(k, 0) + v
+    t.janus = auto.janus + manual.janus
+    t.research = auto.research + manual.research
+    t.evacuate = auto.evacuate + manual.evacuate
+    for src in (auto.deploy, manual.deploy):
+        for k, v in src.items():
+            t.deploy[k] = t.deploy.get(k, 0) + v
+    t.intercept = auto.intercept + manual.intercept
+    t.decisions = {**auto.decisions, **manual.decisions}
+    return t
+
+
 def turn_to_json(t: Turn) -> dict:
     return {"fortify": t.fortify, "janus": t.janus, "research": round(t.research, 1),
             "deploy": t.deploy, "decisions": t.decisions, "evacuate": [], "intercept": {}}
 
 
-def state(g: Game) -> dict:
+def _tech_state(g: Game) -> list[dict]:
+    active = g.current_research()
+    avail = set(g.available_techs())
+    out = []
+    for t in TECHS.values():
+        status = "done" if t.id in g.techs else "available" if t.id in avail else "locked"
+        out.append({"id": t.id, "name": t.name, "branch": t.branch, "tier": t.tier, "cost": t.cost,
+                    "requires": list(t.requires), "desc": t.desc, "unlocks": [FEATURES[u] for u in t.unlocks],
+                    "status": status, "progress": round(g.tech_progress.get(t.id, 0.0), 1),
+                    "active": t.id == active})
+    return out
+
+
+def state(g: Game, doctrine: Doctrine | None = None, pause: str | None = None, batch: list | None = None) -> dict:
     mult = HYBRID_MULT if g.hybrids else 1.0
-    nxt = RESEARCH_LEVELS[g.research_level] if g.research_level < len(RESEARCH_LEVELS) else None
+    nxt = RESEARCH_LEVELS[g.research_level] if (not g.saga and g.research_level < len(RESEARCH_LEVELS)) else None
     hives = []
     for h in g.hives.values():
         if h.held == "gone":
             continue
         x, y = g.systems[h.target].pos if h.held else g.hive_position(h, g.turn)
-        hives.append({"id": h.id, "target": h.target, "eta": max(0, h.arrival_turn - g.turn),
+        hives.append({"id": h.id, "target": h.target, "eta": max(0, h.arrival_turn - g.turn), "kind": h.kind,
                       "estimate": round(g.estimate(h)), "held": h.held, "pos": [x, y], "spawn": list(h.spawn_pos)})
     dilemmas = []
     for name in g.pending_dilemmas():
@@ -73,9 +108,10 @@ def state(g: Game) -> dict:
         h = g.hives.get(s.pending_hive)
         est = g.estimate(h) if h else 0
         dilemmas.append({"system": name, "pop": round(s.pop), "hive_id": s.pending_hive, "estimate": round(est),
-                         "janus_needed": int(0.6 * est / (JANUS_POWER * mult)) + 1})
-    return {
-        "seed": g.seed, "turn": g.turn, "year": g.year, "finished": g.finished,
+                         "janus_needed": g.janus_needed(est)})
+    out = {
+        "seed": g.seed, "saga": g.saga, "turn": g.turn, "year": g.year, "finished": g.finished,
+        "era": g.era, "era_text": ERA_TEXT[g.era], "max_turn": g.turns,
         "population": round(g.population), "population0": round(g.population0),
         "budget": round(g.budget, 1), "janus_ready": g.janus_ready,
         "janus_next": g.janus_ready + sum(n for due, n in g.janus_queue if due <= g.turn + 1),
@@ -83,34 +119,84 @@ def state(g: Game) -> dict:
         "research": round(g.research, 1), "research_level": g.research_level,
         "research_names": RESEARCH_NAMES, "research_next": nxt, "fog": FOG[g.research_level],
         "hybrids": g.hybrids,
-        "constants": {"cost_ship": COST_SHIP, "cost_janus": COST_JANUS, "cost_evac": COST_EVAC_PER_M,
-                      "janus_power": JANUS_POWER, "hybrid_mult": HYBRID_MULT,
-                      "turn_years": TURN_YEARS, "campaign_turns": CAMPAIGN_TURNS},
+        "constants": {"cost_ship": round(g.cost_ship, 3), "cost_janus": round(g.cost_janus, 2),
+                      "cost_evac": COST_EVAC_PER_M, "janus_power": round(JANUS_POWER * g.mods["janus_power"], 2),
+                      "hybrid_mult": HYBRID_MULT, "turn_years": TURN_YEARS, "campaign_turns": g.turns,
+                      "evac_frac": round(0.15 * g.mods["evac_cap"], 3)},
         "systems": [{"name": s.name, "pos": list(s.pos), "pop": round(s.pop), "pop0": round(s.pop0),
                      "ships": s.ships, "status": s.status} for s in g.systems.values()],
-        "edges": [list(e) for e in EDGES],
+        "edges": [list(e) for e in g.edges],
         "hives": hives, "dilemmas": dilemmas, "events": list(g.log),
         "outcome": g.outcome() if g.finished else None,
+        "series": [round(100 * h["pop"] / h["pop0"]) for h in g.history],
+        "stats": {"techs": len(g.techs), "colonies": g.colonies, "purges": g.purges,
+                  "ships": sum(s.ships for s in g.systems.values()), "systems": len(g.systems)},
+        "pause": pause, "batch": batch or [], "eras": [[y * 1, n] for y, n in ERAS],
     }
+    if g.saga:
+        out["techs"] = _tech_state(g)
+        out["branches"] = BRANCHES
+        out["features"] = sorted(g.features)
+        out["doctrine"] = doctrine.data if doctrine else copy.deepcopy(DEFAULT)
+        out["catalog"] = {"conditions": CONDITIONS, "actions": ACTIONS, "fortify_modes": FORTIFY_MODES,
+                          "policies": DILEMMA_POLICIES, "feature_names": FEATURES,
+                          "presets": {k: v["name"] for k, v in PRESETS.items()},
+                          "tech_names": {t.id: t.name for t in TECHS.values()}}
+    return out
 
 
 class Session:
-    def __init__(self, seed: int = 0, warmup: int = 0):
+    def __init__(self, seed: int = 0, warmup: int = 0, saga: bool = True):
         self.lock = threading.Lock()
-        self.new(seed, warmup)
+        self.new(seed, warmup, saga)
 
-    def new(self, seed: int, warmup: int = 0) -> None:
-        self.game = Game(seed)
+    def new(self, seed: int, warmup: int = 0, saga: bool = True) -> None:
+        self.game = Game(seed, saga=saga)
+        self.doctrine = Doctrine(PRESETS["equilibree"]["doctrine"] if saga else DEFAULT)
         self.advisor = HeuristicBot()
         self._advice: tuple[int, dict] | None = None
+        self.last_pause: str | None = None
         for _ in range(warmup):   # utile pour les tests et les captures d'écran
-            self.game.step(self.advisor.decide(self.game))
+            self.auto_step()
+
+    def auto_step(self, manual: Turn | None = None) -> None:
+        """Une manche : doctrine (saga) ou bot (classique, sans ordres manuels) + ordres manuels éventuels."""
+        g = self.game
+        if g.saga:
+            auto = self.doctrine.decide(g)
+            self.last_pause = self.doctrine.pause_reason
+        else:
+            auto = Turn() if manual else self.advisor.decide(g)
+            self.last_pause = None
+        g.step(merge_turns(auto, manual) if manual else auto)
+
+    def run(self, n: int) -> tuple[str | None, list]:
+        """Joue jusqu'à n manches avec la doctrine. Renvoie (raison de l'arrêt, événements par manche)."""
+        g = self.game
+        batch: list[dict] = []
+        for _ in range(max(1, min(n, MAX_RUN))):
+            if g.finished:
+                return "fin", batch
+            if g.saga and g.pending_dilemmas() and self.doctrine._apply_rules(g)["dilemma"] == "ask":
+                return "dilemme", batch
+            self.auto_step()
+            batch.append({"year": g.year, "events": list(g.log)})
+            if self.last_pause:
+                return self.last_pause, batch
+        return None, batch
 
     def advice(self) -> dict:
         g = self.game
         if self._advice is None or self._advice[0] != g.turn:
-            self._advice = (g.turn, turn_to_json(self.advisor.decide(g)))
+            if g.saga:
+                preview = copy.deepcopy(self.doctrine).decide(g)
+            else:
+                preview = self.advisor.decide(g)
+            self._advice = (g.turn, turn_to_json(preview))
         return self._advice[1]
+
+    def view(self, pause: str | None = None, batch: list | None = None) -> dict:
+        return state(self.game, self.doctrine, pause, batch)
 
 
 def make_handler(session: Session):
@@ -134,7 +220,7 @@ def make_handler(session: Session):
                 self._send(200, (WEB / "index.html").read_bytes(), "text/html; charset=utf-8")
             elif self.path == "/api/state":
                 with session.lock:
-                    self._json(state(session.game))
+                    self._json(session.view())
             elif self.path == "/api/advice":
                 with session.lock:
                     self._json(session.advice())
@@ -156,21 +242,36 @@ def make_handler(session: Session):
             except (ValueError, json.JSONDecodeError):
                 return self._json({"error": "JSON invalide"}, 400)
             with session.lock:
+                g = session.game
                 if self.path == "/api/turn":
-                    if not session.game.finished:
-                        session.game.step(parse_orders(session.game, payload))
-                    self._json(state(session.game))
+                    batch = []
+                    if not g.finished:
+                        session.auto_step(parse_orders(g, payload))
+                        batch = [{"year": g.year, "events": list(g.log)}]
+                    self._json(session.view(session.last_pause, batch))
+                elif self.path == "/api/run":
+                    reason, batch = session.run(int(_num(payload.get("turns"), 1, MAX_RUN, 1)))
+                    self._json(session.view(reason, batch))
+                elif self.path == "/api/doctrine":
+                    session.doctrine.set(payload.get("doctrine") if "doctrine" in payload else payload)
+                    self._json(session.view())
+                elif self.path == "/api/preset":
+                    pid = payload.get("id")
+                    if pid in PRESETS:
+                        session.doctrine.set(PRESETS[pid]["doctrine"])
+                    self._json(session.view())
                 elif self.path == "/api/new":
-                    session.new(int(_num(payload.get("seed"), 0, 10**9)), int(_num(payload.get("warmup"), 0, 40)))
-                    self._json(state(session.game))
+                    session.new(int(_num(payload.get("seed"), 0, 10**9)), int(_num(payload.get("warmup"), 0, 200)),
+                                bool(payload.get("saga", True)))
+                    self._json(session.view())
                 else:
                     self._json({"error": "introuvable"}, 404)
 
     return Handler
 
 
-def serve(port: int = 8000, seed: int = 0, warmup: int = 0, open_browser: bool = False) -> None:
-    session = Session(seed, warmup)
+def serve(port: int = 8000, seed: int = 0, warmup: int = 0, open_browser: bool = False, saga: bool = True) -> None:
+    session = Session(seed, warmup, saga)
     httpd = ThreadingHTTPServer(("127.0.0.1", port), make_handler(session))
     url = f"http://127.0.0.1:{httpd.server_address[1]}/"
     print(f"Vesti : {url}  (Ctrl+C pour arrêter)")

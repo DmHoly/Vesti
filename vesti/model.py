@@ -79,6 +79,7 @@ class Hive:
     intercepted: float = 1.0   # multiplicateur de force après interceptions
     held: str | None = None    # système qu'elle tient actuellement
     held_turns: int = 0
+    kind: str = "essaim"       # éclaireur | essaim | mère
 
 
 @dataclass
@@ -91,3 +92,23 @@ class Turn:
     deploy: dict[str, int] = field(default_factory=dict)
     intercept: list[tuple[int, int]] = field(default_factory=list)
     decisions: dict[str, str] = field(default_factory=dict)  # système -> "purge" | "hold"
+
+
+# --------------------------------------------------------------- mode saga (1000 ans)
+SAGA_TURNS = 200
+MAX_SYSTEMS = 22
+ERAS = [(0, "L'Éveil"), (150, "La Convergence"), (400, "L'Assaut"), (700, "Le Fléau")]
+ERA_TEXT = {
+    "L'Éveil": "Les premières ruches se réveillent. L'humanité apprend à les voir.",
+    "La Convergence": "Les ruches affluent de partout. Le temps de la préparation est fini.",
+    "L'Assaut": "Les assauts s'enchaînent. Chaque génération naît sous le blocus.",
+    "Le Fléau": "Ce n'est plus une guerre, c'est le climat de la galaxie.",
+}
+
+
+def era_of(year: int) -> str:
+    name = ERAS[0][1]
+    for start, n in ERAS:
+        if year >= start:
+            name = n
+    return name

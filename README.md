@@ -2,58 +2,73 @@
 
 [![CI](https://github.com/DmHoly/Vesti/actions/workflows/ci.yml/badge.svg)](https://github.com/DmHoly/Vesti/actions/workflows/ci.yml)
 
-Un jeu de gestion dans l'univers de Kelora. Les ruches Zhol convergent vers l'espace humain, et tu diriges les Vesti : 200 ans, 12 systèmes, trop peu de vaisseaux et des décisions qui ne sont pas belles.
+Un jeu de gestion dans l'univers de Kelora. Les ruches Zhol convergent vers l'espace humain et tu diriges les Vesti. Mille ans de guerre, une carte différente à chaque partie, trop peu de vaisseaux et des décisions qui ne sont pas belles.
 
-![Une campagne jouée par le bot heuristique](docs/campagne.gif)
+On ne joue pas chaque manche : **on programme une doctrine, on lance le temps et on regarde l'histoire se dérouler**, en corrigeant en route.
 
-*Une campagne complète jouée par le bot. Le rouge est une ruche, les points blancs sont la défense. Un système vert est intact, un orange est contaminé, un rouge est tombé et une croix grise est détruit.*
+![L'interface : carte, doctrine et frise du temps](docs/interface.png)
 
 ## Le principe
 
-Une manche dure 5 ans. À chaque manche, la production (qui dépend de la population encore vivante) se dépense entre :
+Une manche dure 5 ans, une partie 200 manches. La production dépend de la population encore vivante, et ta doctrine la répartit entre trois postes :
 
-- **des vaisseaux** de défense, fixes, sur un système ;
-- **des Janus**, chers et lents à produire (3 manches), mais mobiles et très puissants. On les envoie en défense, en interception ou pour libérer un système tombé ;
-- **la recherche**, qui lève peu à peu le brouillard sur les Zhol : *une civilisation ? un essaim ? un virus ? une intelligence ?* Les estimations de force des ruches deviennent plus fiables, et au dernier palier arrivent les hybrides, puissants mais à l'alignement incertain ;
-- **des évacuations** d'un système vers un autre.
+- **Vaisseaux de défense**, fixes, sur un système.
+- **Janus**, chers et lents à produire mais mobiles et très puissants. Ils défendent, interceptent ou libèrent un système tombé.
+- **Recherche**, qui alimente l'arbre technologique.
+
+Les ruches arrivent de plus en plus nombreuses et de plus en plus fortes, en quatre âges : *L'Éveil*, *La Convergence*, *L'Assaut*, *Le Fléau*. Il y a des éclaireurs, des essaims et, cinq fois dans la partie, une ruche-mère. Elles s'adaptent : celles qui arrivent après des Janus engagés apprennent à les viser, et celles qui ont buté sur un blocus assimilent plus vite.
 
 Quand le blocus d'un système s'effondre, il reste des survivants et il faut choisir :
 
 - **Tenir** : on tente de libérer le système avec des Janus. Sinon la ruche l'assimile et repart vers un voisin, avec un second front.
 - **Détruire** la planète à l'antimatière : plus de second front, mais les survivants meurent. Personne n'en parlera.
 
-Les ruches apprennent au fil de la campagne : celles qui arrivent après des Janus engagés apprennent à les viser, et celles qui ont buté sur un blocus assimilent plus vite.
+## La doctrine
 
-## Jouer
+C'est la stratégie que tu écris avant de lancer le temps, et que tu peux modifier à tout moment :
+
+- la **part du budget** de chaque poste ;
+- la **répartition des vaisseaux** (selon la menace, la population, ou équilibrée) ;
+- la **politique face à un système tombé** (libérer si possible, toujours tenir, toujours détruire, ou t'arrêter pour demander) ;
+- une **file de recherche** ordonnée ;
+- des **automatismes** (interception, évacuation) et des **règles « si… alors… »** (par exemple : *si l'année dépasse 300, passer 60 % du budget en vaisseaux*, ou *s'arrêter si la menace dépasse 800*).
+
+Les automatismes et les règles ne sont pas disponibles au départ : ce sont des technologies qui les débloquent.
+
+## L'arbre technologique
+
+24 technologies en quatre branches : **Défense**, **Janus et Relats**, **Savoir Zhol** et **Société et logistique**. Elles améliorent la production, le coût et la puissance des vaisseaux et des Janus, la précision des estimations sur les ruches (le brouillard se dissipe : *civilisation ? essaim ? virus ? intelligence ?*), la capacité d'évacuation, ou permettent d'évacuer en secret des survivants quand on détruit une planète. Une branche mène au programme d'hybridation, très puissant mais à l'alignement incertain. Les colonies se fondent toutes seules une fois les bonnes technologies acquises, et la carte grandit.
+
+![L'arbre technologique](docs/technologies.png)
+
+On ne peut pas tout débloquer : les choix de recherche et de budget décident de la partie. Sur 14 campagnes, la doctrine « science d'abord » sauve en moyenne 75 % de la population, « équilibrée » 31 % et « défensive » 5 %.
+
+## Lancer
 
 ```bash
 ./play.sh                         # crée l'environnement au premier lancement, puis ouvre le jeu
-./play.sh --seed 7 --port 9000    # même campagne à chaque fois, autre port
+./play.sh --seed 7 --port 9000    # même carte et mêmes ruches à chaque fois, autre port
+./play.sh --classic               # campagne classique de 200 ans, sans technologies, manche par manche
 ./play.sh --no-open               # sans ouvrir le navigateur
 ./play.sh --stop                  # tue un serveur resté actif (Ctrl+C l'arrête aussi)
 ```
 
-Sans le script : `pip install -e .` puis `python -m vesti serve --open`.
+Sans le script : `pip install -e .` puis `python -m vesti serve --open`. Le serveur n'écoute que sur `127.0.0.1`.
 
-![L'interface de jeu](docs/interface.png)
-
-La carte montre l'état de chaque système, les ruches en approche (avec une estimation de leur force, d'autant plus fiable que la recherche avance) et les ordres que tu as donnés. À droite : les décisions urgentes, les ordres de la manche, les ruches, le système sélectionné et le journal. Le bouton **Conseil du bot** remplit les ordres avec ce que ferait le bot heuristique, ce qui aide pour apprendre. Le serveur n'écoute que sur `127.0.0.1`.
-
-Pour un défi reproductible, `python -m vesti serve --seed 7` rejoue la même campagne.
+Dans le jeu, **▶ Lancer** fait tourner le temps (×1, ×3, ×10 ou ×40). La partie s'arrête toute seule si une de tes règles le demande, ou si un système tombe et que tu as choisi d'être consulté. L'onglet **Ordres manuels** permet d'ajouter des ordres par-dessus la doctrine pour une manche.
 
 ## Bots et statistiques
 
 ```bash
 pip install -e '.[dev]'
-python -m vesti run --bot heuristic --seed 7 --gif campagne.gif   # une campagne + GIF
-python -m vesti bench --bot heuristic --games 200                 # statistiques
+python -m vesti saga --preset science --games 30                  # doctrine type sur 1000 ans
+python -m vesti run --bot heuristic --seed 7 --gif campagne.gif   # campagne classique + GIF
+python -m vesti bench --bot heuristic --games 200                 # statistiques du mode classique
 python -m pytest
 ```
 
-Les bots disponibles sont `random` et `heuristic`. Sur 150 campagnes, le premier sauve en moyenne 2 % de la population, le second 48 %.
-
 ## Où en est le projet
 
-C'est un prototype jouable. Le moteur, les bots, l'interface web, les tests et le rendu GIF fonctionnent. L'équilibrage est un premier jet, et l'interface dessine tout en vectoriel : les visuels de `assets/` ne sont pas encore branchés. Les noms viennent de l'univers de Kelora, tous les chiffres sont inventés pour le jeu.
+C'est un prototype jouable : moteur, carte procédurale, arbre technologique, doctrine programmable, interface web, bots, tests et CI. L'équilibrage est un premier jet, réglé par simulation sur les doctrines types, et je n'ai pas encore vu beaucoup de vraies parties humaines. L'interface dessine tout en vectoriel : les visuels de `assets/` ne sont pas encore branchés. Les noms viennent de l'univers de Kelora, tous les chiffres sont inventés pour le jeu.
 
-À venir : brancher les vrais visuels, des ruches dont les stratégies évoluent d'une campagne à l'autre, et un bot plus malin.
+À venir : brancher les vrais visuels, des ruches dont les stratégies évoluent d'une partie à l'autre, un bot plus malin et des objectifs de fin différents.

@@ -5,43 +5,65 @@
 <title>Vesti</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
-:root{--bg:#0a0c16;--panel:#11142a;--line:#262b4a;--text:#e1e4f0;--dim:#8a92b5;--ok:#58c48c;--cont:#f0aa3c;--fall:#e14646;--dead:#464650;--hive:#eb3c5a;--gold:#e8c35a;--cyan:#5ad0e8}
+:root{--bg:#0a0c16;--panel:#11142a;--panel2:#0d1026;--line:#262b4a;--text:#e1e4f0;--dim:#8a92b5;--ok:#58c48c;--cont:#f0aa3c;--fall:#e14646;--dead:#464650;--hive:#eb3c5a;--gold:#e8c35a;--cyan:#5ad0e8;
+--DEF:#5aa0e8;--JAN:#e8c35a;--SAV:#b07ae8;--SOC:#58c48c}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 system-ui,"Segoe UI",sans-serif;height:100vh;display:grid;grid-template-rows:auto 1fr;overflow:hidden}
-header{display:flex;gap:28px;align-items:center;padding:10px 20px;border-bottom:1px solid var(--line);background:var(--panel)}
-header h1{margin:0;font-size:20px;letter-spacing:.12em}
-.stat{display:flex;flex-direction:column}.stat b{font-size:17px}.stat span{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.06em}
+header{display:flex;gap:22px;align-items:center;padding:8px 18px;border-bottom:1px solid var(--line);background:var(--panel);flex-wrap:wrap}
+header h1{margin:0;font-size:19px;letter-spacing:.12em}
+.stat{display:flex;flex-direction:column}.stat b{font-size:16px}.stat span{font-size:10.5px;color:var(--dim);text-transform:uppercase;letter-spacing:.06em}
 .grow{flex:1}
-main{display:grid;grid-template-columns:1fr 400px;min-height:0}
-#mapwrap{position:relative;min-height:0}
+.ctrl{display:flex;gap:6px;align-items:center}
+main{display:grid;grid-template-columns:1fr 420px;min-height:0}
+#center{display:grid;grid-template-rows:auto 1fr 110px;min-height:0;min-width:0}
+.tabs{display:flex;gap:4px;padding:8px 12px 0;border-bottom:1px solid var(--line);background:var(--panel2)}
+.tabs button{border:none;border-bottom:2px solid transparent;border-radius:0;background:none;padding:6px 14px;color:var(--dim)}
+.tabs button.on{color:var(--text);border-color:var(--gold)}
+#mapwrap,#techwrap{position:relative;min-height:0;min-width:0}
 svg{width:100%;height:100%;display:block}
+#banner{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:#3a2a0a;border:1px solid var(--cont);color:#ffd98a;padding:6px 14px;border-radius:8px;display:none;z-index:3}
+#eraline{position:absolute;left:16px;top:10px;font-size:12px;color:var(--dim);max-width:340px;pointer-events:none}
+#eraline b{display:block;font-size:17px;color:var(--text);letter-spacing:.04em}
 aside{background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
-#panelbody{flex:1;overflow-y:auto;padding:14px 16px}
-#endbar{padding:12px 16px;border-top:1px solid var(--line);background:var(--panel)}
-#panelbody h2{font-size:12px;text-transform:uppercase;letter-spacing:.1em;color:var(--dim);margin:18px 0 8px;font-weight:600}
+#panelbody{flex:1;overflow-y:auto;padding:12px 16px}
+#endbar{padding:10px 16px;border-top:1px solid var(--line);background:var(--panel);display:flex;gap:8px}
+#panelbody h2{font-size:12px;text-transform:uppercase;letter-spacing:.1em;color:var(--dim);margin:16px 0 8px;font-weight:600}
 #panelbody h2:first-child{margin-top:0}
-.card{background:#0d1026;border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:8px}
-.row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0}
+.card{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:8px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:5px 0}
 .dim{color:var(--dim)}.small{font-size:12px}
-.stepper{display:flex;align-items:center;gap:6px}
-.stepper b{min-width:34px;text-align:center}
+.stepper{display:flex;align-items:center;gap:6px}.stepper b{min-width:34px;text-align:center}
 button{background:#1a1f3f;color:var(--text);border:1px solid var(--line);border-radius:6px;padding:4px 10px;font:inherit;cursor:pointer}
 button:hover:not(:disabled){background:#252b57}
 button:disabled{opacity:.35;cursor:not-allowed}
 button.pm{width:28px;padding:2px 0}
-button.big{width:100%;padding:11px;font-size:15px;font-weight:600;background:#2a5d46;border-color:#3b8a68}
+button.big{flex:1;padding:10px;font-size:14px;font-weight:600;background:#2a5d46;border-color:#3b8a68}
 button.big:hover:not(:disabled){background:#33735a}
+button.play{background:#2a5d46;border-color:#3b8a68;min-width:90px;font-weight:600}
 button.danger{background:#5a2330;border-color:#8a3346}
 button.sel{outline:2px solid var(--gold)}
-select{background:#1a1f3f;color:var(--text);border:1px solid var(--line);border-radius:6px;padding:3px 6px;font:inherit}
+select,input[type=number],input[type=text]{background:#1a1f3f;color:var(--text);border:1px solid var(--line);border-radius:6px;padding:3px 6px;font:inherit}
+input[type=number]{width:70px}
+input[type=range]{width:150px;accent-color:var(--gold)}
 .bar{height:8px;background:#1a1f3f;border-radius:4px;overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;background:var(--ok)}.bar.over i{background:var(--fall)}
 .tag{display:inline-block;border-radius:10px;padding:0 8px;font-size:11px;color:#06080f}
-.log p{margin:3px 0;font-size:13px}
+.log p{margin:3px 0;font-size:13px}.log .y{color:var(--dim);font-variant-numeric:tabular-nums;margin-right:6px}
+.log p.big{color:var(--gold)}.log p.bad{color:#ff8a8a}
 .sys{cursor:pointer}.sys:hover circle.body{filter:brightness(1.3)}
-.hive{transition:transform 1.1s ease-in-out}
+.hive{transition:transform var(--ht,1.1s) linear}
 .pulse{animation:pulse 1.2s infinite}@keyframes pulse{50%{opacity:.35}}
+.rule{border:1px solid var(--line);border-radius:8px;padding:8px;margin-bottom:8px;background:#0a0d20}
+.rule .line{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:3px 0}
+.lock{color:var(--dim);font-size:12px;border:1px dashed var(--line);border-radius:8px;padding:8px 10px;margin-bottom:8px}
+.qitem{display:flex;align-items:center;gap:6px;padding:3px 0;font-size:13px}.qitem.done{color:var(--dim);text-decoration:line-through}.qitem .n{flex:1}
+.qitem button{padding:0 6px}
+#detail{position:absolute;left:12px;right:12px;bottom:10px;background:rgba(13,16,38,.96);border:1px solid var(--line);border-radius:10px;padding:10px 14px;min-height:70px}
+.tnode{cursor:pointer}.tnode:hover rect.box{filter:brightness(1.25)}
+#toasts{position:fixed;left:16px;bottom:120px;display:flex;flex-direction:column;gap:6px;z-index:8;pointer-events:none}
+.toast{background:#1a1f3f;border:1px solid var(--gold);border-radius:8px;padding:7px 12px;max-width:380px;font-size:13px;animation:in .3s,out .6s 3.6s forwards}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}@keyframes out{to{opacity:0}}
 #modal{position:fixed;inset:0;background:rgba(5,6,12,.86);display:none;align-items:center;justify-content:center;z-index:10}
-#modal .box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:30px 36px;max-width:520px;text-align:center}
+#modal .box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:30px 36px;max-width:540px;text-align:center}
 #modal h2{margin:0 0 6px;font-size:26px;letter-spacing:.06em}
 #modal .btns{display:flex;gap:10px;justify-content:center;margin-top:18px}
 </style>
@@ -53,54 +75,88 @@ select{background:#1a1f3f;color:var(--text);border:1px solid var(--line);border-
   <div class="stat"><b id="h-pop">-</b><span>Population sauvée</span></div>
   <div class="stat"><b id="h-budget">-</b><span>Production</span></div>
   <div class="stat"><b id="h-janus">-</b><span>Janus prêts</span></div>
-  <div class="stat"><b id="h-research">-</b><span>Ce que l'on croit des Zhol</span></div>
+  <div class="stat"><b id="h-tech">-</b><span>Technologies</span></div>
   <div class="grow"></div>
+  <div class="ctrl" id="controls"></div>
   <button data-op="newgame">Nouvelle partie</button>
 </header>
 <main>
-  <div id="mapwrap">
-    <svg id="map" viewBox="-50 -30 1060 600" preserveAspectRatio="xMidYMid meet">
-      <g id="edges"></g><g id="routes"></g><g id="systems"></g><g id="hives"></g>
-    </svg>
+  <div id="center">
+    <div class="tabs" id="ctabs"></div>
+    <div id="mapwrap">
+      <div id="eraline"></div><div id="banner"></div>
+      <svg id="map" viewBox="-50 -30 1060 600" preserveAspectRatio="xMidYMid meet">
+        <g id="edges"></g><g id="routes"></g><g id="systems"></g><g id="hives"></g>
+      </svg>
+    </div>
+    <div id="techwrap" style="display:none"><svg id="tech" viewBox="0 0 1300 640" preserveAspectRatio="xMidYMid meet"></svg><div id="detail"></div></div>
+    <svg id="timeline" viewBox="0 0 1000 110" preserveAspectRatio="none" style="border-top:1px solid var(--line);background:var(--panel2)"></svg>
   </div>
-  <aside><div id="panelbody"></div><div id="endbar"></div></aside>
+  <aside><div class="tabs" id="ptabs"></div><div id="panelbody"></div><div id="endbar"></div></aside>
 </main>
+<div id="toasts"></div>
 <div id="modal"><div class="box" id="modalbox"></div></div>
 
 <script>
 const COL = {ok:'#58c48c', contaminated:'#f0aa3c', fallen:'#e14646', destroyed:'#464650'};
 const STATUS_FR = {ok:'intact', contaminated:'contaminé', fallen:'tombé', destroyed:'détruit'};
-let S = null, orders = fresh(), sel = null;
+const BR = {DEF:'#5aa0e8', JAN:'#e8c35a', SAV:'#b07ae8', SOC:'#58c48c'};
+const SPEEDS = [{l:'×1',turns:1,delay:650},{l:'×3',turns:1,delay:220},{l:'×10',turns:5,delay:380},{l:'×40',turns:20,delay:380}];
+let S=null, orders=fresh(), sel=null, ctab='map', ptab='doctrine', playing=false, speed=1, logAll=[], selTech=null, saveTimer=null;
 
 function fresh(){ return {fortify:{}, janus:0, research:0, evacuate:[], deploy:{}, intercept:{}, decisions:{}}; }
 const sum = o => Object.values(o).reduce((a,b)=>a+b,0);
 const $ = id => document.getElementById(id);
 const sys = n => S.systems.find(s => s.name === n);
+const esc = t => String(t).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const sleep = ms => new Promise(r=>setTimeout(r,ms));
+const alive = s => s.status==='ok' || s.status==='contaminated';
 
 async function api(path, body){
   const r = await fetch(path, body === undefined ? {} : {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)});
   return r.json();
 }
-
-function cost(){
-  const c = S.constants;
-  return sum(orders.fortify)*c.cost_ship + orders.janus*c.cost_janus + orders.research +
-         orders.evacuate.reduce((a,e)=>a+e.amount,0)*c.cost_evac;
-}
+function cost(){ const c=S.constants; return sum(orders.fortify)*c.cost_ship + orders.janus*c.cost_janus + orders.research + orders.evacuate.reduce((a,e)=>a+e.amount,0)*c.cost_evac; }
 const remaining = () => S.budget - cost();
 const janusFree = () => S.janus_next - sum(orders.deploy) - sum(orders.intercept);
-function alive(s){ return s.status==='ok' || s.status==='contaminated'; }
 
-/* ------------------------------------------------------------------ rendu */
+/* ---------------------------------------------------------------- état */
+function absorb(r){
+  const prevYear = S ? S.year : -1;
+  S = r;
+  for (const b of (r.batch||[])) for (const e of b.events){
+    const cls = /Technologie acquise|colonie est fondée/.test(e) ? 'big' : /effondre|assimilée|détruite|Incident/.test(e) ? 'bad' : /^(L'|La )/.test(e) ? 'big' : '';
+    logAll.push({y:b.year, e, cls});
+    if (/Technologie acquise|colonie est fondée|ruche-mère|libérée/.test(e) || /^(L'Éveil|La Convergence|L'Assaut|Le Fléau)/.test(e)) toast(e);
+  }
+  if (logAll.length > 400) logAll = logAll.slice(-400);
+  if (prevYear > r.year) logAll = [];
+}
+function toast(t){ const d=document.createElement('div'); d.className='toast'; d.textContent=t; $('toasts').appendChild(d); setTimeout(()=>d.remove(),4300); }
+
+/* ---------------------------------------------------------------- rendu */
 function render(){
   const pct = Math.round(100*S.population/S.population0);
-  $('h-year').textContent = `${S.year} / ${S.constants.turn_years*S.constants.campaign_turns}`;
-  $('h-pop').textContent = pct + ' %';
-  $('h-pop').style.color = pct>50 ? 'var(--ok)' : pct>25 ? 'var(--cont)' : 'var(--fall)';
+  $('h-year').textContent = `${S.year} / ${S.constants.turn_years*S.max_turn}`;
+  $('h-pop').textContent = pct + ' %'; $('h-pop').style.color = pct>50 ? 'var(--ok)' : pct>25 ? 'var(--cont)' : 'var(--fall)';
   $('h-budget').textContent = S.budget.toFixed(0) + ' pts';
   $('h-janus').textContent = S.janus_ready + (S.janus_next>S.janus_ready ? ` (+${S.janus_next-S.janus_ready})` : '');
-  $('h-research').textContent = S.research_names[S.research_level];
-  renderMap(); renderPanel(); renderModal();
+  $('h-tech').textContent = S.saga ? `${S.stats.techs} / ${S.techs.length}` : '-';
+  $('controls').innerHTML = `<button class="play" data-op="play">${playing?'⏸ Pause':'▶ Lancer'}</button>` +
+    SPEEDS.map((s,i)=>`<button data-op="speed" data-key="${i}" class="${i===speed?'sel':''}">${s.l}</button>`).join('') +
+    `<button data-op="end" ${S.finished||playing?'disabled':''}>Manche +${S.constants.turn_years} ans</button>`;
+  $('ctabs').innerHTML = `<button data-op="ctab" data-key="map" class="${ctab==='map'?'on':''}">Carte</button>` +
+    (S.saga ? `<button data-op="ctab" data-key="tech" class="${ctab==='tech'?'on':''}">Technologies</button>` : '');
+  $('ptabs').innerHTML = (S.saga ? `<button data-op="ptab" data-key="doctrine" class="${ptab==='doctrine'?'on':''}">Doctrine</button>` : '') +
+    `<button data-op="ptab" data-key="manual" class="${ptab==='manual'?'on':''}">Ordres manuels</button><button data-op="ptab" data-key="log" class="${ptab==='log'?'on':''}">Journal</button>`;
+  $('mapwrap').style.display = ctab==='map' ? '' : 'none';
+  $('techwrap').style.display = ctab==='tech' ? '' : 'none';
+  document.documentElement.style.setProperty('--ht', playing ? Math.max(0.25, SPEEDS[speed].delay/1000*0.9)+'s' : '1.1s');
+  $('eraline').innerHTML = S.saga ? `<b>${S.era}</b>${esc(S.era_text)}` : '';
+  const bn = $('banner'); if (S.pause && !playing){ bn.style.display='block'; bn.textContent = S.pause==='dilemme' ? '⏸ Un système est tombé : décide dans « Ordres manuels », puis lance la manche.' : S.pause==='fin' ? '' : '⏸ ' + S.pause; } else bn.style.display='none';
+  renderMap(); renderTimeline();
+  if (ctab==='tech') renderTech();
+  renderPanel(); renderModal();
 }
 
 function renderMap(){
@@ -109,124 +165,279 @@ function renderMap(){
   $('routes').innerHTML = S.hives.filter(h=>!h.held).map(h=>{const T=sys(h.target).pos;
     return `<line x1="${h.spawn[0]}" y1="${h.spawn[1]}" x2="${T[0]}" y2="${T[1]}" stroke="#5a1e32" stroke-width="1.5" stroke-dasharray="5 5"/>`}).join('');
   $('systems').innerHTML = S.systems.map(s=>{
-    const [x,y]=s.pos, r = 10+17*Math.sqrt(s.pop/900), col=COL[s.status];
-    const dead = s.status==='destroyed';
-    let g = `<g class="sys" data-sys="${s.name}">`;
-    g += `<circle cx="${x}" cy="${y}" r="${r+14}" fill="transparent"/>`;
+    const [x,y]=s.pos, r = 9+15*Math.sqrt(s.pop0/900), fill = Math.max(0.15, s.pop/s.pop0), col=COL[s.status], dead = s.status==='destroyed';
+    let g = `<g class="sys" data-sys="${esc(s.name)}"><circle cx="${x}" cy="${y}" r="${r+14}" fill="transparent"/>`;
     if (dead) g += `<circle class="body" cx="${x}" cy="${y}" r="8" fill="none" stroke="${col}" stroke-width="2"/><path d="M${x-6} ${y-6}L${x+6} ${y+6}M${x+6} ${y-6}L${x-6} ${y+6}" stroke="${col}" stroke-width="2"/>`;
     else {
-      g += `<circle class="body" cx="${x}" cy="${y}" r="${r}" fill="#0a0c16" stroke="${col}" stroke-width="5"/>`;
-      const n = Math.min(s.ships, 40);
+      g += `<circle class="body" cx="${x}" cy="${y}" r="${r}" fill="#0a0c16" stroke="${col}" stroke-width="5" opacity="${0.45+0.55*fill}"/>`;
+      const n = Math.min(Math.ceil(s.ships/ (s.ships>60?4:1)), 40);
       for (let i=0;i<n;i++){const a=2*Math.PI*i/n; g += `<circle cx="${x+(r+8)*Math.cos(a)}" cy="${y+(r+8)*Math.sin(a)}" r="1.8" fill="#e1e4f0"/>`;}
     }
     const add = orders.fortify[s.name]||0, dep = orders.deploy[s.name]||0;
-    g += `<text x="${x}" y="${y+r+24}" text-anchor="middle" fill="#c5cae3" font-size="13">${s.name}</text>`;
+    g += `<text x="${x}" y="${y+r+24}" text-anchor="middle" fill="#c5cae3" font-size="13">${esc(s.name)}</text>`;
     g += `<text x="${x}" y="${y+r+38}" text-anchor="middle" fill="#8a92b5" font-size="11">${dead?'détruit':`${s.pop} M · ${s.ships} vx`}</text>`;
     if (add) g += `<text x="${x}" y="${y+4}" text-anchor="middle" fill="#58c48c" font-size="13" font-weight="700">+${add}</text>`;
     if (dep) g += `<text x="${x}" y="${y-r-14}" text-anchor="middle" fill="#e8c35a" font-size="13" font-weight="700">◆ ${dep}</text>`;
     if (sel===s.name) g += `<circle cx="${x}" cy="${y}" r="${r+17}" fill="none" stroke="#e8c35a" stroke-width="2" stroke-dasharray="4 4"/>`;
     return g + '</g>';
   }).join('');
-  // ruches : éléments persistants pour que le déplacement soit animé
   const layer = $('hives'), seen = new Set();
   for (const h of S.hives){
     seen.add('h'+h.id);
     let el = $('h'+h.id);
-    if (!el){
-      el = document.createElementNS('http://www.w3.org/2000/svg','g'); el.id='h'+h.id; el.setAttribute('class','hive');
-      el.style.transform = `translate(${h.pos[0]}px,${h.pos[1]}px)`;
-      layer.appendChild(el);
-    }
-    el.innerHTML = `<polygon class="${h.held?'pulse':''}" points="0,-11 9,0 0,11 -9,0" fill="#eb3c5a" stroke="#0a0c16" stroke-width="2"/>` +
-      `<text y="${h.held?-30:-16}" text-anchor="middle" fill="#ff8aa0" font-size="11">≈${h.estimate}${h.held?'':` · ${h.eta} m.`}</text>`;
+    if (!el){ el = document.createElementNS('http://www.w3.org/2000/svg','g'); el.id='h'+h.id; el.setAttribute('class','hive');
+      el.style.transform = `translate(${h.pos[0]}px,${h.pos[1]}px)`; layer.appendChild(el); }
+    const k = h.kind==='mère' ? 1.7 : h.kind==='éclaireur' ? 0.7 : 1, fillc = h.kind==='mère' ? '#a0123a' : h.kind==='éclaireur' ? '#ff8a5a' : '#eb3c5a';
+    el.innerHTML = `<polygon class="${h.held?'pulse':''}" points="0,${-11*k} ${9*k},0 0,${11*k} ${-9*k},0" fill="${fillc}" stroke="${h.kind==='mère'?'#ff5a7a':'#0a0c16'}" stroke-width="2"/>` +
+      `<text y="${(h.held?-30:-16)*Math.max(1,k*.8)}" text-anchor="middle" fill="#ff8aa0" font-size="11">${h.kind==='mère'?'MÈRE ':''}≈${h.estimate}${h.held?'':` · ${h.eta} m.`}</text>`;
     requestAnimationFrame(()=>{ el.style.transform = `translate(${h.pos[0]}px,${h.pos[1]}px)`; });
   }
   [...layer.children].forEach(el=>{ if(!seen.has(el.id)) el.remove(); });
 }
 
+function renderTimeline(){
+  const N = S.max_turn, W = 1000, H = 110, series = S.series;
+  const x = t => 4 + (W-8)*t/N, y = v => H-18 - (H-34)*v/100;
+  const colors = ['#141831','#1a1530','#221428','#2a1220'];
+  let h = '';
+  S.eras.forEach(([yr,name],i)=>{ const t0 = yr/S.constants.turn_years, t1 = i+1<S.eras.length ? S.eras[i+1][0]/S.constants.turn_years : N;
+    h += `<rect x="${x(t0)}" y="0" width="${x(t1)-x(t0)}" height="${H}" fill="${colors[i%4]}"/><text x="${x(t0)+6}" y="14" fill="#6a7299" font-size="11">${name}</text>`; });
+  [25,50,75].forEach(v=>{ h += `<line x1="4" x2="${W-4}" y1="${y(v)}" y2="${y(v)}" stroke="#1d2240" stroke-width="1"/>`; });
+  if (series.length>1) h += `<polyline fill="none" stroke="#58c48c" stroke-width="2" points="${series.map((v,i)=>`${x(i)},${y(v)}`).join(' ')}"/>`;
+  h += `<line x1="${x(S.turn)}" x2="${x(S.turn)}" y1="0" y2="${H}" stroke="#e8c35a" stroke-width="1.5"/>`;
+  h += `<text x="${W-8}" y="${H-4}" text-anchor="end" fill="#6a7299" font-size="11">population sauvée (%) · an ${S.constants.turn_years*N}</text>`;
+  $('timeline').innerHTML = h;
+}
+
+/* ---------------------------------------------------------------- technologies */
+function renderTech(){
+  const T = S.techs, byId = Object.fromEntries(T.map(t=>[t.id,t])), order = ['DEF','JAN','SAV','SOC'], NW=134, GAP=34;
+  let x0 = 20; const pos = {}, labels = [];
+  for (const b of order){
+    const ts = T.filter(t=>t.branch===b), maxw = Math.max(...[1,2,3,4,5].map(tr=>ts.filter(t=>t.tier===tr).length));
+    for (let tr=1; tr<=5; tr++){ const row = ts.filter(t=>t.tier===tr);
+      row.forEach((t,i)=>{ pos[t.id] = {x: x0 + (i + (maxw-row.length)/2)*NW, y: 80 + (tr-1)*112}; }); }
+    labels.push({b, x:x0, w:maxw*NW}); x0 += maxw*NW + GAP;
+  }
+  let h = '';
+  for (const l of labels) h += `<text x="${l.x+l.w/2-8}" y="34" text-anchor="middle" fill="${BR[l.b]}" font-size="15" font-weight="700" letter-spacing="1">${esc(S.branches[l.b].toUpperCase())}</text><line x1="${l.x}" x2="${l.x+l.w-10}" y1="46" y2="46" stroke="${BR[l.b]}" stroke-opacity=".5"/>`;
+  for (const t of T) for (const r of t.requires){ const a = pos[r], b = pos[t.id], done = byId[r].status==='done';
+    h += `<path d="M${a.x+60} ${a.y+54} C ${a.x+60} ${a.y+86}, ${b.x+60} ${b.y-32}, ${b.x+60} ${b.y}" fill="none" stroke="${done?BR[t.branch]:'#2a3050'}" stroke-width="${done?2:1.5}" stroke-opacity="${done?.9:.7}"/>`; }
+  for (const t of T){
+    const p = pos[t.id], c = BR[t.branch], st = t.status, pr = Math.min(1, t.progress/t.cost);
+    const fill = st==='done' ? c+'44' : st==='available' ? '#161a38' : '#0c0f20', stroke = st==='locked' ? '#2a3050' : c;
+    const words = t.name.split(' '); let l1 = '', l2 = ''; words.forEach(w=>{ if ((l1+' '+w).trim().length<=17 && !l2) l1=(l1+' '+w).trim(); else l2=(l2+' '+w).trim(); });
+    h += `<g class="tnode" data-op="tselect" data-key="${t.id}" opacity="${st==='locked'?.55:1}">
+      <rect class="box" x="${p.x}" y="${p.y}" width="120" height="54" rx="8" fill="${fill}" stroke="${t.active?'#e8c35a':stroke}" stroke-width="${t.active||selTech===t.id?3:1.5}"/>
+      <text x="${p.x+60}" y="${p.y+(l2?19:25)}" text-anchor="middle" fill="${st==='done'?'#e1e4f0':'#c5cae3'}" font-size="12" font-weight="${st==='done'?700:500}">${esc(l1)}</text>
+      ${l2?`<text x="${p.x+60}" y="${p.y+33}" text-anchor="middle" fill="#c5cae3" font-size="12">${esc(l2)}</text>`:''}
+      <text x="${p.x+60}" y="${p.y+48}" text-anchor="middle" fill="#8a92b5" font-size="10">${st==='done'?'✔ acquise':t.cost+' pts'}</text>
+      ${pr>0&&st!=='done'?`<rect x="${p.x+4}" y="${p.y+50}" width="${112*pr}" height="3" rx="1.5" fill="#e8c35a"/>`:''}</g>`;
+  }
+  $('tech').setAttribute('viewBox', `0 0 ${x0} 640`);
+  $('tech').innerHTML = h;
+  const t = selTech && byId[selTech];
+  const q = S.doctrine.research_queue;
+  $('detail').innerHTML = !t ? '<span class="dim small">Clique sur une technologie. La recherche utilise la part de production que tu lui donnes dans la doctrine, en suivant ta file d\'attente.</span>' :
+    `<div class="row"><b style="color:${BR[t.branch]}">${esc(t.name)}</b><span class="dim small">${esc(S.branches[t.branch])} · palier ${t.tier} · ${t.cost} pts${t.progress?` · ${t.progress.toFixed(0)} investis`:''}</span></div>
+     <div class="small">${esc(t.desc)}</div>
+     ${t.unlocks.length?`<div class="small" style="color:var(--gold)">Débloque : ${t.unlocks.map(esc).join(', ')}</div>`:''}
+     ${t.requires.length?`<div class="small dim">Nécessite : ${t.requires.map(r=>esc(byId[r].name)+(byId[r].status==='done'?' ✔':'')).join(', ')}</div>`:''}
+     ${t.status==='done'?'':`<div class="row" style="justify-content:flex-start"><button data-op="qadd" data-key="${t.id}" ${q.includes(t.id)?'disabled':''}>${q.includes(t.id)?'Déjà dans la file':'Ajouter à la file'}</button><button data-op="qfirst" data-key="${t.id}">Prioriser</button></div>`}`;
+}
+
+/* ---------------------------------------------------------------- panneau */
 function stepper(op, key, val, minusOk, plusOk, d=1, unit=''){
   return `<span class="stepper"><button class="pm" data-op="${op}" data-key="${key}" data-d="${-d}" ${minusOk?'':'disabled'}>−</button><b>${val}${unit}</b><button class="pm" data-op="${op}" data-key="${key}" data-d="${d}" ${plusOk?'':'disabled'}>+</button></span>`;
 }
+function opts(map, cur){ return Object.entries(map).map(([k,v])=>`<option value="${k}" ${k===cur?'selected':''}>${esc(v)}</option>`).join(''); }
+function techOpts(cur){ return Object.entries(S.catalog.tech_names).map(([k,v])=>`<option value="${k}" ${k===cur?'selected':''}>${esc(v)}</option>`).join(''); }
 
 function renderPanel(){
+  const body = $('panelbody'), top = body.scrollTop;
+  body.innerHTML = ptab==='doctrine' && S.saga ? doctrineHTML() : ptab==='log' ? logHTML() : manualHTML();
+  body.scrollTop = top;
+  const over = remaining() < -1e-6;
+  $('endbar').innerHTML = ptab==='manual' || !S.saga ? `<button class="big" data-op="end" ${over||S.finished||playing?'disabled':''}>${over?'Budget dépassé':`Manche suivante (+${S.constants.turn_years} ans)`}</button>` :
+    `<span class="dim small">Modifie ta doctrine à tout moment, elle s'applique à la manche suivante.</span>`;
+}
+
+function doctrineHTML(){
+  const D = S.doctrine, C = S.catalog, bsum = (D.budget.ships+D.budget.janus+D.budget.research)||1, F = new Set(S.features);
+  const names = {ships:'Vaisseaux de défense', janus:'Janus', research:'Recherche'};
+  let h = `<h2>Stratégies types</h2><div class="row" style="justify-content:flex-start;flex-wrap:wrap">` +
+    Object.entries(C.presets).map(([k,v])=>`<button data-op="preset" data-key="${k}">${esc(v)}</button>`).join('') + `</div>`;
+  h += `<h2>Budget (part de la production)</h2><div class="card">` + ['ships','janus','research'].map(k=>
+    `<div class="row"><span>${names[k]}</span><span class="stepper"><input type="range" min="0" max="100" value="${D.budget[k]}" data-dk="budget.${k}"><b id="bv-${k}">${Math.round(100*D.budget[k]/bsum)} %</b></span></div>`).join('') + `</div>`;
+  h += `<h2>Défense</h2><div class="card"><div class="row"><span>Répartition des vaisseaux</span><select data-dk="fortify_mode">${opts(C.fortify_modes,D.fortify_mode)}</select></div>
+    <div class="row"><span>Système tombé</span><select data-dk="dilemma" style="max-width:230px">${opts(C.policies,D.dilemma)}</select></div>
+    ${D.dilemma==='smart'?`<div class="row small"><span class="dim">Détruire si la ruche dépasse</span><input type="number" min="0" step="10" value="${D.purge_threshold}" data-dk="purge_threshold"></div>`:''}</div>`;
+  h += `<h2>File de recherche</h2><div class="card">`;
+  const q = D.research_queue;
+  if (!q.length) h += '<p class="small dim" style="margin:0">Vide : la recherche prend la technologie la moins chère. Ajoute-en depuis l\'onglet Technologies.</p>';
+  q.forEach((id,i)=>{ const t = S.techs.find(x=>x.id===id), done = t && t.status==='done';
+    h += `<div class="qitem ${done?'done':''}"><span class="n">${i+1}. ${esc(C.tech_names[id])}${t&&t.active?' <b style="color:var(--gold)">← en cours</b>':''}</span>
+      <button data-op="qmove" data-key="${i}" data-d="-1" ${i?'':'disabled'}>↑</button><button data-op="qmove" data-key="${i}" data-d="1" ${i<q.length-1?'':'disabled'}>↓</button><button data-op="qdel" data-key="${i}">×</button></div>`; });
+  h += `</div><h2>Automatismes</h2>`;
+  const ai = D.auto_intercept, ae = D.auto_evacuate;
+  h += F.has('auto_intercept') ? `<div class="card"><label class="row" style="justify-content:flex-start"><input type="checkbox" data-dk="auto_intercept.enabled" ${ai.enabled?'checked':''}> Interception automatique</label>
+      <div class="row small"><span class="dim">Si la ruche dépasse</span><input type="number" min="0" step="10" value="${ai.min_estimate}" data-dk="auto_intercept.min_estimate"></div>
+      <div class="row small"><span class="dim">Janus engagés</span><input type="number" min="1" max="50" value="${ai.janus}" data-dk="auto_intercept.janus"></div></div>` :
+    `<div class="lock">🔒 Interception automatique : débloquée par « ${esc(C.tech_names.sav_obs)} ».</div>`;
+  h += F.has('auto_evacuate') ? `<div class="card"><label class="row" style="justify-content:flex-start"><input type="checkbox" data-dk="auto_evacuate.enabled" ${ae.enabled?'checked':''}> Évacuation automatique</label>
+      <div class="row small"><span class="dim">Si menace / défense dépasse</span><input type="number" min="0.5" max="5" step="0.1" value="${ae.ratio}" data-dk="auto_evacuate.ratio"></div></div>` :
+    `<div class="lock">🔒 Évacuation automatique : débloquée par « ${esc(C.tech_names.soc_logistics)} ».</div>`;
+  h += `<h2>Règles « si… alors… »</h2>`;
+  if (!F.has('rules')) h += `<div class="lock">🔒 Règles conditionnelles : débloquées par « ${esc(C.tech_names.soc_doctrine)} ».</div>`;
+  else {
+    D.rules.forEach((r,i)=>{ h += ruleHTML(r,i); });
+    h += `<button data-op="ruleadd">+ Règle</button><p class="small dim">Évaluées dans l'ordre à chaque manche ; les suivantes l'emportent.</p>`;
+  }
+  return h;
+}
+function ruleHTML(r,i){
+  const C = S.catalog, c = r.if, a = r.then;
+  const val = c.type==='tech_known' ? `<select data-dk="rules.${i}.if.value">${techOpts(c.value)}</select>` : `<input type="number" step="any" value="${c.value}" data-dk="rules.${i}.if.value">`;
+  let act = '';
+  if (a.type==='set_budget') act = ['ships','janus','research'].map(k=>`<span class="small dim">${k==='ships'?'vx':k==='janus'?'jan.':'rech.'}</span><input type="number" min="0" max="100" value="${a[k]}" data-dk="rules.${i}.then.${k}" style="width:56px">`).join('');
+  else if (a.type==='set_fortify_mode') act = `<select data-dk="rules.${i}.then.value">${opts(C.fortify_modes,a.value)}</select>`;
+  else if (a.type==='set_dilemma') act = `<select data-dk="rules.${i}.then.value" style="max-width:190px">${opts(C.policies,a.value)}</select>`;
+  else if (a.type==='add_research') act = `<select data-dk="rules.${i}.then.value">${techOpts(a.value)}</select>`;
+  else if (a.type==='pause') act = `<input type="text" value="${esc(a.value||'')}" data-dk="rules.${i}.then.value" style="width:150px">`;
+  return `<div class="rule"><div class="line"><b>Si</b><select data-dk="rules.${i}.if.type" data-rerender="1">${opts(C.conditions,c.type)}</select>${val}</div>
+    <div class="line"><b>alors</b><select data-dk="rules.${i}.then.type" data-rerender="1">${opts(C.actions,a.type)}</select>${act}<button data-op="ruledel" data-key="${i}" style="margin-left:auto">×</button></div></div>`;
+}
+
+function manualHTML(){
   const c = S.constants, rem = remaining(), over = rem < -1e-6;
   let h = '';
   if (S.dilemmas.length){
     h += '<h2>Décisions</h2>';
     for (const d of S.dilemmas){
       const dec = orders.decisions[d.system] || 'hold', dep = orders.deploy[d.system]||0;
-      h += `<div class="card"><b style="color:var(--fall)">${d.system} est tombé</b> <span class="dim small">· ${d.pop} M de survivants</span>
+      h += `<div class="card"><b style="color:var(--fall)">${esc(d.system)} est tombé</b> <span class="dim small">· ${d.pop} M de survivants</span>
         <p class="small dim" style="margin:6px 0">Une ruche (≈${d.estimate}, ${S.fog}) tient le système. Pour la détruire il faudrait environ <b>${d.janus_needed} Janus</b>. Sans libération, elle l'assimile dans 2 manches et repart vers un voisin.</p>
-        <div class="row"><button data-op="decide" data-key="${d.system}" data-v="hold" class="${dec==='hold'?'sel':''}">Tenir</button>
-        <button class="danger ${dec==='purge'?'sel':''}" data-op="decide" data-key="${d.system}" data-v="purge">Détruire la planète</button></div>
+        <div class="row"><button data-op="decide" data-key="${esc(d.system)}" data-v="hold" class="${dec==='hold'?'sel':''}">Tenir</button>
+        <button class="danger ${dec==='purge'?'sel':''}" data-op="decide" data-key="${esc(d.system)}" data-v="purge">Détruire la planète</button></div>
         ${dec==='hold' ? `<div class="row small"><span>Janus envoyés</span>${stepper('deploy',d.system,dep,dep>0,janusFree()>0)}</div>` :
-        `<p class="small dim" style="margin:4px 0 0">Plus de second front, mais les survivants meurent. Personne n'en parlera.</p>`}</div>`;
+        `<p class="small dim" style="margin:4px 0 0">Plus de second front, mais les survivants meurent.${S.saga&&S.techs.find(t=>t.id==='soc_arche'&&t.status==='done')?' Les Arches en évacuent 30 % en secret.':' Personne n\'en parlera.'}</p>`}</div>`;
     }
   }
-  h += `<h2>Ordres de la manche</h2><div class="card">
+  h += `<h2>${S.saga?'Ordres manuels (en plus de la doctrine)':'Ordres de la manche'}</h2><div class="card">
     <div class="row"><span>Production dépensée</span><b style="color:${over?'var(--fall)':'inherit'}">${cost().toFixed(1)} / ${S.budget.toFixed(0)}</b></div>
     <div class="bar ${over?'over':''}"><i style="width:${Math.min(100,100*cost()/Math.max(S.budget,1))}%"></i></div>
-    <div class="row"><span>Construire des Janus <span class="dim small">(${c.cost_janus} pts, prêts dans 3 manches)</span></span>${stepper('janus','',orders.janus,orders.janus>0,rem>=c.cost_janus)}</div>
-    <div class="row"><span>Recherche <span class="dim small">${S.research_next?`${S.research.toFixed(0)}/${S.research_next}`:'terminée'}</span></span>${stepper('research','',orders.research,orders.research>0,rem>=5&&S.research+orders.research<(S.research_next||1e9)+0,5)}</div>
-    <div class="row" style="margin-top:8px"><button data-op="advice">Conseil du bot</button><button data-op="reset">Tout effacer</button></div></div>`;
+    <div class="row"><span>Construire des Janus <span class="dim small">(${c.cost_janus} pts)</span></span>${stepper('janus','',orders.janus,orders.janus>0,rem>=c.cost_janus)}</div>
+    ${S.saga?'':`<div class="row"><span>Recherche <span class="dim small">${S.research_next?`${S.research.toFixed(0)}/${S.research_next}`:'terminée'}</span></span>${stepper('research','',orders.research,orders.research>0,rem>=5,5)}</div>`}
+    <div class="row" style="margin-top:8px"><button data-op="advice">${S.saga?'Aperçu de la doctrine':'Conseil du bot'}</button><button data-op="reset">Tout effacer</button></div></div>`;
   if (S.janus_queue.length) h += `<p class="small dim">En construction : ${S.janus_queue.map(q=>`${q.n} (dans ${q.in} m.)`).join(', ')}</p>`;
-
   const fl = S.hives.filter(x=>!x.held);
   h += `<h2>Ruches en approche · brouillard ${S.fog}</h2>`;
   if (!fl.length) h += '<p class="small dim">Rien en approche.</p>';
-  for (const x of fl){
+  for (const x of fl.slice(0,12)){
     const n = orders.intercept[x.id]||0;
-    h += `<div class="card"><div class="row"><span><b>→ ${x.target}</b> <span class="dim small">dans ${x.eta} manche${x.eta>1?'s':''}</span></span><b style="color:#ff8aa0">≈ ${x.estimate}</b></div>
+    h += `<div class="card"><div class="row"><span><b>→ ${esc(x.target)}</b> <span class="dim small">${x.kind} · dans ${x.eta} manche${x.eta>1?'s':''}</span></span><b style="color:#ff8aa0">≈ ${x.estimate}</b></div>
       <div class="row small"><span class="dim">Intercepter (1 Janus perdu sur 3)</span>${stepper('intercept',x.id,n,n>0,janusFree()>0)}</div></div>`;
   }
-
   const s = sel && sys(sel);
   h += '<h2>Système sélectionné</h2>';
   if (!s) h += '<p class="small dim">Clique sur un système de la carte.</p>';
   else {
     const incoming = S.hives.filter(x=>x.target===s.name&&!x.held);
-    const power = s.ships + c.janus_power*(orders.deploy[s.name]||0) + (orders.fortify[s.name]||0);
-    h += `<div class="card"><div class="row"><b>${s.name}</b><span class="tag" style="background:${COL[s.status]}">${STATUS_FR[s.status]}</span></div>
+    h += `<div class="card"><div class="row"><b>${esc(s.name)}</b><span class="tag" style="background:${COL[s.status]}">${STATUS_FR[s.status]}</span></div>
       <div class="row small"><span class="dim">Population</span><span>${s.pop} M / ${s.pop0} M</span></div>
       <div class="row small"><span class="dim">Vaisseaux</span><span>${s.ships}${orders.fortify[s.name]?` <b style="color:var(--ok)">+${orders.fortify[s.name]}</b>`:''}</span></div>
-      <div class="row small"><span class="dim">Défense totale</span><span>${power.toFixed(0)}${incoming.length?` · menace ≈ ${incoming.reduce((a,x)=>a+x.estimate,0)}`:''}</span></div>`;
+      ${incoming.length?`<div class="row small"><span class="dim">Menace estimée</span><span>≈ ${incoming.reduce((a,x)=>a+x.estimate,0)}</span></div>`:''}`;
     if (alive(s)){
-      h += `<div class="row"><span>Renforcer <span class="dim small">(1 pt/vaisseau)</span></span>${stepper('fortify',s.name,orders.fortify[s.name]||0,(orders.fortify[s.name]||0)>0,rem>=5,5)}</div>
+      h += `<div class="row"><span>Renforcer <span class="dim small">(${c.cost_ship} pt/vaisseau)</span></span>${stepper('fortify',s.name,orders.fortify[s.name]||0,(orders.fortify[s.name]||0)>0,rem>=5*c.cost_ship,5)}</div>
         <div class="row"><span>Déployer des Janus</span>${stepper('deploy',s.name,orders.deploy[s.name]||0,(orders.deploy[s.name]||0)>0,janusFree()>0)}</div>`;
-      const ev = orders.evacuate.find(e=>e.from===s.name);
-      const dests = S.systems.filter(t=>t.name!==s.name&&alive(t));
-      h += `<div class="row"><span>Évacuer vers</span><select data-op="evacdest" data-key="${s.name}"><option value="">—</option>${dests.map(t=>`<option ${ev&&ev.to===t.name?'selected':''}>${t.name}</option>`).join('')}</select></div>`;
-      if (ev){ const max = Math.floor(s.pop*0.15);
+      const ev = orders.evacuate.find(e=>e.from===s.name), dests = S.systems.filter(t=>t.name!==s.name&&alive(t));
+      h += `<div class="row"><span>Évacuer vers</span><select data-op="evacdest" data-key="${esc(s.name)}"><option value="">—</option>${dests.map(t=>`<option ${ev&&ev.to===t.name?'selected':''}>${esc(t.name)}</option>`).join('')}</select></div>`;
+      if (ev){ const max = Math.floor(s.pop*c.evac_frac);
         h += `<div class="row small"><span class="dim">Millions (max ${max})</span>${stepper('evac',s.name,ev.amount,ev.amount>0,ev.amount+10<=max&&rem>=10*c.cost_evac,10)}</div>`; }
     }
     h += '</div>';
   }
-  h += '<h2>Journal</h2><div class="log">' + (S.events.length ? S.events.map(e=>`<p>${e}</p>`).join('') : '<p class="dim small">La campagne commence. 5 ans par manche.</p>') + '</div>';
-  const body = $('panelbody'), top = body.scrollTop;
-  body.innerHTML = h; body.scrollTop = top;
-  $('endbar').innerHTML = `<button class="big" data-op="end" ${over||S.finished?'disabled':''}>${over?'Budget dépassé':`Manche suivante (+${c.turn_years} ans)`}</button>`;
+  return h;
+}
+
+function logHTML(){
+  const items = logAll.slice(-120).reverse();
+  return '<h2>Journal de la campagne</h2><div class="log">' + (items.length ? items.map(x=>`<p class="${x.cls}"><span class="y">an ${x.y}</span>${esc(x.e)}</p>`).join('') :
+    '<p class="dim small">Rien pour l\'instant. Lance le temps.</p>') + '</div>';
 }
 
 function renderModal(){
   const m = $('modal');
   if (!S.finished){ m.style.display='none'; return; }
-  const o = S.outcome, pct = Math.round(100*o.saved);
-  const txt = {'victoire':"L'humanité tient la fenêtre. Les ruches reculent.",
-    'victoire amère':"L'humanité tient, mais le prix a été lourd.", 'survie':"Il reste des survivants, dispersés et exsangues.",
-    'défaite':"Le blocus est tombé partout. Il ne reste presque rien."}[o.label];
+  const o = S.outcome, pct = Math.round(100*o.saved), yrs = S.constants.turn_years*S.max_turn;
+  const txt = {'victoire':`Après ${yrs} ans, l'humanité tient la fenêtre. Les ruches reculent.`, 'victoire amère':`L'humanité a tenu ${yrs} ans, mais le prix a été lourd.`,
+    'survie':'Il reste des survivants, dispersés et exsangues.', 'défaite':'Le blocus est tombé partout. Il ne reste presque rien.'}[o.label];
   $('modalbox').innerHTML = `<h2>${o.label.charAt(0).toUpperCase()+o.label.slice(1)}</h2><p>${txt}</p>
-    <p class="dim">${pct} % de la population sauvée · ${o.purges} planète${o.purges>1?'s':''} détruite${o.purges>1?'s':''}${o.purges?` (${Math.round(o.hidden_survivors)} M de survivants cachés)`:''}</p>
-    <div class="btns"><button data-op="restart">Rejouer la même graine</button><button class="big" style="width:auto" data-op="newgame">Nouvelle partie</button></div>`;
+    <p class="dim">${pct} % de la population sauvée · ${o.purges} planète${o.purges>1?'s':''} détruite${o.purges>1?'s':''}${o.purges?` (${Math.round(o.hidden_survivors)} M de survivants cachés)`:''}<br>
+    ${S.saga?`${o.techs} technologies · ${o.colonies} colonie${o.colonies>1?'s':''} fondée${o.colonies>1?'s':''}`:''}</p>
+    <div class="btns"><button data-op="restart">Rejouer la même graine</button><button class="big" style="flex:0 0 auto" data-op="newgame">Nouvelle partie</button></div>`;
   m.style.display = 'flex';
 }
 
-/* ------------------------------------------------------------ interactions */
+/* ---------------------------------------------------------------- interactions */
+async function saveDoctrine(){ clearTimeout(saveTimer); const r = await api('/api/doctrine', {doctrine:S.doctrine}); const b = S.batch; S = Object.assign(r,{batch:b}); render(); }
+function setPath(obj, path, v){ const ks = path.split('.'); let o = obj; for (let i=0;i<ks.length-1;i++) o = o[isNaN(ks[i])?ks[i]:+ks[i]]; const k = ks[ks.length-1]; o[isNaN(k)?k:+k] = v; }
+function defaultRule(){ return {if:{type:'year_gte',value:300}, then:{type:'set_budget',ships:50,janus:20,research:30}}; }
+
+async function playLoop(){
+  while (playing && !S.finished){
+    const sp = SPEEDS[speed], t0 = performance.now();
+    const r = await api('/api/run', {turns: sp.turns}); absorb(r); 
+    if (S.pause){ playing = false; }
+    render();
+    if (!playing) break;
+    await sleep(Math.max(0, sp.delay - (performance.now()-t0)));
+  }
+  playing = false; render();
+}
+
+document.addEventListener('input', e=>{
+  const t = e.target;
+  if (t.dataset.dk && t.type==='range'){ setPath(S.doctrine, t.dataset.dk, +t.value);
+    const D = S.doctrine.budget, s = (D.ships+D.janus+D.research)||1; for (const k of ['ships','janus','research']) $('bv-'+k).textContent = Math.round(100*D[k]/s)+' %'; }
+});
+document.addEventListener('change', async e=>{
+  const t = e.target;
+  if (t.dataset.dk){
+    let v = t.type==='checkbox' ? t.checked : t.type==='number' ? +t.value : t.type==='range' ? +t.value : t.value;
+    setPath(S.doctrine, t.dataset.dk, v);
+    if (t.dataset.dk.endsWith('.type') && t.dataset.dk.startsWith('rules.')){ // changement de type : valeurs par défaut cohérentes
+      const [,i,part] = t.dataset.dk.split('.'), r = S.doctrine.rules[+i];
+      if (part==='if') r.if.value = v==='tech_known' ? Object.keys(S.catalog.tech_names)[0] : (typeof r.if.value==='number'?r.if.value:0);
+      else Object.assign(r.then, v==='set_budget'?{ships:50,janus:20,research:30}: v==='pause'?{value:'Alerte'}: v==='add_research'?{value:Object.keys(S.catalog.tech_names)[0]}: {value:v==='set_fortify_mode'?'threat':'smart'});
+    }
+    return saveDoctrine();
+  }
+  if (t.dataset.op==='evacdest'){
+    orders.evacuate = orders.evacuate.filter(x=>x.from!==t.dataset.key);
+    if (t.value) orders.evacuate.push({from:t.dataset.key, to:t.value, amount:10});
+    render();
+  }
+});
+
 document.addEventListener('click', async e=>{
   const sysEl = e.target.closest('.sys');
-  if (sysEl){ sel = sysEl.dataset.sys; return render(); }
+  if (sysEl){ sel = sysEl.dataset.sys; ptab = 'manual'; return render(); }
   const b = e.target.closest('[data-op]'); if (!b || b.tagName==='SELECT' || b.disabled) return;
   const op = b.dataset.op, key = b.dataset.key, d = +b.dataset.d || 0;
   const bump = (obj,k,v)=>{ const n = Math.max(0,(obj[k]||0)+v); if(n) obj[k]=n; else delete obj[k]; };
+  if (op==='play'){ playing = !playing; render(); if (playing){ S.pause=null; playLoop(); } return; }
+  if (op==='speed'){ speed = +key; return render(); }
+  if (op==='ctab'){ ctab = key; return render(); }
+  if (op==='ptab'){ ptab = key; return render(); }
+  if (op==='tselect'){ selTech = key; return render(); }
+  if (op==='preset'){ const r = await api('/api/preset', {id:key}); S = Object.assign(r,{batch:[]}); return render(); }
+  if (op==='qadd'){ S.doctrine.research_queue.push(key); return saveDoctrine(); }
+  if (op==='qfirst'){ const q = S.doctrine.research_queue.filter(x=>x!==key); q.unshift(key); S.doctrine.research_queue = q; return saveDoctrine(); }
+  if (op==='qdel'){ S.doctrine.research_queue.splice(+key,1); return saveDoctrine(); }
+  if (op==='qmove'){ const q = S.doctrine.research_queue, i = +key, j = i+d; [q[i],q[j]] = [q[j],q[i]]; return saveDoctrine(); }
+  if (op==='ruleadd'){ S.doctrine.rules.push(defaultRule()); return saveDoctrine(); }
+  if (op==='ruledel'){ S.doctrine.rules.splice(+key,1); return saveDoctrine(); }
   if (op==='fortify') bump(orders.fortify,key,d);
   else if (op==='janus') orders.janus = Math.max(0, orders.janus+d);
   else if (op==='research') orders.research = Math.max(0, orders.research+d);
@@ -235,20 +446,20 @@ document.addEventListener('click', async e=>{
   else if (op==='evac'){ const ev = orders.evacuate.find(x=>x.from===key); if(ev) ev.amount = Math.max(0,ev.amount+d); }
   else if (op==='decide'){ orders.decisions[key]=b.dataset.v; if (b.dataset.v==='purge') delete orders.deploy[key]; }
   else if (op==='reset') orders = fresh();
-  else if (op==='advice'){ const a = await api('/api/advice'); orders = Object.assign(fresh(), a, {evacuate:[], intercept:{}}); }
-  else if (op==='end'){ S = await api('/api/turn', {...orders, evacuate:orders.evacuate.filter(x=>x.amount>0)}); orders = fresh(); }
-  else if (op==='newgame'){ S = await api('/api/new', {seed: Math.floor(Math.random()*100000)}); orders = fresh(); sel = null; }
-  else if (op==='restart'){ S = await api('/api/new', {seed: S.seed}); orders = fresh(); sel = null; }
-  render();
-});
-document.addEventListener('change', e=>{
-  const t = e.target; if (t.dataset.op!=='evacdest') return;
-  orders.evacuate = orders.evacuate.filter(x=>x.from!==t.dataset.key);
-  if (t.value) orders.evacuate.push({from:t.dataset.key, to:t.value, amount:10});
+  else if (op==='advice'){ const a = await api('/api/advice'); orders = Object.assign(fresh(), a, {evacuate:[], intercept:{}}); if (S.saga) toast('Aperçu : ce que la doctrine ferait cette manche.'); }
+  else if (op==='end'){ absorb(await api('/api/turn', {...orders, evacuate:orders.evacuate.filter(x=>x.amount>0)})); orders = fresh(); }
+  else if (op==='newgame'){ playing=false; logAll=[]; absorb(await api('/api/new', {seed: Math.floor(Math.random()*100000), saga: S.saga})); orders = fresh(); sel = null; }
+  else if (op==='restart'){ playing=false; logAll=[]; absorb(await api('/api/new', {seed: S.seed, saga: S.saga})); orders = fresh(); sel = null; }
   render();
 });
 
-(async()=>{ S = await api('/api/state'); const m = location.hash.match(/sel=([^&]+)/); if (m) sel = decodeURIComponent(m[1]); render(); })();
+(async()=>{
+  S = await api('/api/state'); const m = location.hash.match(/sel=([^&]+)/); if (m) sel = decodeURIComponent(m[1]);
+  const t = location.hash.match(/tab=(\w+)/); if (t) ctab = t[1];
+  const p = location.hash.match(/panel=(\w+)/); if (p) ptab = p[1];
+  if (!S.saga) ptab = 'manual';
+  render();
+})();
 </script>
 </body>
 </html>
