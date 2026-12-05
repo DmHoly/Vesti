@@ -168,6 +168,29 @@ def ensure_loaded(cfg: dict) -> None:
             BE["obj"], BE["preset"] = obj, (cfg["preset"], cfg["model_path"])
 
 
+def unload() -> dict:
+    if JOB["state"] in ("loading", "generating") and JOB.get("id"):
+        return {"error": "une génération est en cours"}
+    with LOAD_LOCK:
+        BE["obj"] = None
+        BE["preset"] = None
+    import gc
+    gc.collect()
+    try:
+        import torch
+        torch.cuda.empty_cache()
+    except Exception:
+        pass
+    return {"ok": True}
+
+
+def start_preload() -> dict:
+    if JOB["state"] in ("loading", "generating"):
+        return {"error": "déjà en cours"}
+    threading.Thread(target=preload, daemon=True).start()
+    return {"ok": True}
+
+
 def preload() -> None:
     """Charge le modèle au démarrage pour que la première image sorte tout de suite."""
     JOB.update(state="loading", id="", files=[], done=0, total=0, log=[])
@@ -250,7 +273,7 @@ class H(BaseHTTPRequestHandler):
         elif p == "/api/specs":
             self._json({"specs": listing(), "cfg": get_cfg(), "presets": {k: v["label"] for k, v in backend.PRESETS.items()}})
         elif p == "/api/job":
-            self._json(JOB)
+            self._json({**JOB, "loaded": BE["obj"] is not None})
         elif p.startswith("/img/"):
             rel = p[5:]
             root = ASSETS if rel.startswith("a/") else OUT / "cand" if rel.startswith("c/") else None
@@ -276,6 +299,10 @@ class H(BaseHTTPRequestHandler):
             self._json(apply_candidate(str(b.get("id")), str(b.get("cand"))))
         elif p == "/api/validate":
             self._json(validate(str(b.get("id")), bool(b.get("on", True))))
+        elif p == "/api/preload":
+            self._json(start_preload())
+        elif p == "/api/unload":
+            self._json(unload())
         elif p == "/api/revert":
             self._json(revert(str(b.get("id"))))
         elif p == "/api/config":
@@ -298,7 +325,7 @@ def main():
     print(f"Atelier d'assets : http://127.0.0.1:{port}  (Ctrl+C pour arrêter)")
     if "--no-open" not in sys.argv:
         threading.Timer(.5, lambda: webbrowser.open(f"http://127.0.0.1:{port}")).start()
-    if os.environ.get("ASSETLAB_PRELOAD", "1") != "0":   # ASSETLAB_PRELOAD=0 : charger à la première image
+    if os.environ.get("ASSETLAB_PRELOAD", "0") == "1":   # préchargement automatique (sinon : bouton dans l'interface)
         threading.Thread(target=preload, daemon=True).start()
     try:
         srv.serve_forever()

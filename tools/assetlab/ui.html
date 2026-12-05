@@ -20,7 +20,7 @@ main{flex:1;overflow:auto;padding:18px 24px}h2{margin:0 0 4px;font-size:19px}.di
 #log{font:12px monospace;color:var(--dim);white-space:pre-wrap;max-height:90px;overflow:auto}
 details{margin:8px 0;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px}details label{display:block;margin:6px 0}details input[type=text],details textarea{width:100%}
 </style></head><body>
-<aside><header><h1>ATELIER D'ASSETS</h1><div class="row" style="margin:0"><input id="q" placeholder="Chercher…" style="flex:1"><select id="flt"><option value="todo">À faire</option><option value="all">Tous</option><option value="missing">Manquants</option><option value="lab">Faits ici</option><option value="valid">Validés</option></select></div><div id="cnt" class="dim" style="margin-top:6px;font-size:12px"></div></header><div id="list"></div></aside>
+<aside><header><h1>ATELIER D'ASSETS</h1><div class="row" style="margin:0 0 8px"><button id="pre" style="flex:1">Précharger le modèle</button></div><div class="row" style="margin:0"><input id="q" placeholder="Chercher…" style="flex:1"><select id="flt"><option value="todo">À faire</option><option value="all">Tous</option><option value="missing">Manquants</option><option value="lab">Faits ici</option><option value="valid">Validés</option></select></div><div id="cnt" class="dim" style="margin-top:6px;font-size:12px"></div></header><div id="list"></div></aside>
 <main><div id="empty" class="dim">Choisis un asset à gauche.</div><div id="ed" style="display:none">
 <h2 id="t"></h2><div class="dim" id="meta"></div>
 <div class="row"><div><div class="dim" style="font-size:12px;margin-bottom:3px">Actuel</div><div class="cur"><img id="curimg"></div></div></div>
@@ -34,7 +34,7 @@ details{margin:8px 0;background:var(--panel);border:1px solid var(--line);border
 <button id="save">Enregistrer</button> <span class="dim">Le modèle se (re)charge à la prochaine génération.</span></details>
 </div></main>
 <script>
-const $=id=>document.getElementById(id);let SP=[],CFG={},cur=null,poll=null,shown=[];
+const $=id=>document.getElementById(id);let MODEL_LOADED=false,SP=[],CFG={},cur=null,poll=null,shown=[];
 const api=(p,b)=>fetch(p,b?{method:'POST',body:JSON.stringify(b)}:{}).then(r=>r.json());
 const ST={missing:'manquant',present:'présent (à vérifier)',lab:'fait ici',valid:'validé'};
 async function load(){const r=await api('/api/specs');SP=r.specs;CFG=r.cfg;$('preset').innerHTML=Object.entries(r.presets).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');cfgToUi();draw();if(cur)open(cur,true)}
@@ -54,10 +54,11 @@ function showCands(files){for(const f of files){if(shown.includes(f.name))contin
 $('grid').onclick=async e=>{const b=e.target.closest('button[data-c]');if(!b)return;const r=await api('/api/apply',{id:cur,cand:b.dataset.c});if(r.error)return alert(r.error);await load();b.textContent='Rangé ✓'};
 $('gen').onclick=async()=>{const r=await api('/api/generate',{id:cur,prompt:$('prompt').value,seed:$('seed').value,count:+$('count').value});if(r.error)return alert(r.error);shown=[];$('grid').innerHTML='';tick()};
 $('val').onclick=async()=>{const s=SP.find(x=>x.id===cur);await api('/api/validate',{id:cur,on:s.status!=='valid'});load()};
+$('pre').onclick=async()=>{const r=await api(MODEL_LOADED?'/api/unload':'/api/preload',{});if(r.error)alert(r.error);tick()};
 $('rev').onclick=async()=>{const r=await api('/api/revert',{id:cur});if(r.error)alert(r.error);load()};
 $('save').onclick=async()=>{const r=await api('/api/config',{preset:$('preset').value,model_path:$('mpath').value,style:$('style').value,negative:$('neg').value,steps:+$('steps').value,guidance:+$('guid').value,count:+$('count').value});CFG=r.cfg};
 function tick(){clearTimeout(poll);api('/api/job').then(j=>{if(j.id!==cur&&j.state!=='idle'){}$('bar').firstElementChild.style.width=(j.total?100*j.done/j.total:(j.state==='loading'?15:0))+'%';
- $('log').textContent=j.log.join('\n');showCands(j.files);$('gen').disabled=j.state==='loading'||j.state==='generating';
+ MODEL_LOADED=j.loaded;const busy=j.state==='loading'||j.state==='generating';$('pre').textContent=j.state==='loading'&&!j.id?'Chargement du modèle…':MODEL_LOADED?'Modèle chargé · décharger (libère la mémoire)':'Précharger le modèle';$('pre').disabled=busy;$('log').textContent=j.log.join('\n');showCands(j.files);$('gen').disabled=j.state==='loading'||j.state==='generating';
  if(j.state==='loading'||j.state==='generating')poll=setTimeout(tick,900);else $('gen').disabled=false})}
 load();tick();
 </script></body></html>
