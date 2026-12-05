@@ -33,6 +33,11 @@ Tous les fichiers ici sont des **placeholders** générés par `tools/gen_placeh
 | `map/hive_trail.png` | 256x16 | oui | Traînée de la ruche, tileable horizontalement, dégradé vers la transparence. |
 | `map/defense_ship.png` | 24x24 | oui | Un vaisseau de défense, vu de dessus, blanc/gris. Affiché en dizaines autour des systèmes. |
 | `map/janus_marker.png` | 64x64 | oui | Un Janus (vaisseau à saut PRL, précieux). Plus grand et distinctif que les vaisseaux, teinte dorée/cyan. |
+| `map/event_base.png` | 40x40 | oui | Ping d'événement : un monde tombe ou est assimilé. Rouge, lisible à 20 px, apparaît 6 s au-dessus du monde. |
+| `map/event_loss.png` | 40x40 | oui | Ping d'événement : un monde détruit à l'antimatière. Orange, éclat sombre. |
+| `map/event_janus.png` | 40x40 | oui | Ping d'événement : un monde libéré. Vert, soulagement fragile. |
+| `map/event_population.png` | 40x40 | oui | Ping d'événement : une colonie est fondée. Turquoise, pousse ou graine. |
+| `map/event_wave.png` | 40x40 | oui | Ping d'événement : vague ou ruche-mère annoncée. Doré, alerte. |
 | `map/background_starfield.png` | 1920x1080 | non | Fond de la carte : espace profond bleu nuit, étoiles discrètes, aucun élément qui gêne la lecture. |
 
 ### Mondes : miniatures de la carte (une par type de monde)
@@ -115,6 +120,16 @@ Tous les fichiers ici sont des **placeholders** générés par `tools/gen_placeh
 | `ui/icon_research.png` | 48x48 | oui | Icône recherche. |
 | `ui/icon_evacuate.png` | 48x48 | oui | Icône évacuation (flèche, convoi). |
 | `ui/icon_year.png` | 48x48 | oui | Icône du temps qui passe (sablier ou horloge). |
+| `ui/icon_defense.png` | 48x48 | oui | Icône puissance de défense (bouclier). |
+| `ui/icon_threat.png` | 48x48 | oui | Icône menace en approche (ruche ou flèche rouge). |
+| `ui/icon_relat.png` | 48x48 | oui | Icône flotte Relats (vaisseau conventionnel, turquoise). |
+| `ui/icon_tech.png` | 48x48 | oui | Icône technologie (circuit ou fiole). |
+| `ui/icon_cost.png` | 48x48 | oui | Icône coût (pièce ou lingot). |
+| `ui/icon_speed.png` | 48x48 | oui | Icône vitesse (chevrons). |
+| `ui/icon_adapt.png` | 48x48 | oui | Icône adaptation des ruches (cerveau ou spirale). |
+| `ui/icon_loss.png` | 48x48 | oui | Icône pertes (crâne ou débris). |
+| `ui/icon_base.png` | 48x48 | oui | Icône base zhol (monde tombé). |
+| `ui/icon_wave.png` | 48x48 | oui | Icône vague d'attaque. |
 | `ui/icon_research_level_0.png` | 64x64 | oui | Niveau de recherche 0 : « Une civilisation extraterrestre ? ». Silhouette de cité inconnue. |
 | `ui/icon_research_level_1.png` | 64x64 | oui | Niveau 1 : « Un essaim ? ». Motif d'essaim, de frelons. |
 | `ui/icon_research_level_2.png` | 64x64 | oui | Niveau 2 : « Un virus technologique ». Motif de code, de propagation. |
@@ -155,4 +170,4 @@ Tous les fichiers ici sont des **placeholders** générés par `tools/gen_placeh
 | `screens/game_over_bitter_victory.png` | 1920x1080 | non | Fin : victoire amère. L'humanité tient, à quel prix. |
 | `screens/game_over_victory.png` | 1920x1080 | non | Fin : victoire. Plus lumineuse, sans triomphalisme. |
 
-Total : 87 assets.
+Total : 102 assets.

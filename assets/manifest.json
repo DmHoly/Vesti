@@ -88,6 +88,46 @@
     "description": "Un Janus (vaisseau à saut PRL, précieux). Plus grand et distinctif que les vaisseaux, teinte dorée/cyan."
   },
   {
+    "file": "map/event_base.png",
+    "width": 40,
+    "height": 40,
+    "transparent": true,
+    "section": "Carte stratégique : les systèmes",
+    "description": "Ping d'événement : un monde tombe ou est assimilé. Rouge, lisible à 20 px, apparaît 6 s au-dessus du monde."
+  },
+  {
+    "file": "map/event_loss.png",
+    "width": 40,
+    "height": 40,
+    "transparent": true,
+    "section": "Carte stratégique : les systèmes",
+    "description": "Ping d'événement : un monde détruit à l'antimatière. Orange, éclat sombre."
+  },
+  {
+    "file": "map/event_janus.png",
+    "width": 40,
+    "height": 40,
+    "transparent": true,
+    "section": "Carte stratégique : les systèmes",
+    "description": "Ping d'événement : un monde libéré. Vert, soulagement fragile."
+  },
+  {
+    "file": "map/event_population.png",
+    "width": 40,
+    "height": 40,
+    "transparent": true,
+    "section": "Carte stratégique : les systèmes",
+    "description": "Ping d'événement : une colonie est fondée. Turquoise, pousse ou graine."
+  },
+  {
+    "file": "map/event_wave.png",
+    "width": 40,
+    "height": 40,
+    "transparent": true,
+    "section": "Carte stratégique : les systèmes",
+    "description": "Ping d'événement : vague ou ruche-mère annoncée. Doré, alerte."
+  },
+  {
     "file": "map/background_starfield.png",
     "width": 1920,
     "height": 1080,
@@ -502,6 +542,86 @@
     "transparent": true,
     "section": "Interface : icônes",
     "description": "Icône du temps qui passe (sablier ou horloge)."
+  },
+  {
+    "file": "ui/icon_defense.png",
+    "width": 48,
+    "height": 48,
+    "transparent": true,
+    "section": "Interface : icônes",
+    "description": "Icône puissance de défense (bouclier)."
+  },
+  {
+    "file": "ui/icon_threat.png",
+    "width": 48,
+    "height": 48,
+    "transparent": true,
+    "section": "Interface : icônes",
+    "description": "Icône menace en approche (ruche ou flèche rouge)."
+  },
+  {
+    "file": "ui/icon_relat.png",
+    "width": 48,
+    "height": 48,
+    "transparent": true,
+    "section": "Interface : icônes",
+    "description": "Icône flotte Relats (vaisseau conventionnel, turquoise)."
+  },
+  {
+    "file": "ui/icon_tech.png",
+    "width": 48,
+    "height": 48,
+    "transparent": true,
+    "section": "Interface : icônes",
+    "description": "Icône technologie (circuit ou fiole)."
+  },
+  {
+    "file": "ui/icon_cost.png",
+    "width": 48,
+    "height": 48,
+    "transparent": true,
+    "section": "Interface : icônes",
+    "description": "Icône coût (pièce ou lingot)."
+  },
+  {
+    "file": "ui/icon_speed.png",
+    "width": 48,
+    "height": 48,
+    "transparent": true,
+    "section": "Interface : icônes",
+    "description": "Icône vitesse (chevrons)."
+  },
+  {
+    "file": "ui/icon_adapt.png",
+    "width": 48,
+    "height": 48,
+    "transparent": true,
+    "section": "Interface : icônes",
+    "description": "Icône adaptation des ruches (cerveau ou spirale)."
+  },
+  {
+    "file": "ui/icon_loss.png",
+    "width": 48,
+    "height": 48,
+    "transparent": true,
+    "section": "Interface : icônes",
+    "description": "Icône pertes (crâne ou débris)."
+  },
+  {
+    "file": "ui/icon_base.png",
+    "width": 48,
+    "height": 48,
+    "transparent": true,
+    "section": "Interface : icônes",
+    "description": "Icône base zhol (monde tombé)."
+  },
+  {
+    "file": "ui/icon_wave.png",
+    "width": 48,
+    "height": 48,
+    "transparent": true,
+    "section": "Interface : icônes",
+    "description": "Icône vague d'attaque."
   },
   {
     "file": "ui/icon_research_level_0.png",

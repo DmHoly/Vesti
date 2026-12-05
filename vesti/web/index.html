@@ -11,6 +11,13 @@
 body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 system-ui,"Segoe UI",sans-serif;height:100vh;display:grid;grid-template-rows:auto 1fr;overflow:hidden}
 header{display:flex;gap:16px;align-items:center;padding:8px 18px;border-bottom:1px solid var(--line);background:var(--panel);flex-wrap:wrap}
 header h1{margin:0;font-size:19px;letter-spacing:.12em}
+.ih{font-style:normal}.ic{display:inline-block;vertical-align:-3px;text-align:center;line-height:1}img.ic{object-fit:contain}
+.dash{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}.tile{background:#12162e;border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0}
+.tile .th{display:flex;align-items:center;gap:6px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}.tile .tv{font-size:22px;font-weight:700;line-height:1.2;margin-top:2px}.tile .tv .tr{font-size:12px}
+.tile .tb{height:6px;border-radius:3px;background:#0a0c16;margin-top:6px;overflow:hidden;display:flex}.tile .tb i{display:block;height:100%}.tile .ts{font-size:11px;color:var(--dim);margin-top:4px}.tile.wide{grid-column:1/-1}
+.tile.alert{border-color:#e14646}
+.ping{pointer-events:none}.ping circle{fill:none;stroke-width:2;transform-box:fill-box;transform-origin:center;animation:pingr 1.6s ease-out 4}.ping .pi{animation:pingi 6.4s ease-out forwards}
+@keyframes pingr{from{transform:scale(.4);opacity:1}to{transform:scale(2.4);opacity:0}}@keyframes pingi{0%{opacity:0}8%{opacity:1}80%{opacity:1}100%{opacity:0}}
 .stat .tr{font-size:11px;font-weight:700;margin-left:4px}.tr.up{color:var(--ok)}.tr.dn{color:var(--fall)}
 .stat{display:flex;flex-direction:column}.stat b{font-size:16px}.stat span{font-size:10.5px;color:var(--dim);text-transform:uppercase;letter-spacing:.06em}
 .grow{flex:1}
@@ -166,10 +173,10 @@ body.storying #councilcard,body.storying #agecard,body.storying #eventcard{visib
   <h1>VESTI</h1>
   <div class="stat"><b id="h-year">-</b><span>Année</span></div>
   <div class="stat"><b id="h-pop">-</b><span>Population</span></div>
-  <div class="stat"><b id="h-ships">-</b><span>🚀 Flotte</span></div>
-  <div class="stat"><b id="h-budget">-</b><span>⚙ Production</span></div>
-  <div class="stat"><b id="h-janus">-</b><span>◆ Janus</span></div>
-  <div class="stat"><b id="h-pts">-</b><span>🔬 Recherche</span></div>
+  <div class="stat"><b id="h-ships">-</b><span><i class="ih" data-ic="ship"></i> Flotte</span></div>
+  <div class="stat"><b id="h-budget">-</b><span><i class="ih" data-ic="production"></i> Production</span></div>
+  <div class="stat"><b id="h-janus">-</b><span><i class="ih" data-ic="janus"></i> Janus</span></div>
+  <div class="stat"><b id="h-pts">-</b><span><i class="ih" data-ic="research"></i> Recherche</span></div>
   <div class="stat"><b id="h-tech">-</b><span>Technologies</span></div>
   <div class="grow"></div>
   <div class="ctrl" id="controls"></div>
@@ -186,7 +193,7 @@ body.storying #councilcard,body.storying #agecard,body.storying #eventcard{visib
       <div id="eraline"></div><div id="banner"></div><div id="hud"></div><div id="eventcard"></div><div id="councilcard"></div><div id="rescard"></div><div id="dilcard"></div><div id="agecard"></div><div id="syn"></div>
       <svg id="map" viewBox="110 5 740 530" preserveAspectRatio="xMidYMid meet">
         <defs id="defs2"></defs><defs><radialGradient id="bub"><stop offset="0" stop-color="#1b2250"/><stop offset=".5" stop-color="#121634"/><stop offset="1" stop-color="#0b0d1e"/></radialGradient></defs>
-        <g id="bubble"></g><g id="edges"></g><g id="routes"></g><g id="systems"></g><g id="fleets"></g><g id="hives"></g><g id="fx"></g>
+        <g id="bubble"></g><g id="edges"></g><g id="routes"></g><g id="systems"></g><g id="fleets"></g><g id="hives"></g><g id="fx"></g><g id="pings"></g>
       </svg>
     </div>
     <div id="chartwrap" style="display:none"></div>
@@ -255,7 +262,7 @@ function absorb(r){
     for (const e of b.events){
       const cls = /Jalon/.test(e) ? 'big' : /Technologie acquise|colonie est fondée/.test(e) ? 'big' : /effondre|assimilée|détruite|Incident/.test(e) ? 'bad' : /^(L'|La |Vague)/.test(e) ? 'big' : '';
       logAll.push({y:b.year, e, cls, major:/Jalon|Technologie|Vague|^Événement|effondre|assimilée|détruite|libérée|ruche-mère|colonie/i.test(e)});
-      const fresh = bi===last || batch.length<=3;
+      const fresh = bi===last || batch.length<=3; if (fresh) pingEvent(e);
       if (/Technologie acquise/.test(e)){ toast('🔬 '+e); snd('tech'); pulse('h-tech'); }
       else if (/colonie est fondée/.test(e)){ toast('🌱 '+e); }
       else if (/Jalon/.test(e)){ toast(e); snd('milestone'); }
@@ -273,12 +280,19 @@ function absorb(r){
   if (logAll.length > 500) logAll = logAll.slice(-500);
   if (pendingFx.length > 14) pendingFx = pendingFx.filter(b=>b.mother||['tombé','détruite','libérée'].includes(b.outcome)).slice(-10).concat(pendingFx.slice(-4));
 }
+const PK = [[/effondre|assimilée|tombé|Incident/,'base','#e14646'],[/détruite/,'loss','#ff9a4a'],[/libérée/,'janus','#58c48c'],[/colonie est fondée/,'population','#5fd0c0'],[/ruche-mère|Vague|assaut|détectée/i,'wave','#e8c35a']];
+function ping(name, kind, col){ const s = S && sys(name); if (!s || !$('pings')) return; const [x,y] = s.pos;
+  const g = document.createElementNS('http://www.w3.org/2000/svg','g'); g.setAttribute('class','ping');
+  g.innerHTML = `<circle cx="${x}" cy="${y}" r="14" stroke="${col}"/><g class="pi">${useAssets?AIMG('map/event_'+kind+'.png', x-10, y-34, 20, 20, 'onerror="this.remove()"'):`<text x="${x}" y="${y-20}" text-anchor="middle" font-size="16">${ICONS[kind]||'•'}</text>`}</g>`;
+  $('pings').appendChild(g); setTimeout(()=>g.remove(), 6600); }
+function pingEvent(e){ const hit = PK.find(k=>k[0].test(e)); if (!hit) return; const names = S.systems.map(x=>x.name).filter(n=>e.includes(n)); names.slice(0,2).forEach(n=>ping(n, hit[1], hit[2])); }
 function pulse(id){ const el=$(id); if(!el) return; el.style.transition='none'; el.style.color='#e8c35a'; el.style.transform='scale(1.4)'; setTimeout(()=>{el.style.transition='all .8s'; el.style.color=''; el.style.transform='';},60); }
 function eraCard(e){ const m = e.match(/^([^.]+)\.\s*(.*)$/); const c=$('eracard'); c.innerHTML=`<div><h1>${esc(m[1].toUpperCase())}</h1><p>${esc(m[2])}</p></div>`; c.classList.remove('on'); void c.offsetWidth; c.classList.add('on'); }
 function toast(t){ const d=document.createElement('div'); d.className='toast'; d.textContent=t; $('toasts').appendChild(d); setTimeout(()=>d.remove(),4300); }
 
 /* ---------------------------------------------------------------- rendu */
 let trendT = -1, trendV = null, prevV = null;
+function trendFor(k, inv){ if (!prevV || !trendV) return ''; const d = trendV[k]-prevV[k]; if (Math.abs(d)<(k==='budget'?.5:1)) return ''; const up = d>0; return `<span class="tr ${(up!==!!inv)?'up':'dn'}">${up?'▲':'▼'}${Math.abs(Math.round(d))}</span>`; }
 function render(){
   const pct = Math.round(100*S.population/S.population0);
   $('h-year').textContent = `${S.year} / ${S.constants.turn_years*S.max_turn}`;
@@ -292,6 +306,7 @@ function render(){
   $('h-janus').innerHTML = S.janus_ready + (S.janus_next>S.janus_ready ? ` <small style="color:var(--dim)">+${S.janus_next-S.janus_ready}</small>` : '') + tr('janus');
   $('h-tech').textContent = S.saga ? `${S.stats.techs} / ${S.techs.length}` : '-';
   $('h-pts').textContent = S.saga ? `${S.points} (+${Math.round(100*S.point_progress)} %)` : '-'; $('h-pts').style.color = S.saga && S.points>0 ? 'var(--gold)' : '';
+  document.querySelectorAll('i.ih').forEach(e=>{ e.innerHTML = ic(e.dataset.ic, 13); });
   $('assetbtn').classList.toggle('sel', useAssets); $('sndbtn').textContent = sound?'🔊':'🔇';
   $('controls').innerHTML = `<button class="play" data-op="play">${playing?'⏸ Pause':'▶ Lancer'}</button>` +
     SPEEDS.map((s,i)=>`<button data-op="speed" data-key="${i}" class="${i===speed?'sel':''}">${s.l}</button>`).join('') +
@@ -321,7 +336,24 @@ function situHTML(){
   const zones = S.bubble.zones.map(z=>{ const L = live.filter(x=>x.zone===z.id), o = L.reduce((a,x)=>a+x.ships,0), r = L.reduce((a,x)=>a+(x.stationed||0),0), p = L.reduce((a,x)=>a+x.pop,0), p0 = L.reduce((a,x)=>a+x.pop0,0);
     return {z, n:L.length, o, r, p, p0}; });
   const mx = Math.max(1, ...zones.map(z=>z.o+z.r));
-  let h = `<div class="sit"><h4>Flotte humaine</h4><div class="kv"><span>▲ Orbitaux (fixes)</span><b>${orb}</b></div><div class="kv"><span>▲ Relats au chantier ou en poste</span><b>${rel}</b></div><div class="kv"><span>➤ Relats en route</span><b>${tr}</b></div><div class="kv"><span>◆ Janus prêts (instantanés)</span><b>${S.janus_ready}</b></div>`;
+  const Pw = S.power, thr = Pw.threat, def = Pw.defense, mxd = Math.max(def, thr, 1), shipsAll = orb + rel + tr, dd = S.doctrine&&S.doctrine.budget||{ships:34,janus:33,research:33}, dsum = Math.max(1,dd.ships+dd.janus+dd.research);
+  const tn = k=>trendFor(k);
+  let h = `<div class="sit"><div class="dash">
+    <div class="tile wide ${thr>def?'alert':''}"><div class="th">${ic('defense')} Défense <span style="margin-left:auto">${ic('threat')} Menace</span></div>
+      <div class="tv"><span style="color:var(--ok)">${def}</span><span style="float:right;color:${thr>0?'#ff8aa0':'var(--dim)'}">${thr}</span></div>
+      <div class="tb"><i style="width:${100*def/mxd}%;background:#58c48c"></i></div><div class="tb" style="margin-top:3px"><i style="width:${100*thr/mxd}%;background:#e14646"></i></div>
+      ${S.next_wave?`<div class="ts">${ic('wave',13)} prochaine vague dans ~${S.next_wave.in*ty} ans · ≈${S.next_wave.count} ruches${S.next_wave.mother?' · mère':''}</div>`:''}</div>
+    <div class="tile"><div class="th">${ic('ship')} Flotte</div><div class="tv">${shipsAll}${tn('ships')}</div>
+      <div class="tb"><i style="width:${100*orb/Math.max(1,shipsAll)}%;background:#5aa0e8"></i><i style="width:${100*rel/Math.max(1,shipsAll)}%;background:#5fd0c0"></i><i style="width:${100*tr/Math.max(1,shipsAll)}%;background:#e8c35a"></i></div>
+      <div class="ts"><span style="color:#7fb8f0">▲${orb}</span> <span style="color:#5fd0c0">${ic('relat',11)}${rel}</span> <span style="color:var(--gold)">»${tr}</span></div></div>
+    <div class="tile"><div class="th">${ic('production')} Production</div><div class="tv">${S.budget.toFixed(0)}${tn('budget')}</div>
+      <div class="tb"><i style="width:${100*dd.ships/dsum}%;background:#5aa0e8"></i><i style="width:${100*dd.janus/dsum}%;background:#e8c35a"></i><i style="width:${100*dd.research/dsum}%;background:#b08cf0"></i></div>
+      <div class="ts">${ic('ship',11)}${dd.ships} ${ic('janus',11)}${dd.janus} ${ic('research',11)}${dd.research}</div></div>
+    <div class="tile"><div class="th">${ic('janus')} Janus</div><div class="tv" style="color:var(--gold)">${S.janus_ready}${tn('janus')}</div>
+      <div class="ts">${S.janus_next>S.janus_ready?`+${S.janus_next-S.janus_ready} bientôt`:'tous prêts'}</div></div>
+    <div class="tile"><div class="th">${ic('research')} Recherche</div><div class="tv" style="color:${S.points>0?'var(--gold)':'inherit'}">${S.points} pt${S.points>1?'s':''}</div>
+      <div class="tb"><i style="width:${Math.round(100*S.point_progress)}%;background:#b08cf0"></i></div><div class="ts">${S.stats.techs} / ${S.techs.length} technologies</div></div>
+  </div>`;
   h += `<h4>Répartition par zone</h4>` + zones.map(z=>`<div class="zrow"><div class="zh"><b>${esc(z.z.name)}</b><span>${z.n} mondes · ${z.p} M hab.</span></div><div class="zb"><i style="width:${100*z.o/mx}%;background:#5aa0e8"></i><i style="width:${100*z.r/mx}%;background:#5fd0c0"></i></div><div class="zs">${z.o} orbitaux · ${z.r} Relats</div></div>`).join('') + `<div class="zs">bleu = orbitaux · turquoise = Relats</div>`;
   const bases = live.filter(x=>x.status==='fallen');
   if (bases.length) h += `<h4>Bases zhol (${bases.length})</h4>` + bases.map(x=>`<button class="hrow" data-op="gosys" data-key="${esc(x.name)}"><span class="hy hot">base</span><span class="hb"><b>${esc(x.name)}</b> <em>lance des raids · ${x.pop} M de survivants</em></span></button>`).join('');
@@ -536,15 +568,18 @@ function ensureDefs(){
   h += `<radialGradient id="pshade" cx=".3" cy=".25" r=".9"><stop offset=".5" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".7"/></radialGradient>`;
   if (D.dataset.k !== [...seen].join()) { D.innerHTML = h; D.dataset.k = [...seen].join(); }
 }
-const BD = {production:['⚙','Production'], ship_cost:['🚀','Coût des vaisseaux',1], ship_power:['▲','Puissance des vaisseaux'], janus_cost:['◆','Coût des Janus',1],
-  janus_power:['◆','Puissance des Janus'], defense_mult:['🛡','Défense'], intercept:['🎯','Interceptions'], janus_loss:['☠','Pertes de Janus',1], liberate:['✦','Janus pour libérer',1],
-  research_mult:['🔬','Recherche'], adapt:['🧠','Adaptation des ruches',1], fleet_speed:['➤','Vitesse des flottes'], evac_cap:['🚑','Évacuations'], ship_loss:['✖','Pertes de vaisseaux',1]};
+const ICONS = {population:'👥',production:'⚙',ship:'🚀',janus:'◆',research:'🔬',evacuate:'🚑',year:'⏳',defense:'🛡',threat:'☠',relat:'➤',tech:'🧪',cost:'🪙',speed:'»',adapt:'🧠',loss:'💀',base:'☣',wave:'⚠'};
+function ic(k, px){ const e = ICONS[k]||'•', z = px||16;
+  return useAssets ? `<img class="ic" src="/assets/ui/icon_${k}.png" width="${z}" height="${z}" alt="" onerror="this.replaceWith(document.createTextNode('${e}'))">` : `<span class="ic">${e}</span>`; }
+const BD = {production:['production','Production'], ship_cost:['ship','Coût des vaisseaux',1], ship_power:['ship','Puissance des vaisseaux'], janus_cost:['janus','Coût des Janus',1],
+  janus_power:['janus','Puissance des Janus'], defense_mult:['defense','Défense'], intercept:['threat','Interceptions'], janus_loss:['loss','Pertes de Janus',1], liberate:['janus','Janus pour libérer',1],
+  research_mult:['research','Recherche'], adapt:['adapt','Adaptation des ruches',1], fleet_speed:['speed','Vitesse des flottes'], evac_cap:['evacuate','Évacuations'], ship_loss:['loss','Pertes de vaisseaux',1]};
 function badges(fx, only){
   if (!fx) return ''; const out = [];
   for (const [k,v] of Object.entries(fx)){
     if (only && !only.includes(k)) continue;
     const b = BD[k];
-    if (b){ if (Math.abs(v-1)<.004) continue; const d = Math.round((v-1)*100), good = b[2] ? d<0 : d>0; out.push(`<span class="bg ${good?'':'bad'}" title="${esc(b[1])}">${b[0]} ${d>0?'+':'−'}${Math.abs(d)} %</span>`); }
+    if (b){ if (Math.abs(v-1)<.004) continue; const d = Math.round((v-1)*100), good = b[2] ? d<0 : d>0; out.push(`<span class="bg ${good?'':'bad'}" title="${esc(b[1])}">${ic(b[0],14)} ${d>0?'+':'−'}${Math.abs(d)} %</span>`); }
     else if (k==='fog') out.push('<span class="bg" title="Estimations plus fiables">👁 vision</span>');
     else if (k==='janus_delay') out.push(`<span class="bg" title="Janus prêts plus tôt">⏱ ${v} manche</span>`);
     else if (k==='purge_saved') out.push(`<span class="bg" title="Survivants évacués en secret">☄ ${Math.round(100*v)} % sauvés</span>`);
