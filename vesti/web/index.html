@@ -35,6 +35,10 @@ main{display:grid;grid-template-columns:1fr 420px;min-height:0}
 #agecard .opt{text-align:left;padding:8px 10px;white-space:normal}#agecard .opt b{display:block}#agecard .opt span{font-size:11px;color:var(--dim)}
 #agecard .opt .tg,#councilcard .opt .tg{color:#0a0c16;font-size:10px}
 #agecard .opt.cur{border-color:var(--gold)}
+#hud .spk{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 0}#hud .spk svg{width:150px;height:24px}
+.bgs{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.bg{padding:1px 7px;border-radius:9px;font-size:12px;font-weight:700;background:#1c3a2c;color:#8fe0b4;white-space:nowrap}.bg.bad{background:#4a1c2c;color:#ff9ab0}.bg.neu{background:#262b4a;color:#cfd3e8}
+.bud{display:flex;gap:6px;margin-top:6px;font-size:12px}.bud span{padding:1px 6px;border-radius:6px;background:#161a38;color:#cfd3e8}.bud b{font-weight:700}
+.toastfx{background:#11142af2;border:1px solid var(--gold);border-radius:10px;padding:8px 12px;margin-top:6px;box-shadow:0 6px 30px #000a;animation:none}.toastfx .t{font-size:12px;color:var(--gold);margin-bottom:2px}
 #rescard{position:absolute;inset:0;background:rgba(5,6,12,.82);display:none;align-items:center;justify-content:center;z-index:5;overflow:auto}
 #rescard .box{background:var(--panel);border:1px solid var(--gold);border-radius:12px;padding:18px 22px;max-width:900px;max-height:94%;overflow:auto;box-shadow:0 0 50px #e8c35a22}
 #rescard h3{margin:0 0 4px;font-size:19px}#rescard .cols{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}#rescard h5{margin:0 0 6px;font-size:11px;letter-spacing:.1em;text-transform:uppercase}
@@ -293,7 +297,7 @@ function render(){
   $('techwrap').style.display = ctab==='tech' ? '' : 'none';
   $('chartwrap').style.display = ctab==='charts' ? 'grid' : 'none';
   document.documentElement.style.setProperty('--ht', playing ? Math.max(0.25, SPEEDS[speed].delay/1000*0.9)+'s' : '1.1s');
-  $('eraline').innerHTML = S.saga ? `<b>${S.era}</b>${esc(S.era_text)}<div id="sysinfo"></div>` : '';
+  $('eraline').innerHTML = S.saga ? `<b title="${esc(S.era_text)}">${S.era}</b><div id="sysinfo"></div>` : '';
   const bn = $('banner'); if (S.pause && !playing){ bn.style.display='block'; bn.textContent = ({dilemme:'⏸ Un système est tombé : libérer ou détruire ?', conseil:'⏸ Conseil de siècle : choisis ta stratégie.', recherche:'⏸ Un point de recherche est disponible : choisis une technologie.', 'âge':'⏸ Un nouvel âge commence : choisis ta posture.', 'événement':'⏸ Un événement demande ta décision.', vague:'⏸ Une vague est annoncée. Ajuste ta doctrine si besoin, puis relance le temps.', fin:''})[S.pause] ?? '⏸ ' + S.pause; } else bn.style.display='none';
   renderMap(); renderTimeline(); ensureDefs(); renderBubble(); renderFleets(); renderSyn(); renderHud(); renderCouncil(); renderAge(); renderEvent();
   if (ctab==='tech') renderTech();
@@ -524,6 +528,31 @@ function ensureDefs(){
   h += `<radialGradient id="pshade" cx=".3" cy=".25" r=".9"><stop offset=".5" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".7"/></radialGradient>`;
   if (D.dataset.k !== [...seen].join()) { D.innerHTML = h; D.dataset.k = [...seen].join(); }
 }
+const BD = {production:['⚙','Production'], ship_cost:['🚀','Coût des vaisseaux',1], ship_power:['▲','Puissance des vaisseaux'], janus_cost:['◆','Coût des Janus',1],
+  janus_power:['◆','Puissance des Janus'], defense_mult:['🛡','Défense'], intercept:['🎯','Interceptions'], janus_loss:['☠','Pertes de Janus',1], liberate:['✦','Janus pour libérer',1],
+  research_mult:['🔬','Recherche'], adapt:['🧠','Adaptation des ruches',1], fleet_speed:['➤','Vitesse des flottes'], evac_cap:['🚑','Évacuations'], ship_loss:['✖','Pertes de vaisseaux',1]};
+function badges(fx, only){
+  if (!fx) return ''; const out = [];
+  for (const [k,v] of Object.entries(fx)){
+    if (only && !only.includes(k)) continue;
+    const b = BD[k];
+    if (b){ if (Math.abs(v-1)<.004) continue; const d = Math.round((v-1)*100), good = b[2] ? d<0 : d>0; out.push(`<span class="bg ${good?'':'bad'}" title="${esc(b[1])}">${b[0]} ${d>0?'+':'−'}${Math.abs(d)} %</span>`); }
+    else if (k==='fog') out.push('<span class="bg" title="Estimations plus fiables">👁 vision</span>');
+    else if (k==='janus_delay') out.push(`<span class="bg" title="Janus prêts plus tôt">⏱ ${v} manche</span>`);
+    else if (k==='purge_saved') out.push(`<span class="bg" title="Survivants évacués en secret">☄ ${Math.round(100*v)} % sauvés</span>`);
+    else if (k==='colonize_every') out.push(`<span class="bg" title="Colonies">🌱 1/${v} manches</span>`);
+    else if (k==='hybrids') out.push('<span class="bg neu" title="Programme d\'hybridation">🧬 hybrides</span>');
+  }
+  return out.length ? `<div class="bgs">${out.join('')}</div>` : '';
+}
+function snapMods(){ return Object.assign({}, S.mods_all||{}); }
+function toastFx(before){
+  const now = S.mods_all||{}, d = {}; let n = 0;
+  for (const k in BD){ if (before[k]!==undefined && now[k]!==undefined && Math.abs(now[k]-before[k])>.004){ d[k] = now[k]/before[k]; n++; } }
+  if (!n) return; const el = document.createElement('div'); el.className = 'toast toastfx'; el.innerHTML = `<div class="t">Effet immédiat</div>${badges(d)}`; $('toasts').appendChild(el); setTimeout(()=>el.remove(), 5200);
+}
+function spark(arr, color, max){ if (!arr || arr.length<2) return ''; const w=150, h=24, mx = max || Math.max(1,...arr); const p = arr.map((v,i)=>`${(i*w/(arr.length-1)).toFixed(1)},${(h-2-(h-4)*Math.min(1,v/mx)).toFixed(1)}`).join(' ');
+  return `<svg viewBox="0 0 ${w} ${h}"><polyline points="${p}" fill="none" stroke="${color}" stroke-width="1.6"/></svg>`; }
 const tagc = t => S.catalog.tag_colors[t] || '#888';
 const tagChip = (t, miss) => `<span class="tg ${miss?'miss':''}" style="background:${tagc(t)}">${esc(S.catalog.tags[t]||t)}</span>`;
 const ZLAB = {coeur:'Cœur', couronne:'Couronne', confins:'Confins'};
@@ -564,18 +593,16 @@ function renderSyn(){
     <div class="gauge"><i style="width:${pct}%;background:${pct>=85?'#58c48c':pct>=55?'#e8c35a':'#e14646'}"></i></div>
     ${need(n.primary,'Besoin principal')}${need(n.secondary,'Besoin secondaire')}
     <div class="row2"><span class="dim">Posture</span><span>${post?esc(post.name)+post.tags.map(t=>tagChip(t)).join(''):'—'}${Y.posture_pending_in?` <span class="dim">(dans ${Y.posture_pending_in} m.)</span>`:''}</span></div>
-    ${n.primary ? `<div class="small dim" style="margin-top:4px">${esc(Y.need_text[n.primary])}</div>` : '<div class="small dim" style="margin-top:4px">Les ruches de cet âge sont encore mal comprises : la recherche (branche Savoir Zhol) révèle leurs besoins.</div>'}`;
+    ${n.primary ? '' : '<div class="small dim" style="margin-top:4px">❓ Recherche « Savoir Zhol » pour révéler les besoins.</div>'}`;
 }
 function renderAge(){
   const c = $('agecard');
   if (!S.pending_age || S.finished || S.pending_council){ c.style.display='none'; return; }
   const Y = S.synergy, n = Y.needs[Y.age];
   c.innerHTML = `<div class="box"><h3 style="margin:0 0 4px;font-size:20px;letter-spacing:.05em">${esc(S.era)} : quelle posture ?</h3>
-    <p class="dim small" style="margin:0">Ta posture fixe ton budget et ta répartition (modifiables ensuite). Elle est immédiate maintenant ; la changer plus tard coûtera deux manches de réorganisation.</p>
-    <p style="margin:8px 0">${n.primary?`Ce que font les ruches : <b>${esc(Y.need_text[n.primary])}</b>`:'<span class="dim">Tu ne sais pas encore ce que demandent les ruches de cet âge.</span>'}
-      ${n.secondary?`<br>Ensuite : ${esc(Y.need_text[n.secondary])}`:''}</p>
+    <p style="margin:8px 0">${n.primary?`Les ruches demandent : ${tagChip(n.primary)}${n.secondary?' puis '+tagChip(n.secondary):''}`:'<span class="dim">❓ Besoin inconnu (recherche Savoir Zhol).</span>'}</p>
     <div class="opts">${Object.entries(S.catalog.postures).map(([id,p])=>`<button class="opt ${Y.posture===id?'cur':''}" data-op="agepick" data-key="${id}"><b>${esc(p.name)}${p.tags.map(t=>tagChip(t)).join('')}</b>
-       <span>${esc(p.desc)}<br>vaisseaux ${p.budget[0]} · Janus ${p.budget[1]} · recherche ${p.budget[2]} · flotte mobile ${p.mobile} %</span></button>`).join('')}</div></div>`;
+       <div class="bud" title="${esc(p.desc)}"><span>🚀 <b>${p.budget[0]}</b></span><span>◆ <b>${p.budget[1]}</b></span><span>🔬 <b>${p.budget[2]}</b></span><span>➤ <b>${p.mobile} %</b></span></div></button>`).join('')}</div></div>`;
   c.style.display='flex';
 }
 
@@ -618,14 +645,14 @@ function worldHTML(){
     <div class="small" style="margin-top:6px;color:${COL[s.status]}">${STATUS_FR[s.status]}</div>
     <div class="small">${s.pop} M sur ${s.pop0} M (${pct} %)</div><div class="small">${s.ships} orbitaux · ${s.stationed||0} Relats</div></div></div>`;
   h += `<h2>Ce que ce monde apporte</h2><div class="card"><b style="color:var(--gold)">${esc(s.bonus_text||'—')}</b><div class="small">${bon}</div>
-    <p class="small dim" style="margin:6px 0 0">Si ce monde tombe, l'humanité perd ce bonus en plus de ses habitants. Plus il est peuplé, plus son bonus pèse.</p></div>`;
-  h += `<h2>Notice</h2><div class="card small dim" style="line-height:1.5">${esc(s.desc||'')} ${esc(zone)==='Confins'?'Situé aux confins, il est en première ligne.':esc(zone)==='Cœur'?'Au cœur de la bulle, il est loin du front et proche de tous.':'Entre le cœur et les confins, il voit passer les convois.'}</div>`;
+</div>`;
+  h += `<details class="card small dim" style="line-height:1.5"><summary style="cursor:pointer">Notice</summary>${esc(s.desc||'')} ${esc(zone)==='Confins'?'Situé aux confins, il est en première ligne.':esc(zone)==='Cœur'?'Au cœur de la bulle, il est loin du front et proche de tous.':'Entre le cœur et les confins, il voit passer les convois.'}</div>`;
   if (s.status==='fallen') h += `<h2>Base zhol</h2><div class="card"><p class="small" style="margin:0 0 8px;color:#ff9ab0">Un raid part d'ici toutes les quelques manches. Elle tombe si tes Janus la libèrent ou si tu la détruis.</p><button class="danger" data-op="purge" data-key="${esc(s.name)}">Détruire (antimatière : 0 vaisseau, coûte de la production)</button></div>`;
   h += `<h2>Menaces</h2><div class="card small">` + (hv.length ? hv.map(x=>`${x.held?'<b style="color:var(--fall)">Assiégé</b>':`Attaque dans <b>${x.eta*S.constants.turn_years} ans</b>`} · ruche ≈${x.estimate} (${x.kind})`).join('<br>') : 'Aucune attaque connue.') +
     ((s.incoming&&s.incoming.length) ? `<br><span style="color:#9fe6da">Renforts en route : arrivée dans ${s.incoming.join(', ')} ans</span>` : '') + `</div>`;
   if (S.saga && alive(s)){
     const orbOK = F.has('common_travel'), plan = rf.plan;
-    h += `<h2>Envoyer des renforts</h2><div class="card"><p class="small dim" style="margin:0 0 6px">Les flottes Relats les plus proches se mettent en route. Une flotte déjà en route ne peut pas être réaffectée, et les Janus n'ont pas besoin de voyager.</p>
+    h += `<h2>Envoyer des renforts</h2><div class="card"><p class="small dim" style="margin:0 0 6px">Les flottes les plus proches partent d'abord.</p>
       <div class="row"><span>Vaisseaux à envoyer</span><span class="stepper"><button class="pm" data-op="rfn" data-d="-10">−</button><b>${rf.n}</b><button class="pm" data-op="rfn" data-d="10">+</button></span></div>
       ${orbOK?`<label class="row" style="justify-content:flex-start"><input type="checkbox" data-op="rforb" ${rf.orbital?'checked':''}> Inclure les vaisseaux orbitaux (voyage commun)</label>`:`<div class="lock">🔒 Les vaisseaux orbitaux ne peuvent pas quitter leur monde : « ${esc(S.catalog.tech_names.soc_travel)} ».</div>`}
       <div class="small" style="margin:6px 0">${plan ? (plan.plan.length ? plan.plan.map(p=>`<div>${p.kind==='orbital'?'Orbitaux':'Flotte'} de <b>${esc(p.from)}</b> : ${p.ships} vx · arrivée dans <b>${p.eta_years} ans</b></div>`).join('') + (plan.missing?`<div class="dim">${plan.missing} vaisseaux manquent.</div>`:'') : '<span class="dim">Aucune flotte disponible à envoyer.</span>') : '<span class="dim">…</span>'}</div>
@@ -646,8 +673,8 @@ function renderResearch(){
   const c = $('rescard');
   if (!S.saga || !S.research_ask || playing || S.pending_council || S.pending_age || S.finished || (S.dilemmas&&S.dilemmas.some(d=>d.new)&&S.doctrine.dilemma==='ask')){ c.style.display='none'; return; }
   const av = S.techs.filter(t=>t.status==='available');
-  c.innerHTML = `<div class="box"><h3>Point de recherche : où l'investir ?</h3><p class="dim small" style="margin:0">Tu as <b style="color:var(--gold)">${S.points}</b> point${S.points>1?'s':''}. Chaque technologie coûte autant de points que son palier : tu ne pourras pas tout débloquer, choisis ce qui oriente ta partie.</p>
-    <div class="cols">${Object.keys(S.branches).map(b=>`<div><h5 style="color:${BR[b]}">${esc(S.branches[b])}</h5>${av.filter(t=>t.branch===b).map(t=>`<button class="tb ${t.pts>S.points?'no':''}" ${t.pts>S.points?'':`data-op="unlock" data-key="${t.id}"`}><b>${esc(t.name)}${t.path?' ★':''}</b> <span class="dim small">· ${t.pts} pt${t.pts>1?'s':''}</span><small>${esc(t.effect||t.desc)}</small>${t.unlocks.length?`<small style="color:var(--gold)">Débloque : ${t.unlocks.map(esc).join(', ')}</small>`:''}</button>`).join('') || '<span class="dim small">rien de disponible</span>'}</div>`).join('')}</div>
+  c.innerHTML = `<div class="box"><h3>Point de recherche : où l'investir ?</h3><p class="dim small" style="margin:0"><b style="color:var(--gold)">${S.points}</b> point${S.points>1?'s':''} à placer · coût = palier</p>
+    <div class="cols">${Object.keys(S.branches).map(b=>`<div><h5 style="color:${BR[b]}">${esc(S.branches[b])}</h5>${av.filter(t=>t.branch===b).map(t=>`<button class="tb ${t.pts>S.points?'no':''}" ${t.pts>S.points?'':`data-op="unlock" data-key="${t.id}"`}><b>${esc(t.name)}${t.path?' ★':''}</b> <span class="dim small">· ${t.pts} pt${t.pts>1?'s':''}</span>${badges(t.fx)}${t.unlocks.length?`<small style="color:var(--gold)">🔓 ${t.unlocks.map(esc).join(', ')}</small>`:''}</button>`).join('') || '<span class="dim small">rien de disponible</span>'}</div>`).join('')}</div>
     <div class="row" style="justify-content:space-between;margin-top:10px"><button data-op="rdefer" title="Garde tes points ; tu pourras les dépenser depuis l'onglet Technologies">Plus tard</button><button data-op="rauto" title="La doctrine dépense tes points toute seule, selon ta file de recherche">Automatiser (ma file)</button></div></div>`;
   c.style.display = 'flex';
 }
@@ -715,15 +742,16 @@ function renderHud(){
   if (m.janus_power!==1) chips.push(`Janus ×${m.janus_power.toFixed(2)}`);
   if (m.defense_mult!==1) chips.push(`défense ×${m.defense_mult.toFixed(2)}`);
   const w = S.next_wave;
-  const wv = w ? `<div class="wave ${w.in<=2?'near':''}">⚠ Vague dans ~${w.in} manche${w.in>1?'s':''} : ≈${w.count} ruches, force ≈${w.power}${w.mother?' · <b>ruche-mère</b>':''}</div>` : `<div class="wave dim" style="color:var(--dim)">Aucune vague en vue.</div>`;
+  const wv = w ? `<div class="wave ${w.in<=2?'near':''}">⚠ Vague dans ~${w.in*S.constants.turn_years} ans · ≈${w.count} ruches · force ≈${w.power}${w.mother?' · <b>mère</b>':''}</div>` : '';
   hud.innerHTML = `<div class="hrow"><span class="dim">Puissance de défense</span><span class="big">${P.defense}</span></div>
     <div class="gauge"><i style="width:${100*P.defense/mx}%;background:#58c48c"></i></div>
     <div class="hrow"><span class="dim">Menace en approche</span><span style="font-variant-numeric:tabular-nums;color:#ff8aa0"><b>${th}</b></span></div>
     <div class="gauge"><i style="width:${100*th/mx}%;background:#e14646"></i></div>
-    <div class="hrow"><span class="dim">Flotte</span><span><b>${P.ships}</b> orbitaux · <b style="color:#5fd0c0">${S.fleets.reduce((a,f)=>a+f.ships,0)}</b> Relats · <b style="color:var(--gold)">${S.janus_total}</b> Janus</span></div>
-    <div class="hrow small"><span class="dim">▲ bleu = orbitaux (fixes) · teal = Relats (lents)</span><span class="dim">×${ratio.toFixed(1)} depuis le début</span></div>
-    ${S.century?`<div class="hrow"><span class="dim">Siècle en cours</span><span style="color:var(--gold)">${esc(S.century.name)} · ${S.century.left} manches</span></div>`:''}
-    <div>${chips.map(c=>`<span class="chip">${c}</span>`).join('')}</div>${wv}`;
+    <div class="hrow"><span class="dim">Flotte</span><span><b style="color:#7fb8f0">▲${P.ships}</b> <b style="color:#5fd0c0">➤${S.fleets.reduce((a,f)=>a+f.ships,0)}</b> <b style="color:var(--gold)">◆${S.janus_total}</b></span></div>
+    <div class="spk"><span class="dim small">Population</span>${spark(S.series.slice(-50),'#58c48c',100)}</div>
+    <div class="spk"><span class="dim small">Défense<span style="color:#e14646"> / menace</span></span>${(()=>{ const d=S.power_series.slice(-50), t=S.threat_series.slice(-50); if (d.length<2) return ''; const mx2=Math.max(1,...d,...t), w=150, h=24, pl=(a,c)=>`<polyline points="${a.map((v,i)=>`${(i*w/(a.length-1)).toFixed(1)},${(h-2-(h-4)*Math.min(1,v/mx2)).toFixed(1)}`).join(' ')}" fill="none" stroke="${c}" stroke-width="1.6"/>`; return `<svg viewBox="0 0 ${w} ${h}">${pl(d,'#58c48c')}${pl(t.length>1?t:d,'#e14646')}</svg>`; })()}</div>
+    ${S.century?`<div class="hrow"><span class="dim">Siècle</span><span style="color:var(--gold)">${esc(S.century.name)} · ${S.century.left} m.</span></div>`:''}
+    ${badges(S.mods_all, ['production','ship_power','janus_power','defense_mult','research_mult','ship_cost'])}${wv}`;
 }
 
 let cpick = {s:null, t:null, n:-1};
@@ -732,9 +760,9 @@ function renderCouncil(){
   if (!k || S.finished){ c.style.display='none'; return; }
   if (cpick.n !== k.n){ cpick = {s:null, t:null, n:k.n}; }
   const ready = cpick.s && (cpick.t || !k.techs.length);
-  c.innerHTML = `<div class="box"><h3>Conseil de l'an ${k.year}</h3><p class="dim" style="margin:0">Cent ans à venir. Ta stratégie dure vingt manches ; la voie choisie ouvre une nouvelle piste dans l'arbre, les deux autres disparaissent pour cette partie.</p>
-    <h4>Stratégie du siècle</h4><div class="opts">${k.strategies.map(o=>`<button class="opt ${cpick.s===o.id?'on':''}" data-op="cpick" data-key="s:${o.id}"><b>${esc(o.name)}${tagChip(o.tag)}</b><span>${esc(o.desc)}</span></button>`).join('')}</div>
-    ${k.techs.length?`<h4>Voie de recherche</h4><div class="opts">${k.techs.map(o=>`<button class="opt ${cpick.t===o.id?'on':''}" data-op="cpick" data-key="t:${o.id}"><b style="color:${BR[o.branch]}">${esc(o.name)}${tagChip(o.tag)}</b><span>${esc(S.branches[o.branch])} · ${o.cost} pts<br>${esc(o.desc)}</span></button>`).join('')}</div>`:''}
+  c.innerHTML = `<div class="box"><h3>Conseil de l'an ${k.year}</h3><p class="dim small" style="margin:0">1 stratégie (20 manches) + 1 voie (ouvre une technologie ★).</p>
+    <h4>Stratégie du siècle</h4><div class="opts">${k.strategies.map(o=>`<button class="opt ${cpick.s===o.id?'on':''}" data-op="cpick" data-key="s:${o.id}"><b>${esc(o.name)}${tagChip(o.tag)}</b>${badges(o.mods)}</button>`).join('')}</div>
+    ${k.techs.length?`<h4>Voie de recherche</h4><div class="opts">${k.techs.map(o=>`<button class="opt ${cpick.t===o.id?'on':''}" data-op="cpick" data-key="t:${o.id}"><b style="color:${BR[o.branch]}">${esc(o.name)}${tagChip(o.tag)}</b><span class="dim small">${esc(S.branches[o.branch])}</span>${badges(o.fx)}</button>`).join('')}</div>`:''}
     <div class="btns" style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px"><button class="big" style="flex:0 0 auto" data-op="cvalid" ${ready?'':'disabled'}>Valider et lancer le siècle</button></div></div>`;
   c.style.display='flex';
 }
@@ -831,7 +859,7 @@ function renderTech(){
      <div class="small">${esc(t.desc)}</div>
      ${t.unlocks.length?`<div class="small" style="color:var(--gold)">Débloque : ${t.unlocks.map(esc).join(', ')}</div>`:''}
      ${t.requires.length?`<div class="small dim">Nécessite : ${t.requires.map(r=>esc(byId[r].name)+(byId[r].status==='done'?' ✔':'')).join(', ')}</div>`:''}
-     ${t.effect?`<div class="small" style="color:var(--ok)">Effet : ${esc(t.effect)}</div>`:''}
+     ${badges(t.fx)}
      ${t.status==='available'?`<div class="row" style="justify-content:flex-start"><button class="big" style="flex:0 0 auto" data-op="unlock" data-key="${t.id}" ${t.pts>S.points?'disabled':''}>Débloquer (${t.pts} pt${t.pts>1?'s':''}) — tu en as ${S.points}</button></div>`:''}
      ${t.status==='done'?'':`<div class="row" style="justify-content:flex-start"><button data-op="qadd" data-key="${t.id}" ${q.includes(t.id)?'disabled':''}>${q.includes(t.id)?'Déjà dans la file':'Ajouter à la file'}</button><button data-op="qfirst" data-key="${t.id}">Prioriser</button></div>`}`;
 }
@@ -1055,7 +1083,7 @@ document.addEventListener('click', async e=>{
   if (op==='play'){ if (S.pending_council || S.pending_age) return; resumeAfter = false; playing = !playing; render(); if (playing){ S.pause=null; playLoop(); } return; }
   if (op==='speed'){ speed = +key; return render(); }
   if (op==='gosys'){ sel = key; ptab = 'world'; return render(); }
-  if (op==='unlock'){ const r = await api('/api/unlock', {tech:key}); if (r.error){ toast('Recherche impossible'); return; } absorb(Object.assign(r,{batch:[]})); render(); return resumePlay(); }
+  if (op==='unlock'){ const b0 = snapMods(); const r = await api('/api/unlock', {tech:key}); if (r.error){ toast('Recherche impossible'); return; } absorb(Object.assign(r,{batch:[]})); render(); toastFx(b0); return resumePlay(); }
   if (op==='rdefer'){ absorb(Object.assign(await api('/api/unlock', {defer:true}), {batch:[]})); render(); return resumePlay(); }
   if (op==='rauto'){ S.doctrine.research_mode='auto'; await saveDoctrine(); toast('Recherche automatique (réglable dans Doctrine)'); render(); return resumePlay(); }
   if (op==='purge'){ if (!confirm('Détruire '+key+' ? Coût : de la production, aucun vaisseau. Survivants et bonus du monde perdus.')) return; absorb(Object.assign(await api('/api/purge', {system:key}), {batch:[]})); toast(key+' détruite'); return render(); }
@@ -1069,7 +1097,7 @@ document.addEventListener('click', async e=>{
   if (op==='dauto'){ S.doctrine.dilemma='auto'; ptab='doctrine'; await saveDoctrine(); toast('Monde tombé : automatique (réglable dans Doctrine)'); const dec = {}; S.dilemmas.filter(d=>d.new).forEach(d=>dec[d.system]='hold'); absorb(await api('/api/turn', {...fresh(), decisions:dec})); render(); return resumePlay(); }
   if (op==='dvalid'){ const dec = {}; S.dilemmas.filter(d=>d.new).forEach(d=>dec[d.system] = dpick[d.system]||'hold'); dpick = {}; absorb(await api('/api/turn', {...fresh(), decisions:dec})); render(); return resumePlay(); }
   if (op==='cpick'){ const [w,v] = key.split(':'); cpick[w] = v; return render(); }
-  if (op==='cvalid'){ playing=false; absorb(Object.assign(await api('/api/council', {strategy:cpick.s, tech:cpick.t}), {batch:[]})); toast('Conseil : '+S.century.name); render(); return resumePlay(); }
+  if (op==='cvalid'){ playing=false; const b0 = snapMods(); absorb(Object.assign(await api('/api/council', {strategy:cpick.s, tech:cpick.t}), {batch:[]})); toast('Conseil : '+S.century.name); render(); toastFx(b0); return resumePlay(); }
   if (op==='evchoice'){ absorb(await api('/api/turn', {...fresh(), event_choice:key})); orders = fresh(); render(); return resumePlay(); }
   if (b.dataset.op==='logmajor'){ logMajor = b.checked; return render(); }
   if (op==='ctab'){ ctab = key; return render(); }

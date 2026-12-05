@@ -96,7 +96,7 @@ def _tech_state(g: Game) -> list[dict]:
             continue
         status = "done" if t.id in g.techs else "available" if t.id in avail else "locked"
         out.append({"id": t.id, "name": t.name, "branch": t.branch, "tier": t.tier, "cost": t.cost,
-                    "pts": points_cost(t), "effect": effect_text(t), "requires": [r for r in t.requires], "desc": t.desc, "unlocks": [FEATURES[u] for u in t.unlocks],
+                    "pts": points_cost(t), "effect": effect_text(t), "fx": t.effects, "requires": [r for r in t.requires], "desc": t.desc, "unlocks": [FEATURES[u] for u in t.unlocks],
                     "status": status, "progress": round(g.tech_progress.get(t.id, 0.0), 1),
                     "active": t.id == active, "path": t.hidden, "origin": t.group})
     return out
@@ -183,6 +183,7 @@ def _synergy_json(g: Game) -> dict:
 
 
 def state(g: Game, doctrine: Doctrine | None = None, pause: str | None = None, batch: list | None = None) -> dict:
+    g._recompute_mods()            # les effets d'un choix se voient tout de suite, pas à la manche suivante
     mult = HYBRID_MULT if g.hybrids else 1.0
     nxt = RESEARCH_LEVELS[g.research_level] if (not g.saga and g.research_level < len(RESEARCH_LEVELS)) else None
     hives = []
@@ -218,7 +219,7 @@ def state(g: Game, doctrine: Doctrine | None = None, pause: str | None = None, b
         "hives": hives, "dilemmas": dilemmas, "events": list(g.log),
         "outcome": g.outcome() if g.finished else None,
         "series": [round(100 * h["pop"] / h["pop0"]) for h in g.history],
-        "points": g.points, "point_progress": round(g.points_acc / POINT_COST, 2), "research_ask": bool(doctrine and doctrine.data["research_mode"] == "ask" and g.points >= 1 and not g.research_deferred and g.affordable_techs()),
+        "mods_all": {k: round(v, 3) for k, v in g.mods.items() if isinstance(v, (int, float))}, "points": g.points, "point_progress": round(g.points_acc / POINT_COST, 2), "research_ask": bool(doctrine and doctrine.data["research_mode"] == "ask" and g.points >= 1 and not g.research_deferred and g.affordable_techs()),
         "stats": {"techs": len(g.techs), "colonies": g.colonies, "purges": g.purges,
                   "mothers_repelled": g.stats["mothers_repelled"], "mothers_total": g.stats["mothers_total"], "liberated": g.stats["liberated"],
                   "bases": sum(1 for s in g.systems.values() if s.status == "fallen"),

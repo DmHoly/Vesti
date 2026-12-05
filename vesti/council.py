@@ -45,8 +45,9 @@ def offer(g) -> dict:
     if idx < len(PATH_GROUPS):
         techs = [t for t in TECHS.values() if t.group == PATH_GROUPS[idx]]
     return {"n": idx, "year": g.year,
-            "strategies": [{"id": i, "tag": STRATEGIES[i]["tag"], "name": STRATEGIES[i]["name"], "desc": STRATEGIES[i]["desc"]} for i in ids],
-            "techs": [{"id": t.id, "name": t.name, "branch": t.branch, "tag": TECH_TAG[t.id], "desc": t.desc, "cost": t.cost} for t in techs]}
+            "strategies": [{"id": i, "tag": STRATEGIES[i]["tag"], "name": STRATEGIES[i]["name"], "desc": STRATEGIES[i]["desc"],
+                            "mods": STRATEGIES[i]["mods"]} for i in ids],
+            "techs": [{"id": t.id, "name": t.name, "branch": t.branch, "tag": TECH_TAG[t.id], "desc": t.desc, "cost": t.cost, "fx": t.effects} for t in techs]}
 
 
 def apply(g, strategy: str | None, tech: str | None) -> str:
