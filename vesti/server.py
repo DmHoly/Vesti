@@ -353,6 +353,9 @@ def make_handler(session: Session):
             elif self.path == "/api/advice":
                 with session.lock:
                     self._json(session.advice())
+            elif self.path.split("?")[0] == "/api/encyclopedie":
+                f = WEB.parent.parent / "docs" / "ENCYCLOPEDIE.md"
+                self._send(200, f.read_bytes() if f.is_file() else "# Encyclopédie\n\nFichier introuvable.".encode(), "text/markdown; charset=utf-8")
             elif self.path.startswith("/assets/"):
                 root = (WEB.parent.parent / "assets").resolve()
                 f = (root / self.path[len("/assets/"):].split("?")[0]).resolve()

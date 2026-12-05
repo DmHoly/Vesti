@@ -165,6 +165,13 @@ input[type=range]{width:150px;accent-color:var(--gold)}
 .tstage .tp button{background:linear-gradient(180deg,#2a2410,#17140a);border:1px solid #b8923a;color:#f6e7c1;border-radius:7px;padding:7px 14px}.tstage .tp button:hover{border-color:#ffd56e;box-shadow:0 0 12px #f0c96a55}
 .tstage .tp h3{border-bottom:1px solid #b8923a55;padding-bottom:8px}.tstage .tp .bd{background:#10142f;border:1px solid #b8923a55;border-radius:10px;aspect-ratio:1;display:flex;align-items:center;justify-content:center}
 .tstage .tp .bd.on{border-color:#ffd56e;box-shadow:0 0 10px #f0c96a44}
+.tstage .tp.wide{left:22%;width:73%;top:15%;max-height:76%;display:flex;flex-direction:column;overflow:hidden}
+.ency{display:grid;grid-template-columns:190px 1fr;gap:18px;min-height:0;flex:1}.ency nav{display:flex;flex-direction:column;gap:4px;overflow:auto}
+.ency nav button{text-align:left;padding:5px 10px;font-size:.92em}.ency nav button.on{border-color:#ffd56e;background:linear-gradient(180deg,#4a3d14,#241d0a)}
+.ency .md{overflow:auto;padding-right:10px;line-height:1.6;color:#cfd3e8}.ency .md h2{color:#f0c96a;margin:0 0 8px;font-size:1.25em}.ency .md h2:not(:first-child){margin-top:18px}
+.ency .md table{border-collapse:collapse;width:100%;margin:8px 0;font-size:.95em}.ency .md th,.ency .md td{border:1px solid #b8923a44;padding:5px 8px;text-align:left;vertical-align:top}.ency .md th{background:#1b1730;color:#f0c96a}
+.ency .md ul,.ency .md ol{margin:6px 0 6px 20px;padding:0}.ency .md li{margin:4px 0}.ency .md code{background:#1a1f3f;padding:0 4px;border-radius:4px}.ency .md em{color:#e7d9aa}.ency .md b{color:#fff}
+.ency .srch{width:100%;margin-bottom:6px;background:#0a0e26;border:1px solid #b8923a66;color:#f6e7c1;border-radius:6px;padding:5px 8px;font:inherit}
 .tstage .tp{animation:tpin .22s ease-out}@keyframes tpin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .tstage .tp{position:absolute;left:25%;top:37%;width:50%;max-height:56%;overflow:auto;background:linear-gradient(180deg,#10163a,#080b1e);border:1px solid #d4a94a;border-radius:14px;padding:20px 26px;box-shadow:0 14px 60px #000d,0 0 0 4px #07091a,0 0 0 5px #b8923a66;font-size:clamp(12px,1.25cqw,15px)}
 .tstage .tp h3{margin:0 0 10px;color:#f0c96a;letter-spacing:.08em;font-size:1.3em}.tstage .tp .row2{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0}.tstage .tp .back{float:right}
@@ -507,9 +514,11 @@ function renderMenu(){
     let sub = '';
     const back = '<button class="back" data-op="msub" data-key="">← Retour</button>';
     if (msub==='options') sub = `<h3>Options ${back}</h3><div class="row2"><button data-op="sound">Sons : ${sound?'activés':'désactivés'}</button><button data-op="assets">Images : ${useAssets?'activées':'désactivées (rendu vectoriel)'}</button></div><p class="dim">Les images désactivées affichent la carte en vectoriel, plus léger.</p>`;
-    if (msub==='ency') sub = `<h3>Encyclopédie ${back}</h3><div class="row2"><button data-op="mstory">L'histoire des Zhol</button><button data-op="mtuto">Tutoriel en jeu (partie guidée)</button></div>
-      <p><b>Vesti</b> : ceux qui dirigent l'effort de guerre. <b>Relats</b> : flottes conventionnelles et pilotes de Janus. <b>Janus</b> : vaisseaux à saut instantané, rares. <b>Zhol</b> : ruches organo-mécaniques, insaisissables, qui s'adaptent.</p>
-      <p>Tu écris une doctrine, tu tranches aux grands moments, tu regardes l'histoire se dérouler. Mille ans, 200 manches, cent mondes.</p>`;
+    if (msub==='ency'){ loadEncy(); const E = ENCY||[], q = encyQ.trim().toLowerCase(), hits = q ? E.map((x,i)=>[x,i]).filter(([x])=>x.md.toLowerCase().includes(q)) : E.map((x,i)=>[x,i]);
+      const cur = (q ? hits.find(([,i])=>i===encySec)||hits[0] : [E[encySec],encySec]) || [null,0];
+      sub = `<h3>Encyclopédie ${back}</h3><div class="ency"><nav><input class="srch" data-op="esearch" placeholder="Chercher un terme…" value="${esc(encyQ)}">${hits.map(([x,i])=>`<button data-op="esec" data-key="${i}" class="${cur[1]===i?'on':''}">${esc(x.title)}</button>`).join('')}
+        <button data-op="mstory" style="margin-top:8px">▶ L'histoire des Zhol</button><button data-op="mtuto">▶ Tutoriel en jeu</button></nav>
+        <div class="md" id="encymd">${cur[0]?mdRender(cur[0].md):'<p class="dim">Chargement…</p>'}</div></div>`; }
     if (msub==='succes') sub = `<h3>Succès · ${Object.keys(got).length}/${ACH.length} ${back}</h3><div class="cols2"><div><div class="badges">${ACH.map(a=>`<div class="bd ${got[a.id]?'on':''}" title="${esc(a.name)} : ${esc(a.desc)}${got[a.id]?'':' (verrouillé)'}">${got[a.id]?`<img src="/assets/ui/achievement_${a.id}.png" alt="" onerror="this.replaceWith(document.createTextNode('${a.icon}'))">`:'🔒'}</div>`).join('')}</div>
       </div><div><h3 style="margin-top:0">Classement</h3>${best.length?best.map(row).join('')+(worst.length?`<div class="dim small" style="margin:8px 0 2px">Pires parties</div>${worst.map(row).join('')}`:''):'<p class="dim">Aucune partie terminée pour l\'instant.</p>'}</div></div>`;
     if (msub==='credits') sub = `<h3>Crédits ${back}</h3><p>Vesti est un jeu de stratégie écrit en Python, dans l'univers de Kelora.</p><p>Les visuels sont des prototypes ; le jeu a été construit avec l'aide d'une IA.</p>`;
@@ -517,7 +526,7 @@ function renderMenu(){
       <div class="chip2"><i>🏆</i><span><span class="k">Meilleure partie</span><br>${top?`${esc(top.label)} · <b>${top.saved} %</b>`:'—'}</span></div>
       <div class="chip2"><i>★</i><span><span class="k">Succès</span><br><b>${Object.keys(got).length}</b> / ${ACH.length}</span></div>
       <div class="chip2"><i>⚑</i><span><span class="k">Parties</span><br><b>${runs.length}</b></span></div></div>`;
-    m.innerHTML = `<div class="tstage">${hot}${hud}<div class="qt">« ${window.__menuQuote.replace(/^[«"\s]+|[»"\s]+$/g,'')} »</div>${sub?`<div class="tp">${sub}</div>`:''}</div>`;
+    m.innerHTML = `<div class="tstage">${hot}${hud}<div class="qt">« ${window.__menuQuote.replace(/^[«"\s]+|[»"\s]+$/g,'')} »</div>${sub?`<div class="tp ${msub==='ency'?'wide':''}">${sub}</div>`:''}</div>`;
     return;
   }
   m.innerHTML = (useAssets ? `<div class="bgart" style="background-image:url(/assets/screens/title_screen.png)"></div>` : '') + `<div class="stars">${window.__menuStars}</div><div class="mb"><div class="stage">${window.__menuPlanet}<div class="orb"><b></b></div><div class="orb2"><b></b></div></div>
@@ -531,7 +540,20 @@ function renderMenu(){
     <div class="panel2"><h4>Succès · ${Object.keys(got).length}/${ACH.length}</h4><div class="badges">${ACH.map(a=>`<div class="bd ${got[a.id]?'on':''}" title="${esc(a.name)} : ${esc(a.desc)}${got[a.id]?'':' (verrouillé)'}">${got[a.id]?a.icon:'🔒'}</div>`).join('')}</div>
     <div class="dim small" style="margin-top:8px">Survole un badge pour le détail.</div></div></div></div>`;
 }
-let msub = '';
+let msub = '', ENCY = null, encySec = 0, encyQ = '';
+function mdInline(t){ return esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\*(.+?)\*/g,'<em>$1</em>').replace(/`(.+?)`/g,'<code>$1</code>').replace(/\[([^\]]+)\]\([^)]*\)/g,'$1'); }
+function mdRender(src){
+  const L = src.split('\n'); let h = '', i = 0;
+  while (i<L.length){ const l = L[i];
+    if (/^## /.test(l)){ h += `<h2>${mdInline(l.slice(3))}</h2>`; i++; }
+    else if (/^\|/.test(l)){ const rows = []; while (i<L.length && /^\|/.test(L[i])){ rows.push(L[i]); i++; }
+      const cells = r=>r.replace(/^\||\|$/g,'').split('|').map(c=>c.trim()); const head = cells(rows[0]), body = rows.slice(2).map(cells);
+      h += '<table>' + (head.some(x=>x)?`<tr>${head.map(c=>`<th>${mdInline(c)}</th>`).join('')}</tr>`:'') + body.map(r=>`<tr>${r.map(c=>`<td>${mdInline(c)}</td>`).join('')}</tr>`).join('') + '</table>'; }
+    else if (/^(- |\d+\. )/.test(l)){ const ord = /^\d/.test(l); let it = ''; while (i<L.length && /^(- |\d+\. )/.test(L[i])){ it += `<li>${mdInline(L[i].replace(/^(- |\d+\. )/,''))}</li>`; i++; } h += ord?`<ol>${it}</ol>`:`<ul>${it}</ul>`; }
+    else if (l.trim()==='' || /^---/.test(l) || /^# /.test(l) || /^\[Le monde/.test(l)){ i++; }
+    else { h += `<p>${mdInline(l)}</p>`; i++; } }
+  return h; }
+async function loadEncy(){ if (ENCY) return; try{ const t = await (await fetch('/api/encyclopedie')).text(); const parts = t.split(/\n(?=## )/).slice(1); ENCY = parts.map(p=>({title:p.split('\n')[0].replace(/^## /,''), md:p})).filter(x=>x.title!=='Sommaire'); }catch(e){ ENCY = []; } if (msub==='ency') renderMenu(); }
 function openMenu(v='main'){ playing = false; mview = v; mpage = 0; msub = ''; renderMenu(); }
 function resumePlay(){ if (!resumeAfter || S.finished || S.research_ask || S.pending_council || S.pending_age || S.pending_event || (S.dilemmas&&S.dilemmas.some(d=>d.new)&&S.doctrine.dilemma==='ask')) return; resumeAfter = false; playing = true; S.pause = null; render(); playLoop(); }
 function setVB(){ ZM = 740/VB[2]; $('map').setAttribute('viewBox', VB.join(' ')); }
@@ -1139,6 +1161,7 @@ async function playLoop(){
 
 document.addEventListener('input', e=>{
   const t = e.target;
+  if (t.dataset.op==='esearch'){ encyQ = t.value; renderMenu(); const n = document.querySelector('.srch'); if (n){ n.focus(); n.setSelectionRange(n.value.length,n.value.length); } return; }
   if (t.dataset.dk && t.type==='range'){ setPath(S.doctrine, t.dataset.dk, +t.value);
     const D = S.doctrine.budget, s = (D.ships+D.janus+D.research)||1; for (const k of ['ships','janus','research']) $('bv-'+k).textContent = Math.round(100*D[k]/s)+' %'; }
 });
@@ -1170,6 +1193,7 @@ document.addEventListener('click', async e=>{
   const bump = (obj,k,v)=>{ const n = Math.max(0,(obj[k]||0)+v); if(n) obj[k]=n; else delete obj[k]; };
   if (op==='menu') return openMenu();
   if (op==='mclose'){ mview='closed'; localStorage.setItem('vesti_seen','1'); renderMenu(); if (!localStorage.getItem('vesti_story') && S.turn===0) startStory(); return; }
+  if (op==='esec'){ encySec = +key; return renderMenu(); }
   if (op==='msub'){ msub = (msub===key ? '' : (key==='options'||key==='ency'||key==='succes'||key==='credits') ? key : ''); return renderMenu(); }
   if (op==='mquit'){ window.close(); toast('Ferme simplement l\'onglet pour quitter.'); return; }
   if (op==='mstory'){ mview='closed'; renderMenu(); return startStory(); }
