@@ -119,8 +119,8 @@ La guerre dure mille ans et se déroule en quatre âges. À chaque âge, les ruc
 |---|---|---|
 | **L'Éveil** | an 0 | Les premières ruches se réveillent. L'humanité apprend à les voir. |
 | **La Convergence** | an 150 | Les ruches affluent de partout. Le temps de la préparation est fini. |
-| **L'Assaut** | an 400 | La guerre ouverte. |
-| **Le Fléau** | an 700 | La fin de la guerre. |
+| **L'Assaut** | an 400 | Les assauts s'enchaînent. Chaque génération naît sous le blocus. |
+| **Le Fléau** | an 700 | Ce n'est plus une guerre, c'est le climat de la galaxie. |
 
 **Les besoins** (ce que demandent les ruches) :
 | Sigle | Besoin | Ce que ça signifie |
@@ -237,7 +237,7 @@ Au fil des siècles, dix situations te demandent de trancher, avec chacune un ch
 
 | Issue | Ce que ça veut dire |
 |---|---|
-| **Défaite** | La population s'effondre. |
+| **Défaite** | Presque plus personne n'a survécu (moins d'environ 12 à 15 % de la population). |
 | **Survie** | Il reste des survivants, dispersés et exsangues. |
 | **Victoire amère** | L'humanité a tenu mille ans, mais le prix a été lourd. |
 | **Victoire** | L'humanité tient la fenêtre. Les ruches reculent. |
