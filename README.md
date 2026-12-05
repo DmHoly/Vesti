@@ -27,9 +27,12 @@ Les ruches apprennent au fil de la campagne : celles qui arrivent après des Jan
 ## Jouer
 
 ```bash
-pip install -e .
-python -m vesti serve --open      # ouvre le jeu dans le navigateur
+./play.sh                         # crée l'environnement au premier lancement, puis ouvre le jeu
+./play.sh --seed 7 --port 9000    # même campagne à chaque fois, autre port
+./play.sh --no-open               # sans ouvrir le navigateur
 ```
+
+Sans le script : `pip install -e .` puis `python -m vesti serve --open`.
 
 ![L'interface de jeu](docs/interface.png)
 
