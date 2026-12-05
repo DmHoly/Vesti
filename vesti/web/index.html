@@ -1076,7 +1076,7 @@ document.addEventListener('click', async e=>{
   const p = location.hash.match(/panel=(\w+)/); if (p) ptab = p[1];
   if (!S.saga) ptab = 'manual';
   render();
-  if (!localStorage.getItem('vesti_seen') && S.turn===0 && !/panel=|tab=|sel=/.test(location.hash)) openMenu(); else mview = 'closed';
+  if (!/panel=|tab=|sel=/.test(location.hash)) openMenu(); else mview = 'closed';
 })();
 </script>
 </body>
