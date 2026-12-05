@@ -39,7 +39,7 @@ MAX_RULES = 20
 DEFAULT = {
     "budget": {"ships": 50, "janus": 20, "research": 30},
     "fortify_mode": "threat",
-    "dilemma": "smart",
+    "dilemma": "ask",
     "purge_threshold": 80,
     "garrison": 3,
     "mobile_share": 30,
@@ -316,7 +316,7 @@ class Doctrine:
             need = g.janus_needed(est)
             if mult_pol == "purge":
                 t.decisions[name] = "purge"
-            elif mult_pol in ("hold", "smart") and hive and need <= janus_left:
+            elif mult_pol in ("hold", "smart", "ask") and hive and need <= janus_left:
                 t.decisions[name] = "hold"
                 t.deploy[name] = need
                 janus_left -= need

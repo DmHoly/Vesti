@@ -332,3 +332,26 @@ def test_reinforce_sends_nearest_first_and_transit_is_locked():
     in_transit = [f for f in g.fleets.values() if f.at is None]
     assert in_transit and all(not g.send_fleet(f.id, names[3]) for f in in_transit)   # pas de réaffectation en route
     assert g.reinforce_plan(dst, 10)["ships"] == 0 or all(p["from"] != dst for p in g.reinforce_plan(dst, 10)["plan"])
+
+
+def test_fallen_world_becomes_a_base_that_launches_raids_until_destroyed():
+    from vesti import Game
+    from vesti.model import Turn
+    from vesti.saga_bots import play
+    g = Game(3, saga=True)
+    g.pending_council = None
+    name = next(iter(g.systems))
+    s = g.systems[name]
+    from vesti.model import Hive
+    h = Hive(900, name, g.turn, g.turn, s.pos, 500.0, {"janus_hunting": 0.0, "assimilation": 0.5}, 0.0)
+    g.hives[900] = h
+    s.status, s.pending_hive = "fallen", 900
+    h.held, h.held_turns = name, 0
+    raided = False
+    for _ in range(12):
+        g.step(Turn())
+        raided = raided or any(f"Depuis {name}" in e for e in g.log)
+    assert g.systems[name].status == "fallen"                       # les Zhol ne la détruisent pas
+    assert raided                                                   # ... ils s'en servent pour lancer des raids
+    assert g.purge_system(name) and g.systems[name].status == "destroyed"
+    assert not g.purge_system(name)

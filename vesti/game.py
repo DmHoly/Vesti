@@ -29,6 +29,8 @@ ZONE_WEIGHTS = [{"confins": 1.0, "couronne": 0.06, "coeur": 0.0}, {"confins": 1.
                 {"confins": 0.8, "couronne": 1.0, "coeur": 0.25}, {"confins": 0.6, "couronne": 1.0, "coeur": 0.7}]
 FLEET_POWER = 1.3      # les flottes mobiles frappent plus fort que les vaisseaux orbitaux
 SYN_DEF = 2.2
+BASE_RAID_EVERY = 5
+BASE_RAID_POWER = 0.25
 SYN_EXP = 2.0
 SYN_SHIELD = 0.9
 HIVE_BOOST = 2.5
@@ -85,6 +87,7 @@ class Game:
         self._deployed: dict[str, int] = {}
         # --- suivi pour raconter la partie
         self.battles: list[dict] = []
+        self.asked: set[str] = set()      # mondes tombés déjà soumis au joueur
         self.stats = {k: 0 for k in ("repelled", "close", "breach", "fallen", "liberated", "mothers_repelled",
                                      "mothers_total", "ships_built", "ships_lost", "janus_built", "janus_lost",
                                      "intercepts", "best_streak")}
@@ -369,6 +372,9 @@ class Game:
         return [h for h in self.hives.values()
                 if h.held is None and h.target == system and h.arrival_turn > self.turn]
 
+    def new_dilemmas(self) -> list[str]:
+        return [n for n in self.pending_dilemmas() if n not in self.asked]
+
     def pending_dilemmas(self) -> list[str]:
         return [n for n, s in self.systems.items() if s.status == "fallen" and s.pending_hive is not None]
 
@@ -537,28 +543,38 @@ class Game:
                 else:
                     self.log.append(f"Une ruche est détectée en route vers {target.name}.")
 
+    def purge_system(self, name: str) -> bool:
+        """Le joueur détruit un monde tombé (même longtemps après sa chute)."""
+        if name in self.systems and self.systems[name].status == "fallen":
+            self._purge(name)
+            return True
+        return False
+
     def _apply_dilemmas(self, decisions: dict[str, str]) -> None:
         for name in self.pending_dilemmas():
-            s = self.systems[name]
-            choice = decisions.get(name, "hold")
-            hive = self.hives.get(s.pending_hive)
-            if choice == "purge":
-                saved = s.pop * self.mods["purge_saved"]
-                self.hidden_survivors += s.pop - saved
-                self.purges += 1
-                dest = [n for n in self.neighbors[name] if self.systems[n].status in ("ok", "contaminated")]
-                if saved > 0 and dest:
-                    self.systems[max(dest, key=lambda n: self.systems[n].pop)].pop += saved
-                    self.saved_by_arches += saved
-                    self.log.append(f"{name} est détruite à l'antimatière. {saved:.0f} M de survivants sont évacués en secret.")
-                else:
-                    self.log.append(f"{name} est détruite à l'antimatière. Les survivants ne seront pas mentionnés.")
-                s.pop, s.status, s.pending_hive = 0.0, "destroyed", None
-                self.chron("purge", f"{name} détruite à l'antimatière.")
-                self.battles.append({"type": "purge", "system": name, "outcome": "détruite", "mother": False})
-                if hive:
-                    hive.held = "gone"
-                    self.hives.pop(hive.id, None)
+            self.asked.add(name)
+            if decisions.get(name, "hold") == "purge":
+                self._purge(name)
+
+    def _purge(self, name: str) -> None:
+        s = self.systems[name]
+        hive = self.hives.get(s.pending_hive)
+        saved = s.pop * self.mods["purge_saved"]
+        self.hidden_survivors += s.pop - saved
+        self.purges += 1
+        dest = [n for n in self.neighbors[name] if self.systems[n].status in ("ok", "contaminated")]
+        if saved > 0 and dest:
+            self.systems[max(dest, key=lambda n: self.systems[n].pop)].pop += saved
+            self.saved_by_arches += saved
+            self.log.append(f"{name} est détruite à l'antimatière. {saved:.0f} M de survivants sont évacués en secret.")
+        else:
+            self.log.append(f"{name} est détruite à l'antimatière. Les survivants ne seront pas mentionnés.")
+        s.pop, s.status, s.pending_hive = 0.0, "destroyed", None
+        self.chron("purge", f"{name} détruite à l'antimatière.")
+        self.battles.append({"type": "purge", "system": name, "outcome": "détruite", "mother": False})
+        if hive:
+            hive.held = "gone"
+            self.hives.pop(hive.id, None)
 
     def _apply_actions(self, t: Turn) -> None:
         budget = self.budget
@@ -632,8 +648,11 @@ class Game:
                 self._battle(hive)
             elif hive.held not in (None, "gone"):
                 hive.held_turns += 1
-                if not self._try_liberate(hive) and hive.held_turns >= 2:
-                    self._spread(hive)
+                if not self._try_liberate(hive):
+                    if self.saga:
+                        self._base_raid(hive)
+                    elif hive.held_turns >= 2:
+                        self._spread(hive)
 
     def _battle(self, hive: Hive) -> None:
         s = self.systems[hive.target]
@@ -799,6 +818,25 @@ class Game:
         self.janus_ready = max(0, self.janus_ready - lost)
         self.log.append(f"Tentative de libération de {s.name} : {lost} Janus perdus, la ruche tient.")
         return False
+
+    def _base_raid(self, hive: Hive) -> None:
+        """Un monde tombé reste une base zhol : les survivants s'éteignent peu à peu et, de temps en temps,
+        un nouveau raid en part vers un monde voisin. Seuls les Janus ou une destruction y mettent fin."""
+        s = self.systems[hive.held]
+        s.pop *= 0.97
+        if hive.held_turns % BASE_RAID_EVERY or any(h.origin == s.name and h.held is None for h in self.hives.values()):
+            return
+        near = sorted((n for n, x in self.systems.items() if x.status in ("ok", "contaminated")),
+                      key=lambda n: self.distance(s.name, n))[:4]
+        if not near:
+            return
+        target = self.rng.choice(near)
+        nh = Hive(self._next_id, target, self.turn, self.turn + 3, s.pos, hive.strength * BASE_RAID_POWER,
+                  dict(hive.traits), hive.noise, kind="essaim", origin=s.name)
+        self.hives[nh.id] = nh
+        self._next_id += 1
+        self.log.append(f"Depuis {s.name}, devenue base zhol, un nouveau raid part vers {target}.")
+        self.chron("raid_base", f"{s.name} (base zhol) lance un raid vers {target}.")
 
     def _spread(self, hive: Hive) -> None:
         """Une ruche laissée en place prend le système et ouvre un second front."""

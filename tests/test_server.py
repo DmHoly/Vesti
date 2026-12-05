@@ -127,7 +127,7 @@ def answer(url, s):
 
 def calm(url):
     """Doctrine sans interruption sauf le conseil (à résoudre à part)."""
-    post(url, "/api/doctrine", {"doctrine": {"event_style": "safe", "pause_wave": False}})
+    post(url, "/api/doctrine", {"doctrine": {"event_style": "safe", "pause_wave": False, "dilemma": "smart"}})
 
 
 def run_all(url, turns, **kw):

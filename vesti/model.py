@@ -97,6 +97,7 @@ class Hive:
     held: str | None = None    # système qu'elle tient actuellement
     held_turns: int = 0
     kind: str = "essaim"       # éclaireur | essaim | mère
+    origin: str | None = None  # monde tombé d'où part ce raid (base zhol)
 
 
 @dataclass

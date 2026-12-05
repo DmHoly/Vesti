@@ -292,6 +292,8 @@ function situHTML(){
   const mx = Math.max(1, ...zones.map(z=>z.o+z.r));
   let h = `<div class="sit"><h4>Flotte humaine</h4><div class="kv"><span>▲ Orbitaux (fixes)</span><b>${orb}</b></div><div class="kv"><span>▲ Relats au chantier ou en poste</span><b>${rel}</b></div><div class="kv"><span>➤ Relats en route</span><b>${tr}</b></div><div class="kv"><span>◆ Janus prêts (instantanés)</span><b>${S.janus_ready}</b></div>`;
   h += `<h4>Répartition par zone</h4>` + zones.map(z=>`<div class="zrow"><div class="zh"><b>${esc(z.z.name)}</b><span>${z.n} mondes · ${z.p} M hab.</span></div><div class="zb"><i style="width:${100*z.o/mx}%;background:#5aa0e8"></i><i style="width:${100*z.r/mx}%;background:#5fd0c0"></i></div><div class="zs">${z.o} orbitaux · ${z.r} Relats</div></div>`).join('') + `<div class="zs">bleu = orbitaux · turquoise = Relats</div>`;
+  const bases = live.filter(x=>x.status==='fallen');
+  if (bases.length) h += `<h4>Bases zhol (${bases.length})</h4>` + bases.map(x=>`<button class="hrow" data-op="gosys" data-key="${esc(x.name)}"><span class="hy hot">base</span><span class="hb"><b>${esc(x.name)}</b> <em>lance des raids · ${x.pop} M de survivants</em></span></button>`).join('');
   const hs = S.hives.filter(x=>!x.held).slice().sort((a,b)=>a.eta-b.eta);
   h += `<h4>Prochaines attaques (${hs.length})</h4>`;
   if (!hs.length) h += `<div class="zs">Aucune ruche en approche. ${S.pause==='vague'?'':'Une vague peut être annoncée.'}</div>`;
@@ -362,7 +364,7 @@ function renderMenu(){
     <button class="mbtn" data-op="sound">Sons : ${sound?'activés':'désactivés'}</button></div>`;
 }
 function openMenu(v='main'){ playing = false; mview = v; mpage = 0; renderMenu(); }
-function resumePlay(){ if (!resumeAfter || S.finished || S.pending_council || S.pending_age || S.pending_event || (S.dilemmas&&S.dilemmas.length&&S.doctrine.dilemma==='ask')) return; resumeAfter = false; playing = true; S.pause = null; render(); playLoop(); }
+function resumePlay(){ if (!resumeAfter || S.finished || S.pending_council || S.pending_age || S.pending_event || (S.dilemmas&&S.dilemmas.some(d=>d.new)&&S.doctrine.dilemma==='ask')) return; resumeAfter = false; playing = true; S.pause = null; render(); playLoop(); }
 function setVB(){ ZM = 740/VB[2]; $('map').setAttribute('viewBox', VB.join(' ')); }
 (function(){
   const m = $('map'); let drag = null, moved = false;
@@ -401,6 +403,7 @@ function renderMap(){
     if (S.saga && !dead){
       const pills = [];
       if (s.attack_in!=null) pills.push(s.attack_in===0 ? ['assiégé','#7a1830','#ffb0c0'] : [`⚠ ${s.attack_in} ans`, s.attack_in<=15?'#8a1c34':'#4a1c2c', '#ffb0c0']);
+      if (s.status==='fallen') pills.push(['base zhol','#5a1030','#ff9ab0']);
       if (s.incoming && s.incoming.length) pills.push([`🛡 ${s.incoming[0]} ans`, '#1c4a46', '#9fe6da']);
       pills.forEach(([t,bg,fg],i)=>{ const w = 7*t.length+8, py = y-r-20-i*16; g += `<rect x="${x-w/2}" y="${py}" width="${w}" height="14" rx="7" fill="${bg}" stroke="${fg}" stroke-opacity=".4"/><text x="${x}" y="${py+10.5}" text-anchor="middle" fill="${fg}" font-size="10" font-weight="700">${t}</text>`; });
     }
@@ -543,6 +546,7 @@ function worldHTML(){
   h += `<h2>Ce que ce monde apporte</h2><div class="card"><b style="color:var(--gold)">${esc(s.bonus_text||'—')}</b><div class="small">${bon}</div>
     <p class="small dim" style="margin:6px 0 0">Si ce monde tombe, l'humanité perd ce bonus en plus de ses habitants. Plus il est peuplé, plus son bonus pèse.</p></div>`;
   h += `<h2>Notice</h2><div class="card small dim" style="line-height:1.5">${esc(s.desc||'')} ${esc(zone)==='Confins'?'Situé aux confins, il est en première ligne.':esc(zone)==='Cœur'?'Au cœur de la bulle, il est loin du front et proche de tous.':'Entre le cœur et les confins, il voit passer les convois.'}</div>`;
+  if (s.status==='fallen') h += `<h2>Base zhol</h2><div class="card"><p class="small" style="margin:0 0 6px;color:#ff9ab0">Les Zhol ne détruisent pas ce monde : ils s'en servent. Toutes les quelques manches, un raid part d'ici vers les mondes voisins, et les survivants s'éteignent peu à peu.</p><p class="small dim" style="margin:0 0 8px">Deux issues : des Janus engagés par ta doctrine finissent par le libérer, ou tu le détruis à l'antimatière (les survivants meurent).</p><button class="danger" data-op="purge" data-key="${esc(s.name)}">Détruire ${esc(s.name)}</button></div>`;
   h += `<h2>Menaces</h2><div class="card small">` + (hv.length ? hv.map(x=>`${x.held?'<b style="color:var(--fall)">Assiégé</b>':`Attaque dans <b>${x.eta*S.constants.turn_years} ans</b>`} · ruche ≈${x.estimate} (${x.kind})`).join('<br>') : 'Aucune attaque connue.') +
     ((s.incoming&&s.incoming.length) ? `<br><span style="color:#9fe6da">Renforts en route : arrivée dans ${s.incoming.join(', ')} ans</span>` : '') + `</div>`;
   if (S.saga && alive(s)){
@@ -566,12 +570,12 @@ function renderSysInfo(){
 let dpick = {};
 function renderDilemma(){
   const c = $('dilcard');
-  if (!S.saga || !S.dilemmas.length || !(S.pause==='dilemme' || S.doctrine.dilemma==='ask') || playing || S.pending_council || S.pending_age || S.finished){ c.style.display='none'; return; }
+  if (!S.saga || !S.dilemmas.some(d=>d.new) || !(S.pause==='dilemme' || S.doctrine.dilemma==='ask') || playing || S.pending_council || S.pending_age || S.finished){ c.style.display='none'; return; }
   const arche = S.techs.find(t=>t.id==='soc_arche'&&t.status==='done');
-  c.innerHTML = `<div class="box"><h3 style="margin:0 0 4px;color:var(--fall)">Un blocus s'est effondré</h3><p class="dim small" style="margin:0">Il reste des survivants. Ta doctrine te demande de trancher.</p>` +
-    S.dilemmas.map(d=>{ const v = dpick[d.system] || 'hold';
+  c.innerHTML = `<div class="box"><h3 style="margin:0 0 4px;color:var(--fall)">Un blocus s'est effondré</h3><p class="dim small" style="margin:0">Il reste des survivants. La ruche ne détruira pas ce monde : elle s'en servira de <b>base</b> pour lancer de nouveaux raids. À toi de trancher.</p>` +
+    S.dilemmas.filter(d=>d.new).map(d=>{ const v = dpick[d.system] || 'hold';
       return `<div class="sysc"><b>${esc(d.system)}</b> <span class="dim small">· ${d.pop} M de survivants · ruche ≈${d.estimate} (${esc(S.fog)})</span>
-      <p class="small dim" style="margin:6px 0">Pour la détruire : environ <b>${d.janus_needed} Janus</b> (tu en as ${S.janus_total}). Sans libération, la ruche assimile le monde dans 2 manches puis repart vers un voisin.</p>
+      <p class="small dim" style="margin:6px 0">Pour la détruire : environ <b>${d.janus_needed} Janus</b> (tu en as ${S.janus_total}). Sans libération, le monde devient une base zhol : un raid en part toutes les quelques manches vers ses voisins, jusqu'à ce que tu le libères ou le détruises (tu pourras le faire plus tard depuis sa fiche).</p>
       <div class="row"><button class="${v==='hold'?'sel':''}" data-op="dpick" data-key="${esc(d.system)}" data-v="hold">Tenir et libérer</button>
       <button class="danger ${v==='purge'?'sel':''}" data-op="dpick" data-key="${esc(d.system)}" data-v="purge">Détruire la planète</button></div>
       ${v==='purge'?`<p class="small dim" style="margin:4px 0 0">Plus de second front, mais les survivants meurent.${arche?' Les Arches en évacuent 30 % en secret.':' Personne n\'en parlera.'}</p>`:''}</div>`; }).join('') +
@@ -829,7 +833,7 @@ function manualHTML(){
     for (const d of S.dilemmas){
       const dec = orders.decisions[d.system] || 'hold', dep = orders.deploy[d.system]||0;
       h += `<div class="card"><b style="color:var(--fall)">${esc(d.system)} est tombé</b> <span class="dim small">· ${d.pop} M de survivants</span>
-        <p class="small dim" style="margin:6px 0">Une ruche (≈${d.estimate}, ${S.fog}) tient le système. Pour la détruire il faudrait environ <b>${d.janus_needed} Janus</b>. Sans libération, elle l'assimile dans 2 manches et repart vers un voisin.</p>
+        <p class="small dim" style="margin:6px 0">Une ruche (≈${d.estimate}, ${S.fog}) tient le système. Pour la détruire il faudrait environ <b>${d.janus_needed} Janus</b>. Sans libération, il devient une base zhol qui lance des raids.</p>
         <div class="row"><button data-op="decide" data-key="${esc(d.system)}" data-v="hold" class="${dec==='hold'?'sel':''}">Tenir</button>
         <button class="danger ${dec==='purge'?'sel':''}" data-op="decide" data-key="${esc(d.system)}" data-v="purge">Détruire la planète</button></div>
         ${dec==='hold' ? `<div class="row small"><span>Janus envoyés</span>${stepper('deploy',d.system,dep,dep>0,janusFree()>0)}</div>` :
@@ -963,6 +967,7 @@ document.addEventListener('click', async e=>{
   if (op==='play'){ if (S.pending_council || S.pending_age) return; resumeAfter = false; playing = !playing; render(); if (playing){ S.pause=null; playLoop(); } return; }
   if (op==='speed'){ speed = +key; return render(); }
   if (op==='gosys'){ sel = key; ptab = 'world'; return render(); }
+  if (op==='purge'){ if (!confirm('Détruire '+key+' à l\'antimatière ? Les survivants meurent.')) return; absorb(Object.assign(await api('/api/purge', {system:key}), {batch:[]})); toast(key+' détruite'); return render(); }
   if (op==='assets'){ useAssets = !useAssets; localStorage.setItem('vesti_assets', useAssets?'1':'0'); return render(); }
   if (op==='sound'){ sound = !sound; localStorage.setItem('vesti_sound', sound?'1':'0'); $('sndbtn').textContent = sound?'🔊':'🔇'; if (sound) audio(); if (mview!=='closed') renderMenu(); return; }
   if (op==='agepick'){ playing=false; absorb(Object.assign(await api('/api/posture', {id:key}), {batch:[]})); toast('Posture : '+S.catalog.postures[key].name); render(); return resumePlay(); }
@@ -970,7 +975,7 @@ document.addEventListener('click', async e=>{
   if (op==='rforb'){ rf.orbital = b.checked; rf.key=''; return render(); }
   if (op==='rfsend'){ const r = await api('/api/reinforce', {system:sel, ships:rf.n, orbital:rf.orbital}); const b0 = S.batch; absorb(Object.assign(r,{batch:[]})); toast(`${r.reinforce.sent} vaisseaux en route vers ${sel}`); rf.key=''; return render(); }
   if (op==='dpick'){ dpick[key] = b.dataset.v; return render(); }
-  if (op==='dvalid'){ const dec = {}; S.dilemmas.forEach(d=>dec[d.system] = dpick[d.system]||'hold'); dpick = {}; absorb(await api('/api/turn', {...fresh(), decisions:dec})); render(); return resumePlay(); }
+  if (op==='dvalid'){ const dec = {}; S.dilemmas.filter(d=>d.new).forEach(d=>dec[d.system] = dpick[d.system]||'hold'); dpick = {}; absorb(await api('/api/turn', {...fresh(), decisions:dec})); render(); return resumePlay(); }
   if (op==='cpick'){ const [w,v] = key.split(':'); cpick[w] = v; return render(); }
   if (op==='cvalid'){ playing=false; absorb(Object.assign(await api('/api/council', {strategy:cpick.s, tech:cpick.t}), {batch:[]})); toast('Conseil : '+S.century.name); render(); return resumePlay(); }
   if (op==='evchoice'){ absorb(await api('/api/turn', {...fresh(), event_choice:key})); orders = fresh(); render(); return resumePlay(); }

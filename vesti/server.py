@@ -196,7 +196,7 @@ def state(g: Game, doctrine: Doctrine | None = None, pause: str | None = None, b
         s = g.systems[name]
         h = g.hives.get(s.pending_hive)
         est = g.estimate(h) if h else 0
-        dilemmas.append({"system": name, "pop": round(s.pop), "hive_id": s.pending_hive, "estimate": round(est),
+        dilemmas.append({"system": name, "new": name not in g.asked, "pop": round(s.pop), "hive_id": s.pending_hive, "estimate": round(est),
                          "janus_needed": g.janus_needed(est)})
     out = {
         "seed": g.seed, "saga": g.saga, "turn": g.turn, "year": g.year, "finished": g.finished,
@@ -289,7 +289,7 @@ class Session:
                 return "conseil", batch
             if g.saga and g.pending_age:
                 return "âge", batch
-            if g.saga and g.pending_dilemmas() and self.doctrine._apply_rules(g)["dilemma"] == "ask":
+            if g.saga and g.new_dilemmas() and self.doctrine._apply_rules(g)["dilemma"] == "ask":
                 return "dilemme", batch
             if g.saga and g.pending_event and self.doctrine.data["event_style"] == "ask":
                 return "événement", batch
@@ -366,6 +366,9 @@ def make_handler(session: Session):
                 return self._json({"error": "JSON invalide"}, 400)
             with session.lock:
                 g = session.game
+                if self.path == "/api/purge":
+                    ok = g.saga and g.purge_system(str(payload.get("system")))
+                    return self._json(session.view() if ok else {"error": "monde non tombé"}, 200 if ok else 400)
                 if self.path == "/api/reinforce":
                     dst, n = payload.get("system"), int(_num(payload.get("ships"), 0, 100000, 0))
                     if g.saga and dst in g.systems:

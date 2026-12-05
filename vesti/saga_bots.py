@@ -41,7 +41,7 @@ def _council(g: Game, rng: random.Random, kind: str) -> tuple[str, str | None]:
 def play(kind: str, seed: int, doctrine: dict | None = None) -> Game:
     rng = random.Random(seed * 9973 + 5)
     g = Game(seed, saga=True)
-    d = Doctrine({**DEFAULT, **(doctrine or {}), "event_style": "safe", "pause_wave": False})
+    d = Doctrine({**DEFAULT, **(doctrine or {}), "event_style": "safe", "pause_wave": False, "dilemma": (doctrine or {}).get("dilemma", "smart")})
     from .council import apply as apply_council
     while not g.finished:
         if g.pending_age:
